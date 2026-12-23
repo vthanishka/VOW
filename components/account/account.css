@@ -1,0 +1,13 @@
+.sign-in { display: grid; justify-items: center; padding: 56px 24px; background: radial-gradient(circle, #d8bfac 2px, transparent 2.5px) 0 0 / 26px 26px var(--champagne); }
+.sign-in form { display: grid; gap: 14px; width: min(460px, 100%); padding: 40px; background: var(--cream); box-shadow: 0 24px 44px -24px #493024a6; }
+.sign-in h2 { margin: 0; font-size: 36px; }
+.sign-in p { margin: 0; overflow-wrap: anywhere; }
+.sign-in p:empty { display: none; }
+.sign-in #password-help { margin-top: -8px; font-size: 14px; }
+.sign-in input, .account-forms input:not([hidden]) { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; border: 1px solid #8a7565; border-radius: 0; background: #fff; color: inherit; font: inherit; }
+.sign-in .primary { justify-content: center; min-height: 48px; margin-top: 4px; }
+.sign-in-links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; }
+.sign-in-links button, .sign-in-links button:hover:not(:disabled) { padding: 0; border: 0; background: none; color: var(--cocoa); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.account-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px 56px; margin-bottom: 44px; }
+.account-forms form { display: grid; align-content: start; justify-items: start; gap: 14px; padding-top: 24px; border-top: 1px solid var(--taupe); }
+.account-forms label { width: 100%; }

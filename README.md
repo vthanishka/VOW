@@ -25,10 +25,11 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 - **Board editor:** drag, resize, turn and layer pictures, words, notes, shapes and stickers. It has undo, saves by itself, and downloads a PNG.
 - **Your own photos:** upload them in the board editor or Yearbook. They stay in your browser.
 - **Yearbook:** memories by month or on a timeline, and a Year in Review built from the highlights you choose
+- **Accounts:** sign up and sign in with email and a password, ready for Rooms. Nothing else in VOW needs an account.
 
-Not built yet: accounts and Rooms.
+Not built yet: Rooms.
 
-Everything is saved in your browser only. Clearing your browser's site data deletes it, and it won't appear on another computer.
+Apart from your account, everything is saved in your browser only. Clearing your browser's site data deletes it, and it won't appear on another computer.
 
 ## Real photos
 
@@ -40,6 +41,17 @@ Without a key, Discover shows drawn sample images. To search real photos from Pe
 4. Stop the site with Ctrl+C and run `npm run dev` again.
 
 Git ignores `.env.local`, so the key stays on your computer.
+
+## Accounts
+
+Accounts use a free Supabase project:
+
+1. Make a project at https://supabase.com and click **Connect** to find its Project URL and publishable key.
+2. Put them in `.env.local`, after `NEXT_PUBLIC_SUPABASE_URL=` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=`. Never use the secret key here.
+3. In Supabase, under **Authentication → URL Configuration**, add `http://localhost:3000/**` to the redirect URLs, so links in emails open the right page.
+4. Restart the site.
+
+Supabase's built-in email service only sends to members of your Supabase team, and only a few emails an hour. For friends to sign up, either turn off **Confirm email** in the Email sign-in settings or connect your own email service. Password reset emails always need an email service.
 
 ## Checks
 
@@ -54,6 +66,7 @@ npm run build
 - `app/`: the pages
 - `components/`: pieces of interface the pages share, with the home page in `landing/` and the intro in `ribbon/`
 - `components/editor/`: the board editor, drawn with Konva
+- `components/account/` and `components/rooms/`: signing in, and Rooms
 - `components/yearbook/`: the Yearbook
 - `lib/ribbon/`: the ribbon's path and how it is drawn
 - `lib/`: data types, rules and saving

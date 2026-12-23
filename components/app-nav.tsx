@@ -45,6 +45,7 @@ export function AppNav() {
       <Link href="/workspaces" className="workspace-link" aria-current={current("/workspaces")}>
         <span className="muted">Workspace:</span> <span className="item-name">{active ?? "…"}</span>
       </Link>
+      <Link href="/account" className="account-link" aria-current={current("/account")}>Account</Link>
     </header>
   );
 }

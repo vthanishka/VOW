@@ -45,6 +45,7 @@ label:has(> .visually-hidden:focus-visible) { outline: 3px solid var(--chocolate
 .app-header a[aria-current] { color: var(--cocoa); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
 .brand { color: var(--cocoa); font: 500 24px/1 var(--serif); letter-spacing: .14em; text-decoration: none; }
 .workspace-link { display: flex; gap: 6px; max-width: 280px; margin-left: auto; padding: 9px 0; font-size: 15px; }
+.account-link { padding: 9px 0; font-size: 15px; }
 .workspace-link[aria-current] { box-shadow: inset 0 -2px var(--cocoa); }
 .app-header .workspace-link { text-decoration: none; }
 .item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

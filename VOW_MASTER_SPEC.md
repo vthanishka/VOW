@@ -17,11 +17,11 @@ These answers from the project owner override anything below that disagrees.
 - **Board size:** the user picks a preset or enters a custom size. The canvas is not infinite.
 - **Intro:** plays on every open or refresh of the home page, at the owner's request, but not when moving around inside the site.
 - **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The inside pages follow the same look: square edges, serif headings and dotted paper.
-- **Storage:** the browser for now, with no accounts. Rooms need a real backend later.
+- **Storage:** the browser, except accounts and Rooms, which use Supabase (chosen by the owner). People sign in with email and a password. An account is needed only for Rooms.
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
 
-**Progress:** Phases 1 to 5 (including the board editor, built with Konva) and the Yearbook are built. Pexels search still needs testing with a real key; until then Discover shows labelled samples. Rooms are next, and need the owner to choose a backend for accounts and shared data. Moving boards or collections between workspaces isn't built.
+**Progress:** Phases 1 to 5 (including the board editor, built with Konva) and the Yearbook are built. Pexels search still needs testing with a real key; until then Discover shows labelled samples. Sign-in is built. Rooms are next: create and invite, chat, mutual reveal, then a shared board. Moving boards or collections between workspaces isn't built.
 
 ---
 
