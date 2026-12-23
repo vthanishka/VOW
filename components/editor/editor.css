@@ -1,0 +1,81 @@
+/* The editor fills the window below the main menu. */
+body:has(.editor) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+body:has(.editor) main { flex: 1; width: 100%; max-width: none; min-height: 0; padding: 0; }
+.editor-loading { padding: 40px; }
+.editor { display: grid; grid-template: auto minmax(0, 1fr) / 88px 264px minmax(0, 1fr) 272px; height: 100%; }
+.editor [hidden] { display: none; }
+
+.editor-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 8px 16px; border-bottom: 1px solid var(--line); }
+.editor-bar h1 { margin: 0 0 0 6px; overflow: hidden; font-size: 25px; text-overflow: ellipsis; white-space: nowrap; }
+.save-status { margin-left: 8px; color: var(--muted); font-size: 14px; }
+.save-status.error { color: var(--danger); }
+.editor-tools { display: flex; align-items: center; gap: 2px; margin-left: auto; }
+.editor-tools .primary { margin-left: 12px; }
+.icon-button { flex-shrink: 0; justify-content: center; min-width: 36px; min-height: 36px; padding: 0; border-color: transparent; background: none; }
+a.icon-button { display: inline-flex; align-items: center; color: inherit; }
+a.icon-button:hover { background: var(--surface); }
+
+.editor-rail { display: flex; flex-direction: column; background: var(--cocoa); }
+.editor-rail button, .editor-rail button:hover:not(:disabled) { flex-direction: column; justify-content: center; gap: 5px; width: 100%; min-height: 72px; padding: 6px 2px; border: 0; border-radius: 0; background: none; color: #e3d0c1; font-size: 13px; }
+.editor-rail button:hover:not(:disabled) { color: #fff; }
+.editor-rail button[aria-pressed="true"], .editor-rail button[aria-pressed="true"]:hover:not(:disabled) { background: var(--cream); color: var(--cocoa); }
+.editor-rail :focus-visible { outline-color: var(--champagne); outline-offset: -4px; }
+.editor-panel, .editor-side { min-width: 0; padding: 16px; overflow-y: auto; }
+.editor-panel { border-right: 1px solid var(--line); }
+.editor-side { border-left: 1px solid var(--line); }
+.editor-side section + section { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.editor-side h2 { flex: 1; min-width: 0; margin: 0; font-size: 21px; overflow-wrap: anywhere; }
+
+.editor .upload-button { width: 100%; justify-content: center; }
+.panel-select { display: grid; gap: 4px; margin: 14px 0 10px; }
+.panel-select select { width: 100%; min-width: 0; }
+.panel-search { display: flex; }
+.panel-search input { flex: 1; min-width: 0; }
+.panel-message { min-height: 24px; margin: 6px 0; font-size: 14px; }
+.panel-images { margin: 0; padding: 0; columns: 2; column-gap: 8px; list-style: none; }
+.panel-images li { margin-bottom: 8px; break-inside: avoid; }
+.panel-images button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; cursor: grab; }
+.panel-images img { display: block; width: 100%; min-height: 40px; height: auto; }
+.panel-images button:hover img { opacity: .85; }
+.panel-images .credit { font-size: 12px; }
+
+.text-choices { display: grid; gap: 10px; }
+.text-choices button { min-height: 52px; }
+.text-choices .as-heading { min-height: 76px; font: 400 29px/1.1 var(--serif); }
+.text-choices .as-subheading { font: italic 400 21px/1.1 var(--serif); }
+.text-choices .as-note, .text-choices .as-note:hover { align-items: flex-start; min-height: 110px; padding: 14px; border-color: transparent; background: #efdc9c; }
+.shape-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.shape-choices button { display: block; width: 100%; padding: 12px; border-color: transparent; }
+.shape-choices svg { display: block; width: 100%; fill: var(--chocolate); }
+
+.editor-stage { position: relative; min-width: 0; background: #decab9; }
+.canvas { position: absolute; inset: 0; overflow: hidden; }
+.canvas[data-dropping] { box-shadow: inset 0 0 0 3px var(--chocolate); }
+.canvas-inner { position: absolute; inset: 0; }
+.canvas-text { position: absolute; margin: 0; border: 0; border-radius: 0; outline: 2px dashed var(--chocolate); outline-offset: 4px; background: none; overflow: hidden; resize: none; }
+.stage-hint { position: absolute; top: 50%; width: 60%; left: 50%; margin: 0; translate: -50% -50%; color: var(--muted); font: italic 400 22px/1.3 var(--serif); text-align: center; pointer-events: none; }
+.stage-message { position: absolute; bottom: 16px; left: 50%; margin: 0; translate: -50% 0; background: var(--charcoal); color: #fff; pointer-events: none; }
+.stage-message:not(:empty) { padding: 8px 16px; }
+
+.side-heading { display: flex; align-items: flex-start; gap: 2px; margin-bottom: 14px; }
+.inspector { display: grid; gap: 16px; }
+.inspector textarea, .inspector input[type="range"] { display: block; width: 100%; margin-top: 4px; }
+.inspector input[type="range"] { accent-color: var(--cocoa); }
+.color-field { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.inspector .color-field { margin: 0; }
+.color-field button { width: 32px; min-height: 32px; padding: 0; border-color: #0003; border-radius: 50%; }
+.color-field button[aria-pressed="true"] { border-color: var(--cream); box-shadow: 0 0 0 2px var(--cocoa); }
+.color-field input { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--line); background: none; cursor: pointer; }
+.number-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.number-field { display: flex; align-items: center; gap: 8px; }
+.number-field span { min-width: 44px; color: var(--muted); font-size: 14px; }
+.number-field input { width: 100%; min-width: 0; padding: 6px; }
+
+.layers { margin: 10px 0 0; padding: 0; list-style: none; }
+.layers li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.layers li[data-hidden] .layer-name { opacity: .5; }
+.layers .layer-name { display: block; flex: 1; min-width: 0; padding: 8px 6px; overflow: hidden; border: 0; background: none; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.layers .layer-name[aria-pressed="true"], .layers .layer-name[aria-pressed="true"]:hover { background: var(--champagne); color: var(--cocoa); }
+.layers .icon-button { min-width: 27px; min-height: 32px; }
+
+@media (max-width: 1150px) { .editor { grid-template-columns: 72px 210px minmax(0, 1fr) 230px; } }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ChangeEvent } from "react";
 import { FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
+import { Cover } from "@/components/picture";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
 import { createCollection, createGroup, deleteCollection, deleteGroup, renameCollection, renameGroup, setCollectionGroup } from "@/lib/collecting";
 import { count } from "@/lib/names";
@@ -46,7 +47,7 @@ export function Collections() {
               return (
                 <li key={c.id}>
                   <Link href={`/collections/${c.id}`}>
-                    <span className="cover">{cover ? <img src={cover.thumbUrl} alt="" loading="lazy" /> : "No images yet"}</span>
+                    <span className="cover">{cover ? <Cover image={cover} /> : "No images yet"}</span>
                     <strong className="item-name">{c.name}</strong>
                     <span className="muted">{count(c.imageIds.length, "image")}</span>
                   </Link>

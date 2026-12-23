@@ -19,7 +19,7 @@ export function CreateSection() {
       <Reveal className="create-copy" delay={0.15}>
         <h2 id="create-title">Put it all on one page</h2>
         <p>Choose a size, bring in the images you’ve gathered, and see the life you’re picturing side by side.</p>
-        <p className="quiet">You can make boards and add images today. Dragging, resizing and layering arrive with the board editor, which comes next.</p>
+        <p className="quiet">Arrange photos, words, notes and stickers, then download your board as a picture.</p>
         <Link href="/boards" className="solid-link light">Create a board</Link>
       </Reveal>
     </section>

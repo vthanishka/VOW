@@ -1,6 +1,6 @@
 import { rememberImages } from "./collecting.ts";
 import { cleanName, MAX_NAME_LENGTH, UserError } from "./names.ts";
-import type { Board, BoardElement, ImageAsset, Library } from "./types.ts";
+import type { Board, BoardBackground, BoardElement, ImageAsset, Library } from "./types.ts";
 
 export const BOARD_SIZES = [
   { id: "square", label: "Square", width: 1080, height: 1080 },
@@ -8,6 +8,8 @@ export const BOARD_SIZES = [
   { id: "landscape", label: "Landscape", width: 1920, height: 1080 },
   { id: "a4", label: "A4 page", width: 1240, height: 1754 },
 ] as const;
+
+export const DEFAULT_BACKGROUND: BoardBackground = { color: "#fffdf9", pattern: "plain" };
 
 export const MIN_SIDE = 200;
 export const MAX_SIDE = 4000;
@@ -34,6 +36,7 @@ export function createBoard(library: Library, input: string, width: number, heig
     name,
     width,
     height,
+    background: DEFAULT_BACKGROUND,
     createdAt: now,
     updatedAt: now,
     elements: [],
@@ -69,7 +72,27 @@ export function duplicateBoard(library: Library, id: string): Library {
 }
 
 export function deleteBoard(library: Library, id: string): Library {
-  return { ...library, boards: library.boards.filter((b) => b.id !== id) };
+  return {
+    ...library,
+    boards: library.boards.filter((b) => b.id !== id),
+    memories: library.memories.map((m) => (m.boardId === id ? { ...m, boardId: null } : m)),
+  };
+}
+
+/** Saves the editor's work. `images` are the details of every picture it uses. */
+export function updateBoard(
+  library: Library,
+  id: string,
+  content: { elements: BoardElement[]; background: BoardBackground },
+  images: ImageAsset[],
+): Library {
+  requireBoard(library, id);
+  const updatedAt = new Date().toISOString();
+  return {
+    ...library,
+    images: rememberImages(library, images),
+    boards: library.boards.map((b) => (b.id === id ? { ...b, ...content, updatedAt } : b)),
+  };
 }
 
 /** Places images in a loose 3 by 3 grid, starting over on top once it is full. */
@@ -87,6 +110,9 @@ export function addToBoard(library: Library, id: string, images: ImageAsset[]): 
       width: Math.round(image.width * scale),
       height: Math.round(image.height * scale),
       rotation: 0,
+      opacity: 1,
+      locked: false,
+      hidden: false,
     };
   });
   const updatedAt = new Date().toISOString();

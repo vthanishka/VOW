@@ -1,4 +1,5 @@
 import type { Library } from "./types.ts";
+import { DEFAULT_BACKGROUND } from "./boards.ts";
 import { emptyLibrary } from "./workspaces.ts";
 
 /**
@@ -10,7 +11,7 @@ export const STORAGE_KEY = "vow:library";
 /** Where data was kept before the product was renamed. It's still read, and never deleted. */
 export const OLD_STORAGE_KEY = "visync:workspaces";
 /** Raise this if the saved shape changes, and convert older data in parse(). */
-const VERSION = 2;
+const VERSION = 3;
 
 type TextStorage = Pick<Storage, "getItem" | "setItem">;
 
@@ -31,9 +32,25 @@ const isImage = shape({
 });
 const isEntries = list(shape({ imageId: id, addedAt: text }));
 const isWorkspaces = list(shape({ id, name: id, createdAt: id, updatedAt: id }));
-const isElement = shape({
-  id, type: (v) => v === "image", imageId: id, x: number, y: number, width: size, height: size, rotation: number,
+const flag: Check = (v) => typeof v === "boolean";
+const oneOf = (...allowed: unknown[]): Check => (v) => allowed.includes(v);
+const isPlaced = shape({
+  id, x: number, y: number, width: size, height: size, rotation: number, opacity: number, locked: flag, hidden: flag,
 });
+const kinds: Record<string, Check> = {
+  image: shape({ imageId: id }),
+  text: shape({
+    text, font: oneOf("serif", "sans"), fontSize: size, italic: flag, align: oneOf("left", "center", "right"), color: text,
+  }),
+  note: shape({ text, color: text }),
+  shape: shape({ shape: oneOf("rectangle", "ellipse"), color: text }),
+  sticker: shape({ sticker: text, color: text }),
+};
+const isElement: Check = (v) => {
+  const type = (v as { type?: string } | null)?.type ?? "";
+  return isPlaced(v) && Object.hasOwn(kinds, type) && kinds[type](v);
+};
+const isDate: Check = (v) => text(v) && /^\d{4}-\d{2}-\d{2}$/.test(v as string);
 const isLibrary = shape({
   workspaces: isWorkspaces,
   images: (v) => typeof v === "object" && v !== null && Object.values(v).every(isImage),
@@ -45,19 +62,38 @@ const isLibrary = shape({
   })),
   boards: list(shape({
     id, workspaceId: id, name: id, width: size, height: size, createdAt: text, updatedAt: text, elements: list(isElement),
+    background: shape({ color: text, pattern: oneOf("plain", "dots") }),
+  })),
+  yearbooks: list(shape({ id, year: number, title: text, closing: text, createdAt: text })),
+  memories: list(shape({
+    id, yearbookId: id, date: isDate, title: text, note: text, category: text,
+    imageId: textOrNull, boardId: textOrNull, highlight: flag, createdAt: text,
   })),
 });
+
+/** Brings data from earlier versions up to today's shape. */
+function upgrade(version: number, data: Record<string, unknown>): unknown {
+  const upgraded = { ...emptyLibrary(), ...data };
+  if (version < 3 && Array.isArray(upgraded.boards)) {
+    upgraded.boards = upgraded.boards.map((board) => ({
+      ...board,
+      background: DEFAULT_BACKGROUND,
+      elements: board.elements.map((e) => ({ ...e, opacity: 1, locked: false, hidden: false })),
+    }));
+  }
+  return upgraded;
+}
 
 /** Returns null if the saved text is damaged or in a format we don't know. */
 export function parse(raw: string): Library | null {
   try {
     const saved = JSON.parse(raw);
-    let data = saved?.data;
-    if (saved?.version === 1) data = { ...emptyLibrary(), ...data };
-    else if (saved?.version !== VERSION) return null;
+    const version = saved?.version;
+    if (![1, 2, VERSION].includes(version)) return null;
+    const data = version < VERSION ? upgrade(version, saved.data) : saved.data;
     if (!isLibrary(data)) return null;
     const library = data as Library;
-    const { workspaces, images, groups } = library;
+    const { workspaces, images, groups, yearbooks, boards } = library;
     if (!workspaces.length || new Set(workspaces.map((w) => w.id)).size !== workspaces.length) return null;
     // Drop links to anything missing, so pages never meet a broken one.
     const known = (e: { imageId: string }) => Object.hasOwn(images, e.imageId);
@@ -71,7 +107,14 @@ export function parse(raw: string): Library | null {
         groupId: groups.some((g) => g.id === c.groupId) ? c.groupId : null,
         imageIds: c.imageIds.filter((imageId) => known({ imageId })),
       })),
-      boards: library.boards.map((b) => ({ ...b, elements: b.elements.filter(known) })),
+      boards: library.boards.map((b) => ({ ...b, elements: b.elements.filter((e) => e.type !== "image" || known(e)) })),
+      memories: library.memories
+        .filter((m) => yearbooks.some((y) => y.id === m.yearbookId))
+        .map((m) => ({
+          ...m,
+          imageId: m.imageId && known({ imageId: m.imageId }) ? m.imageId : null,
+          boardId: boards.some((b) => b.id === m.boardId) ? m.boardId : null,
+        })),
     };
   } catch {
     return null;
@@ -95,7 +138,8 @@ function forgetUnusedImages(library: Library): Library {
     ...library.saved.map((e) => e.imageId),
     ...library.basket.map((e) => e.imageId),
     ...library.collections.flatMap((c) => c.imageIds),
-    ...library.boards.flatMap((b) => b.elements.map((e) => e.imageId)),
+    ...library.boards.flatMap((b) => b.elements.map((e) => (e.type === "image" ? e.imageId : ""))),
+    ...library.memories.map((m) => m.imageId ?? ""),
   ]);
   return { ...library, images: Object.fromEntries(Object.entries(library.images).filter(([key]) => used.has(key))) };
 }

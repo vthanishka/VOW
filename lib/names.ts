@@ -13,6 +13,6 @@ export function cleanName(input: string, kind: string, taken: { name: string }[]
   return name;
 }
 
-export function count(n: number, noun: string) {
-  return `${n} ${noun}${n === 1 ? "" : "s"}`;
+export function count(n: number, noun: string, plural = `${noun}s`) {
+  return `${n} ${n === 1 ? noun : plural}`;
 }

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { BrandLogo } from "@/components/brand-logo";
+import { removeUnusedUploads } from "@/lib/uploads";
 import { useLibrary } from "@/lib/use-library";
 
 const links = [
@@ -18,6 +20,7 @@ const links = [
 
 export function AppNav() {
   const pathname = usePathname();
+  useEffect(() => void removeUnusedUploads(), []);
   const snapshot = useLibrary();
   const library = snapshot.status === "ready" ? snapshot.library : null;
   const active = library?.workspaces.find((w) => w.id === library.activeId)?.name;

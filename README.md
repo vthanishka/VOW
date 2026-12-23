@@ -22,8 +22,11 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 - **Saved and Basket:** shared across workspaces, with multi-select
 - **Collections:** named groups of images, with optional folders such as "Travel"
 - **Workspaces and boards:** boards come in preset or custom sizes, and can be renamed, duplicated and deleted
+- **Board editor:** drag, resize, turn and layer pictures, words, notes, shapes and stickers. It has undo, saves by itself, and downloads a PNG.
+- **Your own photos:** upload them in the board editor or Yearbook. They stay in your browser.
+- **Yearbook:** memories by month or on a timeline, and a Year in Review built from the highlights you choose
 
-Not built yet: the board editor (boards are view-only), accounts, Rooms and Yearbook.
+Not built yet: accounts and Rooms.
 
 Everything is saved in your browser only. Clearing your browser's site data deletes it, and it won't appear on another computer.
 
@@ -50,6 +53,8 @@ npm run build
 
 - `app/`: the pages
 - `components/`: pieces of interface the pages share, with the home page in `landing/` and the intro in `ribbon/`
+- `components/editor/`: the board editor, drawn with Konva
+- `components/yearbook/`: the Yearbook
 - `lib/ribbon/`: the ribbon's path and how it is drawn
 - `lib/`: data types, rules and saving
 - `VOW_MASTER_SPEC.md`: the full plan, with the latest decisions at the top

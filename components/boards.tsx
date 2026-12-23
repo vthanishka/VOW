@@ -4,24 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
+import { BoardPreview } from "@/components/board-preview";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
 import { BOARD_SIZES, createBoard, deleteBoard, duplicateBoard, MAX_SIDE, MIN_SIDE, renameBoard } from "@/lib/boards";
 import { count } from "@/lib/names";
-import type { Board, Library } from "@/lib/types";
+import type { Board } from "@/lib/types";
 import { useNotice } from "@/lib/use-library";
-
-/** Draws a board at any size. SVG scales the board's own units for us. */
-function BoardPreview({ board, images }: { board: Board; images: Library["images"] }) {
-  return (
-    <svg viewBox={`0 0 ${board.width} ${board.height}`} role="img" aria-label={`Preview of ${board.name}`} className="board-preview">
-      <rect width={board.width} height={board.height} fill="#fff" />
-      {board.elements.map((e) => (
-        <image key={e.id} href={images[e.imageId].thumbUrl} x={e.x} y={e.y} width={e.width} height={e.height}
-          preserveAspectRatio="xMidYMid slice" transform={`rotate(${e.rotation} ${e.x + e.width / 2} ${e.y + e.height / 2})`} />
-      ))}
-    </svg>
-  );
-}
 
 function SizeFields() {
   const [size, setSize] = useState<string>(BOARD_SIZES[0].id);
@@ -101,28 +89,6 @@ export function Boards() {
                 <p>This deletes the board and its layout. The images stay anywhere else you’ve put them. This can’t be undone.</p>
               </FormDialog>
             )}
-          </>
-        );
-      }}
-    </LibraryGate>
-  );
-}
-
-export function BoardView({ id }: { id: string }) {
-  return (
-    <LibraryGate>
-      {(library) => {
-        const board = library.boards.find((b) => b.id === id);
-        if (!board) {
-          return <><h1>Board</h1><Empty title="Board not found">It may have been deleted, or it’s in a different browser. <Link href="/boards">See all boards</Link></Empty></>;
-        }
-        return (
-          <>
-            <p><Link href="/boards">← Boards</Link></p>
-            <h1>{board.name}</h1>
-            <p className="lead">{count(board.elements.length, "item")} · {board.width} × {board.height}</p>
-            <p className="banner"><strong>View only for now.</strong> Moving, resizing, rotating and removing images comes with the board editor in Phase 5.</p>
-            <div className="board-stage"><BoardPreview board={board} images={library.images} /></div>
           </>
         );
       }}

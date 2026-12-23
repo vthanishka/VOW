@@ -11,17 +11,17 @@ These answers from the project owner override anything below that disagrees.
 - **Purpose:** a portfolio project, not a commercial launch.
 - **Name:** the product was renamed from Visync to VOW, "A Space to Manifest". Browser data saved under the old key `visync:workspaces` is still read and must never be deleted.
 - **Devices:** laptop only, except the ribbon intro and landing page, which must work on phones and tablets too.
-- **Images:** Pexels is the planned source for Phase 2, in a Pinterest-style layout. The owner will judge real search results before it is final. Keep the provider interface so the source can change. An upload option is planned for the board phase.
+- **Images:** Pexels is the planned source for Phase 2, in a Pinterest-style layout. The owner will judge real search results before it is final. Keep the provider interface so the source can change. People can also upload photos in the board editor and Yearbook; these are kept in the browser's database (IndexedDB).
 - **Why not Pinterest:** in its published API description (v5.32.0), `/search/pins` covers only the connected account's pins. `/search/partner/pins` returns the top 10 pins and is a beta "not available to all apps". Its developer guidelines also say not to store information from the API.
 - **Saved and Basket:** shared across all workspaces. Collections and boards belong to one workspace.
 - **Board size:** the user picks a preset or enters a custom size. The canvas is not infinite.
 - **Intro:** plays on every open or refresh of the home page, at the owner's request, but not when moving around inside the site.
-- **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The other pages share those but keep simple layouts for now.
+- **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The inside pages follow the same look: square edges, serif headings and dotted paper.
 - **Storage:** the browser for now, with no accounts. Rooms need a real backend later.
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
 
-**Progress:** Phases 1 to 4 are built. Pexels search still needs testing with a real key; until then Discover shows labelled samples. Phase 5 (board editor) is next, and its canvas library needs the owner's approval. Moving boards or collections between workspaces isn't built.
+**Progress:** Phases 1 to 5 (including the board editor, built with Konva) and the Yearbook are built. Pexels search still needs testing with a real key; until then Discover shows labelled samples. Rooms are next, and need the owner to choose a backend for accounts and shared data. Moving boards or collections between workspaces isn't built.
 
 ---
 

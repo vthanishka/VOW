@@ -16,6 +16,8 @@ export function emptyLibrary(now = new Date().toISOString()): Library {
     groups: [],
     collections: [],
     boards: [],
+    yearbooks: [],
+    memories: [],
   };
 }
 
@@ -58,5 +60,8 @@ export function deleteWorkspace(library: Library, id: string): Library {
     groups: library.groups.filter(elsewhere),
     collections: library.collections.filter(elsewhere),
     boards: library.boards.filter(elsewhere),
+    memories: library.memories.map((m) =>
+      library.boards.some((b) => b.id === m.boardId && b.workspaceId === id) ? { ...m, boardId: null } : m,
+    ),
   };
 }

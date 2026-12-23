@@ -40,16 +40,39 @@ export type Collection = {
 };
 
 /** Positions and sizes are in board units, so they don't depend on the screen. */
-export type BoardElement = {
+type Placed = {
   id: string;
-  type: "image";
-  imageId: string;
+  /** Top left corner before turning. Items turn around their centre. */
   x: number;
   y: number;
   width: number;
   height: number;
+  /** Degrees. */
   rotation: number;
+  /** 0 to 1. */
+  opacity: number;
+  locked: boolean;
+  hidden: boolean;
 };
+
+export type BoardElement = Placed &
+  (
+    | { type: "image"; imageId: string }
+    | {
+        type: "text";
+        text: string;
+        font: "serif" | "sans";
+        fontSize: number;
+        italic: boolean;
+        align: "left" | "center" | "right";
+        color: string;
+      }
+    | { type: "note"; text: string; color: string }
+    | { type: "shape"; shape: "rectangle" | "ellipse"; color: string }
+    | { type: "sticker"; sticker: string; color: string }
+  );
+
+export type BoardBackground = { color: string; pattern: "plain" | "dots" };
 
 export type Board = {
   id: string;
@@ -57,10 +80,29 @@ export type Board = {
   name: string;
   width: number;
   height: number;
+  background: BoardBackground;
   createdAt: string;
   updatedAt: string;
   /** Back to front. */
   elements: BoardElement[];
+};
+
+export type Yearbook = { id: string; year: number; title: string; closing: string; createdAt: string };
+
+export type Memory = {
+  id: string;
+  yearbookId: string;
+  /** Like "2026-12-24". */
+  date: string;
+  title: string;
+  note: string;
+  category: string;
+  imageId: string | null;
+  /** A board this memory grew out of, if the user says so. */
+  boardId: string | null;
+  /** Shown in Year in Review. */
+  highlight: boolean;
+  createdAt: string;
 };
 
 /** Everything VOW saves. Saved and Basket are shared by all workspaces. */
@@ -73,4 +115,6 @@ export type Library = {
   groups: CollectionGroup[];
   collections: Collection[];
   boards: Board[];
+  yearbooks: Yearbook[];
+  memories: Memory[];
 };
