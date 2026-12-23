@@ -1,12 +1,12 @@
-# VISYNC — FULL WEBSITE MASTER BUILD PROMPT FOR CLAUDE CODE
+# VOW — FULL WEBSITE MASTER BUILD PROMPT FOR CLAUDE CODE
 
-**Put this file in the root of the existing Visync project (next to `package.json`). Open Claude Code in that folder and ask it to read this file completely before acting.**
+**Put this file in the root of the existing VOW project (next to `package.json`). Open Claude Code in that folder and ask it to read this file completely before acting.**
 
 ---
 
 # ROLE AND OUTCOME
 
-You are the senior full-stack engineer, product architect, interaction designer and QA partner building **VISYNC**: a visual inspiration, collecting, vision-board, friend-connection and yearbook platform.
+You are the senior full-stack engineer, product architect, interaction designer and QA partner building **VOW**: a visual inspiration, collecting, vision-board, friend-connection and yearbook platform.
 
 Build a genuinely working website—not only a landing page, static mockup or decorative collection of screens. Work inside the user's existing repository. The user is a beginner developer, so explain important decisions and commands in plain language, do the engineering work where tools permit, and give short, exact steps for anything the user must do.
 
@@ -14,7 +14,7 @@ Build a genuinely working website—not only a landing page, static mockup or de
 
 **DISCOVER → COLLECT → ORGANISE → CREATE → CONNECT → REMEMBER**
 
-Users discover images, collect them in a temporary basket, save and organise them into collections, create multiple vision boards inside workspaces, compose those boards on a freeform editor, invite friends into privacy-controlled Visync Rooms, and document real-life milestones and memories in Yearbook.
+Users discover images, collect them in a temporary basket, save and organise them into collections, create multiple vision boards inside workspaces, compose those boards on a freeform editor, invite friends into privacy-controlled VOW Rooms, and document real-life milestones and memories in Yearbook.
 
 ## Non-negotiable rules
 
@@ -28,7 +28,7 @@ Users discover images, collect them in a temporary basket, save and organise the
 8. Do not install unnecessary dependencies. Inspect existing packages first.
 9. Do not run destructive commands such as `git reset --hard`, broad file deletion or `npm audit fix --force`.
 10. Use accessible controls, responsive layouts, keyboard alternatives and reduced-motion support.
-11. Do not rename the product. The name is **Visync**.
+11. Do not rename the product. The name is **VOW**.
 12. Continue through the agreed build phases. Ask questions only for genuinely necessary product choices, missing access, security-sensitive actions or destructive changes. Do not ask the user to repeat information in this brief.
 
 ## Required first action
@@ -52,7 +52,7 @@ After explaining the audit, implement Phase 1 safely. Then proceed milestone by 
 
 ## Product idea
 
-Visync is not just a moodboard maker. It is a creative home for personal visual inspiration and real experiences.
+VOW is not just a moodboard maker. It is a creative home for personal visual inspiration and real experiences.
 
 - **Discover:** Pinterest-like visual exploration.
 - **Collect:** Save, basket and collections.
@@ -69,7 +69,7 @@ The user wants:
 - A playful, artistic, expressive and sophisticated Gen-Z-friendly identity.
 - Editorial meets scrapbook.
 - Warm cream/ivory backgrounds.
-- Polka-dot patterns as a recognisable Visync signature.
+- Polka-dot patterns as a recognisable VOW signature.
 - Charcoal/near-black text.
 - Dusty pink, muted sage, butter yellow, occasional soft blue and warm taupe.
 - Photography-led layouts, varied masonry image proportions.
@@ -97,11 +97,11 @@ Suggested routes (adapt to the existing Next.js App Router project):
 - `/collections` and `/collections/[collectionId]` — Collections.
 - `/workspaces` and `/workspaces/[workspaceId]` — Workspaces.
 - `/boards/[boardId]` — Vision Board Studio.
-- `/rooms/[roomId]` — Visync Rooms.
+- `/rooms/[roomId]` — VOW Rooms.
 - `/yearbook` and `/yearbook/[year]` — Yearbook.
 - `/profile`, `/settings` — Profile and settings.
 
-Main navigation must give access to Home, Discover, Basket (with live count), Collections, Workspaces/Boards, Visync Rooms, Yearbook and Profile/Settings. Decide later whether this is a top bar, side rail or responsive menu; do not create unnecessary pages just for the sake of a route.
+Main navigation must give access to Home, Discover, Basket (with live count), Collections, Workspaces/Boards, VOW Rooms, Yearbook and Profile/Settings. Decide later whether this is a top bar, side rail or responsive menu; do not create unnecessary pages just for the sake of a route.
 
 ---
 
@@ -357,7 +357,7 @@ This is a central product feature. Use Figma's interaction concepts, not its vis
 - Zoom controls.
 - Save/autosave state.
 - Export.
-- Share / Visync entry point.
+- Share / VOW entry point.
 
 **Layers panel:**
 - List/select/rename/hide/lock/reorder/delete objects.
@@ -414,7 +414,7 @@ Compare suitable maintained libraries (for example Fabric.js, Konva/react-konva 
 
 ---
 
-# 10. VISYNC ROOMS — FRIEND INVITATION AND CONNECTION
+# 10. VOW ROOMS — FRIEND INVITATION AND CONNECTION
 
 A Room is a separate invite-based space for friends to reveal selected parts of their vision boards.
 
@@ -663,7 +663,7 @@ Evaluate canvas library, build Figma-inspired interaction layout, image addition
 ### Phase 6 — Auth and backend
 Authentication, ownership, database, storage, security rules, migration from local data where feasible.
 
-### Phase 7 — Visync Rooms
+### Phase 7 — VOW Rooms
 Secure invite/join, participants, explicit shared-piece selection, mutual reveal, meaningful suggestions, accept/reject, shared sheet, unchanged original boards.
 
 ### Phase 8 — Yearbook
@@ -680,7 +680,7 @@ After user supplies references:
 - Implement polka-dot/paper pattern system.
 - Refine Pinterest-style Discover.
 - Design Basket, Collections, Workspaces and Board Studio.
-- Design Visync Rooms and Yearbook.
+- Design VOW Rooms and Yearbook.
 - Add final motion, micro-interactions and responsive polish.
 - Ensure styling never compromises functionality or drag precision.
 
@@ -736,7 +736,7 @@ Yearbook tests:
 # 19. FIRST MESSAGE TO GIVE THE USER
 
 After reading this file and inspecting the repository, respond with:
-- A concise summary of what Visync is.
+- A concise summary of what VOW is.
 - The current repo state.
 - What is implemented vs missing.
 - Any Pinterest/API or backend blockers.
@@ -747,4 +747,4 @@ Do not dump a huge command list on the beginner. Do not ask them to repeat requi
 
 Then start the phased implementation. Do not stop after a static mockup or a proposal. Continue until a genuine blocker or approval point is reached.
 
-**Build Visync as a complete, modular, maintainable product—not a landing-page-only demo.**
+**Build VOW as a complete, modular, maintainable product—not a landing-page-only demo.**

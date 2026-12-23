@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BrandLogo } from "@/components/brand-logo";
 import { useLibrary } from "@/lib/use-library";
 
 const links = [
@@ -26,7 +27,7 @@ export function AppNav() {
 
   return (
     <header className="app-header">
-      <Link href="/" className="brand">Visync</Link>
+      <BrandLogo />
       <nav aria-label="Main">
         <ul>
           {links.map(([href, label]) => (

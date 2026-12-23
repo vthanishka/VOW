@@ -1,4 +1,4 @@
-/** Shapes of the data Visync works with. Dates are ISO strings so they can be saved as text. */
+/** Shapes of the data VOW works with. Dates are ISO strings so they can be saved as text. */
 
 export type Workspace = {
   id: string;
@@ -63,7 +63,7 @@ export type Board = {
   elements: BoardElement[];
 };
 
-/** Everything Visync saves. Saved and Basket are shared by all workspaces. */
+/** Everything VOW saves. Saved and Basket are shared by all workspaces. */
 export type Library = {
   workspaces: Workspace[];
   activeId: string;

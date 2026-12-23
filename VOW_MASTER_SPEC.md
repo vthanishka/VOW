@@ -1,6 +1,6 @@
-# VISYNC — Master Product & Engineering Specification
+# VOW — Master Product & Engineering Specification
 
-**Document purpose:** This is the source of truth for understanding and building Visync. It records the product idea, agreed user journeys, functional requirements, privacy expectations, technical direction, constraints, and delivery order. It is a product specification, not permission to implement every feature in one pass.
+**Document purpose:** This is the source of truth for understanding and building VOW. It records the product idea, agreed user journeys, functional requirements, privacy expectations, technical direction, constraints, and delivery order. It is a product specification, not permission to implement every feature in one pass.
 
 ---
 
@@ -9,15 +9,16 @@
 These answers from the project owner override anything below that disagrees.
 
 - **Purpose:** a portfolio project, not a commercial launch.
-- **Devices:** laptop only. Phone and tablet layouts and touch editing are out of scope.
+- **Name:** the product was renamed from Visync to VOW, "A Space to Manifest". Browser data saved under the old key `visync:workspaces` is still read and must never be deleted.
+- **Devices:** laptop only, except the ribbon intro and landing page, which must work on phones and tablets too.
 - **Images:** Pexels is the planned source for Phase 2, in a Pinterest-style layout. The owner will judge real search results before it is final. Keep the provider interface so the source can change. An upload option is planned for the board phase.
 - **Why not Pinterest:** in its published API description (v5.32.0), `/search/pins` covers only the connected account's pins. `/search/partner/pins` returns the top 10 pins and is a beta "not available to all apps". Its developer guidelines also say not to store information from the API.
 - **Saved and Basket:** shared across all workspaces. Collections and boards belong to one workspace.
 - **Board size:** the user picks a preset or enters a custom size. The canvas is not infinite.
-- **Design:** the original landing page was removed on purpose. Keep plain styling until the workflow is done and the owner supplies references.
+- **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The other pages share those but keep simple layouts for now.
 - **Storage:** the browser for now, with no accounts. Rooms need a real backend later.
 
-These decisions also override `VISYNC_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
+These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
 
 **Progress:** Phases 1 to 4 are built. Pexels search still needs testing with a real key; until then Discover shows labelled samples. Phase 5 (board editor) is next, and its canvas library needs the owner's approval. Moving boards or collections between workspaces isn't built.
 
@@ -26,10 +27,10 @@ These decisions also override `VISYNC_FULL_WEBSITE_MASTER_PROMPT.md`, a later an
 ## 1. Product overview
 
 ### Product name
-**Visync**
+**VOW**
 
 ### Core concept
-Visync is a visual inspiration and personal vision platform. People discover visual references, collect and organise images, create expressive vision boards, connect selected parts of their visions with friends, and document the experiences they actually live.
+VOW is a visual inspiration and personal vision platform. People discover visual references, collect and organise images, create expressive vision boards, connect selected parts of their visions with friends, and document the experiences they actually live.
 
 The product is more than a board editor. Its core journey is:
 
@@ -38,11 +39,11 @@ The product is more than a board editor. Its core journey is:
 - **Discover:** Find images and ideas by topic, category, search and browsing.
 - **Collect:** Save individual images, temporarily gather them in a basket, and organise them into named collections.
 - **Create:** Compose multiple personal vision boards on a freeform canvas.
-- **Connect:** Invite friends into a Visync Room and mutually reveal selected board pieces to discover meaningful connections.
+- **Connect:** Invite friends into a VOW Room and mutually reveal selected board pieces to discover meaningful connections.
 - **Remember:** Use Yearbook to document a year's experiences, achievements and memories.
 
 ### Product principles
-1. Personal creativity comes first. A user must get value from Visync alone.
+1. Personal creativity comes first. A user must get value from VOW alone.
 2. Images and user-created meaning are central. Do not infer a person's aspirations from image pixels alone.
 3. The user controls what is private and what is shared.
 4. Collections, baskets and boards have distinct purposes and must not be conflated.
@@ -67,7 +68,7 @@ The product has a public/entry experience and an authenticated or local personal
 - **Workspaces:** Switch between multiple personal/creative/shared workspaces.
 - **Boards:** Browse and manage boards within a workspace.
 - **Yearbook:** Separate yearly memory experience.
-- **Visync Rooms:** Invited collaborative experience.
+- **VOW Rooms:** Invited collaborative experience.
 
 Some navigation links may be grouped in the UI. This list defines functional destinations, not a mandate to show every item in a crowded top bar.
 
@@ -393,9 +394,9 @@ Make a recommendation with reasons before adding a major dependency. Do not buil
 
 ---
 
-## 10. Visync Rooms — connection and collaboration
+## 10. VOW Rooms — connection and collaboration
 
-Visync Rooms let users invite friends to explore selected parts of their visions together.
+VOW Rooms let users invite friends to explore selected parts of their visions together.
 
 ### Initial user journey
 1. User creates a room.
@@ -480,7 +481,7 @@ Do not automatically mark a goal as achieved. The user decides whether a memory 
 - No promises that making a vision board or yearbook causes success.
 
 ### Delivery priority
-Reserve a clear domain/module for Yearbook in the architecture. Build it after the primary Discover → Collect → Create flow and initial Visync Rooms foundation, unless the user reprioritises it.
+Reserve a clear domain/module for Yearbook in the architecture. Build it after the primary Discover → Collect → Create flow and initial VOW Rooms foundation, unless the user reprioritises it.
 
 ---
 
@@ -673,7 +674,7 @@ Adapt to current app structure and framework conventions:
 - `/workspaces` — Workspace switcher/overview
 - `/workspaces/[workspaceId]` — Workspace overview
 - `/boards/[boardId]` — Board editor
-- `/rooms/[roomId]` — Visync Room
+- `/rooms/[roomId]` — VOW Room
 - `/yearbook` — Yearbook overview
 - `/yearbook/[year]` — Yearbook for a selected year
 
@@ -819,7 +820,7 @@ Acceptance:
 - Secrets remain server-side.
 - RLS/authorization tests cover important resources.
 
-### Phase 7 — Visync Rooms
+### Phase 7 — VOW Rooms
 Build:
 - Create room.
 - Invitation link with appropriate expiry/revocation.
@@ -896,7 +897,7 @@ Future motion targets:
 - Basket add/remove feedback.
 - Drag preview and drop/settle animation.
 - Canvas selection and layer transitions.
-- Visync mutual reveal sequence.
+- VOW mutual reveal sequence.
 - Yearbook chapter transitions and memory arrangement.
 
 Rules:

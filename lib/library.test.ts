@@ -5,7 +5,7 @@ import {
   addToBasket, addToCollection, createCollection, createGroup, deleteCollection, deleteGroup,
   removeFromBasket, removeFromCollection, reorderCollection, saveImages, unsaveImages,
 } from "./collecting.ts";
-import { parse, read, STORAGE_KEY, update } from "./repository.ts";
+import { load, OLD_STORAGE_KEY, parse, read, STORAGE_KEY, update } from "./repository.ts";
 import type { ImageAsset, Library } from "./types.ts";
 import { createWorkspace, deleteWorkspace, emptyLibrary, renameWorkspace, switchWorkspace } from "./workspaces.ts";
 
@@ -136,6 +136,16 @@ test("workspaces saved by the first version are kept", () => {
   assert.deepEqual(library.workspaces.map((x) => x.name), ["Mine", "Travel"]);
   assert.equal(library.activeId, "x");
   assert.deepEqual(library.boards, []);
+});
+
+test("data saved under the old product name carries over and is left in place", () => {
+  const before = JSON.stringify({ version: 2, data: everywhere() });
+  const storage = fakeStorage({ [OLD_STORAGE_KEY]: before });
+  assert.equal(read(load(storage)).library.collections.length, 2);
+  update(storage, (l) => createWorkspace(l, "New"));
+  assert.deepEqual(read(storage.getItem(STORAGE_KEY)).library.workspaces.map((w) => w.name), ["My workspace", "New"]);
+  assert.equal(read(load(storage)).library.collections.length, 2);
+  assert.equal(storage.getItem(OLD_STORAGE_KEY), before);
 });
 
 test("links to missing images are dropped", () => {

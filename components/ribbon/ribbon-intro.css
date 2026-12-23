@@ -1,0 +1,73 @@
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-rows: 1fr minmax(170px, 30vh);
+  overflow: hidden;
+  background: var(--ivory);
+  color: var(--cocoa);
+}
+html[data-intro-seen] .intro { display: none; }
+
+/* Soft window light drifting across the page. */
+.intro-light {
+  position: absolute;
+  inset: -30%;
+  background: radial-gradient(closest-side, #fffaf3 0%, transparent 100%) 30% 35% / 70% 80% no-repeat;
+  animation: intro-light 14s ease-in-out infinite alternate;
+}
+@keyframes intro-light { to { transform: translate(14%, 6%); } }
+
+.ribbon-stage { position: absolute; inset: 0 0 16vh; }
+.ribbon-stage canvas, .ribbon-stage img { display: block; width: 100%; height: 100%; }
+.ribbon-stage img { object-fit: contain; }
+
+.intro-words { position: relative; grid-row: 2; display: grid; justify-items: center; align-content: start; gap: 28px; padding: 0 20px; }
+.intro-tagline {
+  margin: 0;
+  font: 400 clamp(15px, 1.5vw, 21px)/1.4 var(--serif);
+  letter-spacing: .34em;
+  text-indent: .34em;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: 0;
+  transition: opacity 1.2s ease, letter-spacing 1.6s cubic-bezier(.2, .7, .2, 1);
+}
+.intro button { border: 0; background: none; color: inherit; }
+.intro .intro-enter {
+  min-width: 120px;
+  min-height: 48px;
+  justify-content: center;
+  padding: 10px 6px;
+  border-radius: 0;
+  background: linear-gradient(currentColor, currentColor) 50% 100% / 40px 1px no-repeat;
+  font: italic 400 26px/1 var(--serif);
+  opacity: 0;
+  translate: 0 10px;
+  visibility: hidden;
+  transition: opacity 1s ease 1s, translate 1s cubic-bezier(.2, .7, .2, 1) 1s, background-size .4s ease;
+}
+.intro .intro-enter:hover, .intro .intro-enter:focus-visible { background-color: transparent; background-size: 100% 1px; }
+.intro[data-phase="formed"] .intro-tagline, .intro[data-phase="leaving"] .intro-tagline { opacity: 1; }
+.intro[data-phase="playing"] .intro-tagline { letter-spacing: .5em; }
+.intro[data-phase="formed"] .intro-enter { opacity: 1; translate: none; visibility: visible; }
+.intro .intro-skip { position: absolute; right: 20px; bottom: 18px; min-height: 44px; font-size: 15px; }
+.intro .intro-skip:hover { background: none; text-decoration: underline; text-underline-offset: 4px; }
+
+/* On tall screens the word is smaller, so bring the words up to it. */
+@media (max-aspect-ratio: 1 / 1) {
+  .intro { grid-template-rows: calc(38vh + 32vw) 1fr; }
+  .ribbon-stage { bottom: 24vh; }
+}
+
+/* Entering: the ribbon comes past us as the page appears behind it. */
+.intro[data-phase="leaving"] { animation: intro-leave 1.1s cubic-bezier(.6, 0, .3, 1) forwards; pointer-events: none; }
+.intro[data-phase="leaving"] .ribbon-stage { animation: intro-past 1.1s cubic-bezier(.6, 0, .3, 1) forwards; }
+.intro[data-phase="leaving"] .intro-words { opacity: 0; transition: opacity .4s; }
+@keyframes intro-leave { 35% { opacity: 1; } to { opacity: 0; } }
+@keyframes intro-past { to { transform: scale(1.35) translateY(-5%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro, .intro *, .intro[data-phase="leaving"], .intro[data-phase="leaving"] .ribbon-stage { animation: none !important; transition: none !important; }
+}

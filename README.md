@@ -1,6 +1,8 @@
-# Visync
+# VOW
 
-A place to discover images, collect them, make vision boards, connect with friends and remember your year. This is a portfolio project, designed for laptops.
+*A Space to Manifest.*
+
+A place to discover images, collect them, make vision boards, connect with friends and remember your year. This is a portfolio project. The home page works on any screen; the rest is designed for laptops.
 
 ## Run it
 
@@ -15,6 +17,7 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 
 ## What works
 
+- **Home:** a satin ribbon that forms the word VOW on the first visit, then the landing page. "Replay intro" is in the footer.
 - **Discover:** search, categories, shape and colour filters, and results that keep loading as you scroll
 - **Saved and Basket:** shared across workspaces, with multi-select
 - **Collections:** named groups of images, with optional folders such as "Travel"
@@ -46,7 +49,8 @@ npm run build
 ## Where things are
 
 - `app/`: the pages
-- `components/`: pieces of interface the pages share
+- `components/`: pieces of interface the pages share, with the home page in `landing/` and the intro in `ribbon/`
+- `lib/ribbon/`: the ribbon's path and how it is drawn
 - `lib/`: data types, rules and saving
-- `VISYNC_MASTER_SPEC.md`: the full plan, with the latest decisions at the top
+- `VOW_MASTER_SPEC.md`: the full plan, with the latest decisions at the top
 - `CLAUDE.md`: instructions for Claude Code

@@ -1,11 +1,15 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/brand-logo";
 
 export default function NotFound() {
   return (
     <>
-      <h1>Page not found</h1>
-      <p>There’s nothing at this address.</p>
-      <Link href="/" className="button primary">Go home</Link>
+      <header className="app-header"><BrandLogo /></header>
+      <main>
+        <h1>Page not found</h1>
+        <p>There’s nothing at this address.</p>
+        <Link href="/" className="button primary">Go home</Link>
+      </main>
     </>
   );
 }

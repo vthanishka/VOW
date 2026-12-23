@@ -2,7 +2,7 @@
 
 import { useCallback, useState, useSyncExternalStore } from "react";
 import { UserError } from "./names.ts";
-import { read, STORAGE_KEY, update } from "./repository.ts";
+import { load, read, update } from "./repository.ts";
 import type { Library } from "./types.ts";
 
 export type LibrarySnapshot =
@@ -22,7 +22,7 @@ let cached: LibrarySnapshot = LOADING;
 function getSnapshot(): LibrarySnapshot {
   let raw: string | null;
   try {
-    raw = localStorage.getItem(STORAGE_KEY);
+    raw = load(localStorage);
   } catch {
     return UNAVAILABLE;
   }

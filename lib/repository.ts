@@ -6,8 +6,9 @@ import { emptyLibrary } from "./workspaces.ts";
  * database later, replace this file and the hook that uses it, not the pages.
  */
 
-/** Named in version 1, when only workspaces were saved. Changing it would lose people's data. */
-export const STORAGE_KEY = "visync:workspaces";
+export const STORAGE_KEY = "vow:library";
+/** Where data was kept before the product was renamed. It's still read, and never deleted. */
+export const OLD_STORAGE_KEY = "visync:workspaces";
 /** Raise this if the saved shape changes, and convert older data in parse(). */
 const VERSION = 2;
 
@@ -83,6 +84,11 @@ export function read(raw: string | null): { library: Library; damaged: boolean }
   return library ? { library, damaged: false } : { library: emptyLibrary(), damaged: true };
 }
 
+/** The newest saved text: under today's name, or the old one if nothing has been saved since. */
+export function load(storage: Pick<Storage, "getItem">): string | null {
+  return storage.getItem(STORAGE_KEY) ?? storage.getItem(OLD_STORAGE_KEY);
+}
+
 /** Forgets image details nothing uses any more, to save space. */
 function forgetUnusedImages(library: Library): Library {
   const used = new Set([
@@ -99,7 +105,7 @@ function forgetUnusedImages(library: Library): Library {
  * overwritten. Damaged data is copied to a backup key before being replaced.
  */
 export function update(storage: TextStorage, change: (library: Library) => Library) {
-  const raw = storage.getItem(STORAGE_KEY);
+  const raw = load(storage);
   const { library, damaged } = read(raw);
   const next = forgetUnusedImages(change(library));
   if (damaged && raw !== null) storage.setItem(`${STORAGE_KEY}:backup-${Date.now()}`, raw);
