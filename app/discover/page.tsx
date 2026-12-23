@@ -1,8 +1,16 @@
 import type { Metadata } from "next";
-import { PlannedPage } from "@/components/planned-page";
+import { Suspense } from "react";
+import { Discover } from "@/components/discover";
 
 export const metadata: Metadata = { title: "Discover" };
 
 export default function Page() {
-  return <PlannedPage title="Discover" phase={2} purpose="Search and browse images for inspiration." />;
+  return (
+    <>
+      <h1>Discover</h1>
+      <Suspense fallback={<p role="status">Loading…</p>}>
+        <Discover />
+      </Suspense>
+    </>
+  );
 }

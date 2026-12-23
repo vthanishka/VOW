@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { PlannedPage } from "@/components/planned-page";
+import { SavedShelf } from "@/components/shelves";
 
 export const metadata: Metadata = { title: "Saved" };
 
 export default function Page() {
-  return <PlannedPage title="Saved" phase={3} purpose="Your permanent library of saved images. It is shared across all your workspaces." />;
+  return (
+    <>
+      <h1>Saved</h1>
+      <p className="lead">Your permanent library of images. Shared across all your workspaces.</p>
+      <SavedShelf />
+    </>
+  );
 }

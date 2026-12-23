@@ -1,23 +1,25 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import type { WorkspaceState } from "./types.ts";
-import { read, STORAGE_KEY, update } from "./workspace-repository.ts";
-import { WorkspaceError } from "./workspaces.ts";
+import { useCallback, useState, useSyncExternalStore } from "react";
+import { UserError } from "./names.ts";
+import { read, STORAGE_KEY, update } from "./repository.ts";
+import type { Library } from "./types.ts";
 
-type Snapshot =
+export type LibrarySnapshot =
   | { status: "loading" }
   | { status: "unavailable" }
-  | { status: "ready"; state: WorkspaceState; damaged: boolean };
+  | { status: "ready"; library: Library; damaged: boolean };
 
-const LOADING: Snapshot = { status: "loading" };
-const UNAVAILABLE: Snapshot = { status: "unavailable" };
+export type Change = (library: Library) => Library;
+
+const LOADING: LibrarySnapshot = { status: "loading" };
+const UNAVAILABLE: LibrarySnapshot = { status: "unavailable" };
 
 const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined;
-let cached: Snapshot = LOADING;
+let cached: LibrarySnapshot = LOADING;
 
-function getSnapshot(): Snapshot {
+function getSnapshot(): LibrarySnapshot {
   let raw: string | null;
   try {
     raw = localStorage.getItem(STORAGE_KEY);
@@ -43,18 +45,29 @@ function subscribe(listener: () => void) {
 }
 
 /** The server can't see browser storage, so pages start as "loading". */
-export function useWorkspaces(): Snapshot {
+export function useLibrary(): LibrarySnapshot {
   return useSyncExternalStore(subscribe, getSnapshot, () => LOADING);
 }
 
 /** Saves a change. Returns an error message to show, or null if it worked. */
-export function changeWorkspaces(change: (state: WorkspaceState) => WorkspaceState): string | null {
+export function changeLibrary(change: Change): string | null {
   try {
     update(localStorage, change);
   } catch (error) {
-    if (error instanceof WorkspaceError) return error.message;
+    if (error instanceof UserError) return error.message;
     return "Your browser couldn't save this change. Its storage may be full or turned off.";
   }
   listeners.forEach((listener) => listener());
   return null;
+}
+
+/** Runs changes and keeps the message to show afterwards. */
+export function useNotice() {
+  const [notice, setNotice] = useState({ text: "", error: false });
+  const say = useCallback((text: string) => setNotice({ text, error: false }), []);
+  const run = useCallback((change: Change, success: string) => {
+    const problem = changeLibrary(change);
+    setNotice({ text: problem ?? success, error: problem !== null });
+  }, []);
+  return { notice, say, run };
 }

@@ -1,6 +1,6 @@
 # VISYNC — Claude Code Project Instructions
 
-You are the engineering partner for **Visync**, a visual inspiration, vision-board, connection and yearbook platform. Read `VISYNC_MASTER_SPEC.md` in full before making implementation decisions.
+You are the engineering partner for **Visync**, a visual inspiration, vision-board, connection and yearbook platform. Read `VISYNC_MASTER_SPEC.md` in full before making implementation decisions. Its "Current decisions" section overrides everything else, including `VISYNC_FULL_WEBSITE_MASTER_PROMPT.md`.
 
 ## Your role
 

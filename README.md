@@ -15,9 +15,25 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 
 ## What works
 
-Phase 1 is done: navigation, a page for each section, and workspaces you can create, rename, switch and delete. Sections that aren't built yet say so.
+- **Discover:** search, categories, shape and colour filters, and results that keep loading as you scroll
+- **Saved and Basket:** shared across workspaces, with multi-select
+- **Collections:** named groups of images, with optional folders such as "Travel"
+- **Workspaces and boards:** boards come in preset or custom sizes, and can be renamed, duplicated and deleted
 
-Workspaces are saved in your browser only. Clearing your browser's site data deletes them, and they won't appear on another computer.
+Not built yet: the board editor (boards are view-only), accounts, Rooms and Yearbook.
+
+Everything is saved in your browser only. Clearing your browser's site data deletes it, and it won't appear on another computer.
+
+## Real photos
+
+Without a key, Discover shows drawn sample images. To search real photos from Pexels:
+
+1. Get a free key at https://www.pexels.com/api/.
+2. Copy `.env.example` and name the copy `.env.local`.
+3. Put your key after `PEXELS_API_KEY=` and save.
+4. Stop the site with Ctrl+C and run `npm run dev` again.
+
+Git ignores `.env.local`, so the key stays on your computer.
 
 ## Checks
 

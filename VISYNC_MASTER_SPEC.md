@@ -17,7 +17,9 @@ These answers from the project owner override anything below that disagrees.
 - **Design:** the original landing page was removed on purpose. Keep plain styling until the workflow is done and the owner supplies references.
 - **Storage:** the browser for now, with no accounts. Rooms need a real backend later.
 
-**Progress:** Phase 1 is built. Phase 2 (Discover) is next.
+These decisions also override `VISYNC_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
+
+**Progress:** Phases 1 to 4 are built. Pexels search still needs testing with a real key; until then Discover shows labelled samples. Phase 5 (board editor) is next, and its canvas library needs the owner's approval. Moving boards or collections between workspaces isn't built.
 
 ---
 

@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { PlannedPage } from "@/components/planned-page";
+import { Collections } from "@/components/collections";
 
 export const metadata: Metadata = { title: "Collections" };
 
 export default function Page() {
-  return <PlannedPage title="Collections" phase={3} purpose="Named groups of images. Each collection belongs to one workspace." />;
+  return (
+    <>
+      <h1>Collections</h1>
+      <p className="lead">Named groups of images. These belong to the workspace you’re in.</p>
+      <Collections />
+    </>
+  );
 }

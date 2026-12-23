@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { PlannedPage } from "@/components/planned-page";
+import { Boards } from "@/components/boards";
 
 export const metadata: Metadata = { title: "Boards" };
 
 export default function Page() {
-  return <PlannedPage title="Boards" phase={4} purpose="Your vision boards. Each board belongs to one workspace." />;
+  return (
+    <>
+      <h1>Boards</h1>
+      <p className="lead">Your vision boards. These belong to the workspace you’re in.</p>
+      <Boards />
+    </>
+  );
 }

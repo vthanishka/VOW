@@ -1,0 +1,33 @@
+"use client";
+
+import { useState } from "react";
+import type { ImageAsset } from "@/lib/types";
+
+export const titleOf = (image: ImageAsset) => image.title || "Untitled image";
+
+export function Picture({ image }: { image: ImageAsset }) {
+  const [failed, setFailed] = useState(false);
+  const style = { aspectRatio: `${image.width} / ${image.height}`, backgroundColor: image.color };
+  if (failed) return <div className="picture-missing" style={style}>This image couldn’t load.</div>;
+  return (
+    <img
+      src={image.thumbUrl}
+      alt={titleOf(image)}
+      width={image.width}
+      height={image.height}
+      loading="lazy"
+      style={style}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+export function Credit({ image }: { image: ImageAsset }) {
+  if (image.provider === "sample") return <span className="credit">Sample image</span>;
+  return (
+    <span className="credit">
+      Photo{image.creator && <> by <a href={image.creatorUrl ?? undefined} target="_blank" rel="noreferrer">{image.creator}</a></>}
+      {image.provider === "pexels" && image.sourceUrl && <> on <a href={image.sourceUrl} target="_blank" rel="noreferrer">Pexels</a></>}
+    </span>
+  );
+}

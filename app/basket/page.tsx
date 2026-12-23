@@ -1,8 +1,14 @@
 import type { Metadata } from "next";
-import { PlannedPage } from "@/components/planned-page";
+import { BasketShelf } from "@/components/shelves";
 
 export const metadata: Metadata = { title: "Basket" };
 
 export default function Page() {
-  return <PlannedPage title="Basket" phase={3} purpose="A temporary pile of images to sort later. It is shared across all your workspaces." />;
+  return (
+    <>
+      <h1>Basket</h1>
+      <p className="lead">A temporary pile to sort into collections and boards. Shared across all your workspaces.</p>
+      <BasketShelf />
+    </>
+  );
 }
