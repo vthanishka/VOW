@@ -17,7 +17,7 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 
 ## What works
 
-- **Home:** a satin ribbon that forms the word VOW on the first visit, then the landing page. "Replay intro" is in the footer.
+- **Home:** a satin ribbon that forms the word VOW each time you open or refresh the home page, then the landing page. "Replay intro" is in the footer.
 - **Discover:** search, categories, shape and colour filters, and results that keep loading as you scroll
 - **Saved and Basket:** shared across workspaces, with multi-select
 - **Collections:** named groups of images, with optional folders such as "Travel"

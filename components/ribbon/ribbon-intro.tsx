@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { RibbonWordmark } from "@/components/ribbon/ribbon-wordmark";
-import { forgetIntroForNow, introSeen, markIntroSeen, REPLAY_EVENT } from "@/lib/ribbon/intro-seen";
+import { forgetIntro, introSeen, markIntroSeen, REPLAY_EVENT } from "@/lib/ribbon/intro-seen";
 import "./ribbon-intro.css";
 
 const LEAVE_MS = 1100;
 
 type Phase = "waiting" | "playing" | "formed" | "leaving" | "closed";
 
-/** Plays the opening over the page the first time someone visits, then gets out of the way. */
+/** Plays the opening over the page each time the site is opened or refreshed, then gets out of the way. */
 export function RibbonIntro({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>("waiting");
   const pageRef = useRef<HTMLDivElement>(null);
@@ -19,7 +19,7 @@ export function RibbonIntro({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const replay = () => {
-      forgetIntroForNow();
+      forgetIntro();
       scrollTo({ top: 0, behavior: "instant" });
       setPhase("playing");
     };

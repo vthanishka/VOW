@@ -15,6 +15,7 @@ These answers from the project owner override anything below that disagrees.
 - **Why not Pinterest:** in its published API description (v5.32.0), `/search/pins` covers only the connected account's pins. `/search/partner/pins` returns the top 10 pins and is a beta "not available to all apps". Its developer guidelines also say not to store information from the API.
 - **Saved and Basket:** shared across all workspaces. Collections and boards belong to one workspace.
 - **Board size:** the user picks a preset or enters a custom size. The canvas is not infinite.
+- **Intro:** plays on every open or refresh of the home page, at the owner's request, but not when moving around inside the site.
 - **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The other pages share those but keep simple layouts for now.
 - **Storage:** the browser for now, with no accounts. Rooms need a real backend later.
 
