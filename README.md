@@ -1,27 +1,36 @@
-# Visync starter
+# Visync
 
-A Next.js starter for the Visync vision-board platform.
+A place to discover images, collect them, make vision boards, connect with friends and remember your year. This is a portfolio project, designed for laptops.
 
-## Requirements
-- Node.js 20.9 or newer
-- VS Code
+## Run it
 
-## Run locally
-1. Extract this folder.
-2. Open the `visync-starter` folder in VS Code.
-3. Open Terminal → New Terminal.
-4. Run:
+You need Node.js 22.18 or newer. In this folder, run:
 
-   ```bash
-   npm install
-   npm run dev
-   ```
+```bash
+npm install
+npm run dev
+```
 
-5. Open http://localhost:3000
+Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 
-The current page is an initial editorial landing-page direction. The images are remote Unsplash URLs used as temporary visual placeholders. Next steps: refine the design, then build the board workspace and interactive Visync overlay.
+## What works
 
-## Notes
-- No database or authentication is connected yet.
-- Motion is used for entrance animations.
-- This is a starting point, not the finished product.
+Phase 1 is done: navigation, a page for each section, and workspaces you can create, rename, switch and delete. Sections that aren't built yet say so.
+
+Workspaces are saved in your browser only. Clearing your browser's site data deletes them, and they won't appear on another computer.
+
+## Checks
+
+```bash
+npm run typecheck
+npm test
+npm run build
+```
+
+## Where things are
+
+- `app/`: the pages
+- `components/`: pieces of interface the pages share
+- `lib/`: data types, rules and saving
+- `VISYNC_MASTER_SPEC.md`: the full plan, with the latest decisions at the top
+- `CLAUDE.md`: instructions for Claude Code
