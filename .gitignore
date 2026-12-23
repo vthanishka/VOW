@@ -1,0 +1,18 @@
+# installed packages
+node_modules/
+
+# build output
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# secrets
+.env*
+!.env.example
+
+# logs and system files
+*.log
+.DS_Store
+Thumbs.db
+.vercel/
