@@ -58,7 +58,7 @@
 .convergence .view-tabs { display: flex; flex-wrap: wrap; gap: 0 28px; margin-bottom: 28px; border-bottom: 1px solid var(--line); }
 .link-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 24px; margin: 20px 0 32px; padding: 0; list-style: none; }
 .link-card { border-radius: var(--round); display: flex; flex-direction: column; gap: 12px; padding: 22px; background: var(--sheet); }
-.link-card[data-kind="contrast"] { background: #fff3c4; }
+.link-card[data-kind="contrast"] { background: #fbe3e9; }
 .link-card p { margin: 0; }
 .link-pieces { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .link-pieces .piece-picture { border-radius: var(--soft); height: 130px; background: var(--surface); }

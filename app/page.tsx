@@ -1,5 +1,4 @@
 import { Intro } from "@/components/intro/intro";
-import { DreamBoards } from "@/components/landing/dream-boards";
 import { CutLine } from "@/components/landing/cut-line";
 import { HeroSection } from "@/components/landing/hero-section";
 import { Journey } from "@/components/landing/journey";
@@ -20,7 +19,6 @@ export default function Home() {
             <HeroSection />
             <CutLine />
             <Journey />
-            <DreamBoards />
             <RecentWork />
             <Meet />
           </main>
