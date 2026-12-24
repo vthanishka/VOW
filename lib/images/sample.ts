@@ -1,12 +1,10 @@
 import type { ImageAsset } from "../types.ts";
-import { CATEGORIES, COLORS, type ImageProvider } from "./search.ts";
+import { COLORS } from "./search.ts";
 
 /**
- * Drawn placeholders used until a Pexels key is added. They let every feature
- * be tried without pretending to be real search results.
+ * The drawn placeholders Discover showed before it had photos. Nothing new uses
+ * them, but people may have saved some, so they can still be drawn.
  */
-
-const PAGE_SIZE = 24;
 
 const TOPICS: Record<string, string[]> = {
   fashion: ["Linen outfit", "Vintage coat", "Silk scarf", "Leather boots", "Street style", "Knitwear", "Denim layers", "Evening dress"],
@@ -48,39 +46,12 @@ const SAMPLES = Object.entries(TOPICS).flatMap(([category, topics], c) =>
       height,
       color: HEX[color],
     };
-    return { category, color, image, order: t };
+    return image;
   }),
-).sort((a, b) => a.order - b.order);
-
-function orientationOf({ width, height }: ImageAsset) {
-  return width === height ? "square" : width > height ? "landscape" : "portrait";
-}
-
-export const sampleProvider: ImageProvider = {
-  id: "sample",
-  async search({ query, category, orientation, color, page }) {
-    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-    const matches = SAMPLES.filter((s) => {
-      const label = CATEGORIES.find((c) => c.id === s.category)?.label ?? "";
-      const text = `${s.image.title} ${label}`.toLowerCase();
-      return (
-        words.every((word) => text.includes(word)) &&
-        (!category || s.category === category) &&
-        (!orientation || orientationOf(s.image) === orientation) &&
-        (!color || s.color === color)
-      );
-    });
-    const end = page * PAGE_SIZE;
-    return {
-      images: matches.slice(end - PAGE_SIZE, end).map((s) => s.image),
-      total: matches.length,
-      nextPage: end < matches.length ? page + 1 : null,
-    };
-  },
-};
+);
 
 export function drawSample(id: string): string | null {
-  const image = SAMPLES.find((s) => s.image.id === `sample:${id}`)?.image;
+  const image = SAMPLES.find((s) => s.id === `sample:${id}`);
   if (!image) return null;
   const { width: w, height: h, color, title } = image;
   const safeTitle = title.replace(/'/g, "&#39;");

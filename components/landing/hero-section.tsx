@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LandingSearch } from "@/components/landing/landing-search";
-import ribbon from "@/public/brand/ribbon-loops.webp";
+import ribbon from "@/public/brand/ribbon-wave.webp";
 import bouquet from "@/public/photos/bouquet.jpg";
 import ocean from "@/public/photos/ocean.jpg";
 import paris from "@/public/photos/paris.jpg";

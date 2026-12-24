@@ -17,7 +17,7 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 
 ## What works
 
-- **Home:** a satin ribbon that forms the word VOW each time you open or refresh the home page, then the landing page. "Replay intro" is in the footer.
+- **Home:** a satin ribbon that forms the word VOW each time you open or refresh the home page, then flies up to become the logo. "Replay intro" is in the footer.
 - **Discover:** search, categories, shape and colour filters, and results that keep loading as you scroll
 - **Saved and Basket:** shared across workspaces, with multi-select
 - **Collections:** named groups of images, with optional folders such as "Travel"
@@ -33,7 +33,7 @@ Apart from your account, everything is saved in your browser only. Clearing your
 
 ## Real photos
 
-Without a key, Discover shows drawn sample images. To search real photos from Pexels:
+Without a key, Discover searches 128 starter photos that come with VOW. They are free to use (CC0), and each one's photographer and source are listed in `lib/images/starter-photos.ts`. To search millions of photos from Pexels instead:
 
 1. Get a free key at https://www.pexels.com/api/.
 2. Copy `.env.example` and name the copy `.env.local`.

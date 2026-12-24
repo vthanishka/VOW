@@ -43,7 +43,8 @@ label:has(> .visually-hidden:focus-visible) { outline: 3px solid var(--chocolate
 .app-header li a { display: block; padding: 9px 0; }
 .app-header a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
 .app-header a[aria-current] { color: var(--cocoa); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
-.brand { color: var(--cocoa); font: 500 24px/1 var(--serif); letter-spacing: .14em; text-decoration: none; }
+.brand { display: block; flex-shrink: 0; margin: -6px 0 -6px -10px; }
+.brand img { display: block; width: 136px; height: auto; }
 .workspace-link { display: flex; gap: 6px; max-width: 280px; margin-left: auto; padding: 9px 0; font-size: 15px; }
 .account-link { padding: 9px 0; font-size: 15px; }
 .workspace-link[aria-current] { box-shadow: inset 0 -2px var(--cocoa); }
@@ -123,6 +124,8 @@ dialog textarea { display: block; width: 100%; }
 button[aria-pressed="true"], button[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--accent); background: var(--accent); color: #fff; }
 .credit { display: block; margin-top: 4px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .results-end { padding: 16px 0; text-align: center; }
+.match-count { margin: 20px 0 12px; }
+.more-heading { margin: 24px 0 16px; }
 
 .shelf, .tiles { display: grid; gap: 20px; margin: 0; padding: 0; list-style: none; }
 .shelf { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); align-items: end; }

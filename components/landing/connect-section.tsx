@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Reveal } from "@/components/landing/reveal";
-import ribbon from "@/public/brand/ribbon-loops.webp";
+import ribbon from "@/public/brand/ribbon-wave.webp";
 import lake from "@/public/photos/lake.jpg";
 import rack from "@/public/photos/rack.jpg";
 

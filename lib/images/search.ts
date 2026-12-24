@@ -14,7 +14,13 @@ export type ImageSearch = {
   page: number;
 };
 
-export type ImagePage = { images: ImageAsset[]; total: number; nextPage: number | null };
+export type ImagePage = {
+  images: ImageAsset[];
+  total: number;
+  nextPage: number | null;
+  /** Set when a source adds other photos after the real matches: how many really match. */
+  matches?: number;
+};
 
 /** What /api/images sends to the browser. */
 export type ImageResponse = ImagePage & { provider: string };

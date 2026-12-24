@@ -32,11 +32,11 @@ a.icon-button:hover { background: var(--surface); }
 .panel-search { display: flex; }
 .panel-search input { flex: 1; min-width: 0; }
 .panel-message { min-height: 24px; margin: 6px 0; font-size: 14px; }
-.panel-images { margin: 0; padding: 0; columns: 2; column-gap: 8px; list-style: none; }
-.panel-images li { margin-bottom: 8px; break-inside: avoid; }
+.panel-images { margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 8px; align-items: start; list-style: none; }
 .panel-images button { display: block; width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; cursor: grab; }
 .panel-images img { display: block; width: 100%; min-height: 40px; height: auto; }
 .panel-images button:hover img { opacity: .85; }
+.panel-more { width: 100%; justify-content: center; }
 .panel-images .credit { font-size: 12px; }
 
 .text-choices { display: grid; gap: 10px; }

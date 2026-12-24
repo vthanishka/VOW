@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Search, Upload } from "lucide-react";
 import { IMAGE_DRAG_TYPE } from "@/components/editor/drag";
 import { Cover, Credit, titleOf } from "@/components/picture";
@@ -21,21 +21,31 @@ export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
   const [source, setSource] = useState(library.basket.length ? "basket" : library.saved.length ? "saved" : "search");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [query, setQuery] = useState<string | null>(null);
+  const [search, setSearch] = useState({ query: "", page: 1 });
+  const [nextPage, setNextPage] = useState<number | null>(null);
+  const latestFound = useRef(found);
+  latestFound.current = found;
+  const searching = source === "search";
 
+  // Starts with a page of photos, so there's always something to pick.
   useEffect(() => {
-    if (query === null) return;
+    if (!searching) return;
     const controller = new AbortController();
     setBusy(true);
     setMessage("");
-    fetch(`/api/images?q=${encodeURIComponent(query)}`, { signal: controller.signal })
+    fetch(`/api/images?q=${encodeURIComponent(search.query)}&page=${search.page}`, { signal: controller.signal })
       .then(async (response) => {
         const body = await response.json();
         if (controller.signal.aborted) return;
         if (!response.ok) setMessage(body.error);
         else {
-          onFound(body.images);
+          const before = search.page === 1 ? [] : latestFound.current;
+          const shown = new Set(before.map((i) => i.id));
+          onFound([...before, ...body.images.filter((i: ImageAsset) => !shown.has(i.id))]);
+          setNextPage(body.nextPage);
           if (!body.images.length) setMessage("No images found. Try fewer words.");
+          else if (body.matches === 0) setMessage(`No starter photos match “${search.query}”. Here are some others.`);
+          else if (body.matches) setMessage(`${body.matches} matching “${search.query}”, then other ideas.`);
         }
         setBusy(false);
       })
@@ -44,12 +54,15 @@ export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
         setMessage("Couldn’t load images. Check your connection and try again.");
         setBusy(false);
       });
-    return () => controller.abort();
-  }, [query, onFound]);
+    return () => {
+      controller.abort();
+      setBusy(false);
+    };
+  }, [search, searching, onFound]);
 
-  function search(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setQuery(String(new FormData(event.currentTarget).get("q")).trim());
+    setSearch({ query: String(new FormData(event.currentTarget).get("q")).trim(), page: 1 });
   }
 
   async function upload(files: FileList | null) {
@@ -70,7 +83,7 @@ export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
     source === "basket" ? library.basket.map((e) => e.imageId)
       : source === "saved" ? library.saved.map((e) => e.imageId)
         : collections.find((c) => c.id === source)?.imageIds ?? [];
-  const images = source === "search" ? found : ids.map((id) => library.images[id]);
+  const images = searching ? found : ids.map((id) => library.images[id]);
 
   return (
     <>
@@ -86,15 +99,15 @@ export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
           {collections.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.imageIds.length})</option>)}
         </select>
       </label>
-      {source === "search" && (
-        <form role="search" className="panel-search" onSubmit={search}>
+      {searching && (
+        <form role="search" className="panel-search" onSubmit={submit}>
           <input type="search" name="q" aria-label="Search images" placeholder="Search images" maxLength={100} />
           <button type="submit" aria-label="Search"><Search size={16} aria-hidden /></button>
         </form>
       )}
       <p role="status" className="panel-message">{busy ? "Loading…" : message}</p>
       {!busy && !message && images.length === 0 && (
-        <p className="muted">{source === "search" ? "Search for something to add." : "Nothing here yet."}</p>
+        <p className="muted">{searching ? "No images found." : "Nothing here yet."}</p>
       )}
       <ul className="panel-images">
         {images.map((image) => (
@@ -104,10 +117,11 @@ export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
               onClick={() => onAdd(image)}>
               <Cover image={image} />
             </button>
-            {source === "search" && <Credit image={image} />}
+            {searching && <Credit image={image} />}
           </li>
         ))}
       </ul>
+      {searching && nextPage && !busy && <button type="button" className="panel-more" onClick={() => setSearch({ ...search, page: nextPage })}>More photos</button>}
     </>
   );
 }

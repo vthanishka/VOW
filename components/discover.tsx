@@ -120,11 +120,35 @@ function Results({ query }: { query: string }) {
   const images = result?.images ?? [];
   const saved = new Set(library?.saved.map((e) => e.imageId));
   const basket = new Set(library?.basket.map((e) => e.imageId));
+  // The starter photos put real matches first and other ideas after them.
+  const matches = result?.matches;
+  const words = new URLSearchParams(query).get("q");
+
+  const actions = (image: ImageAsset) => {
+    const title = titleOf(image);
+    const isSaved = saved.has(image.id);
+    const inBasket = basket.has(image.id);
+    return (
+      <>
+        <button type="button" disabled={!library} aria-pressed={isSaved} aria-label={`Save ${title}`} title={isSaved ? "Remove from Saved" : "Save"}
+          onClick={() => isSaved ? run((l) => unsaveImages(l, [image.id]), `Removed “${title}” from Saved.`) : run((l) => saveImages(l, [image]), `Saved “${title}”.`)}>
+          <Bookmark size={16} aria-hidden fill={isSaved ? "currentColor" : "none"} />
+        </button>
+        <button type="button" disabled={!library} aria-pressed={inBasket} aria-label={`Basket ${title}`} title={inBasket ? "Remove from Basket" : "Add to Basket"}
+          onClick={() => inBasket ? run((l) => removeFromBasket(l, [image.id]), `Removed “${title}” from Basket.`) : run((l) => addToBasket(l, [image]), `Added “${title}” to Basket.`)}>
+          <ShoppingBasket size={16} aria-hidden />
+        </button>
+        <button type="button" disabled={!library} aria-label={`Add ${title} to a collection or board`} onClick={() => setAdding(image)}>
+          <FolderPlus size={16} aria-hidden /> Add to…
+        </button>
+      </>
+    );
+  };
 
   return (
     <>
-      {result?.provider === "sample" && (
-        <p className="banner"><strong>Sample images.</strong> These are drawn placeholders. Real photo search starts once a Pexels API key is added (see the README).</p>
+      {result?.provider === "starter" && (
+        <p className="banner"><strong>Starter photos.</strong> This is a small set that comes with VOW. To search millions of photos for anything you type, add a free Pexels key (see the README).</p>
       )}
       {result?.provider === "pexels" && (
         <p className="muted"><a href="https://www.pexels.com" target="_blank" rel="noreferrer">Photos provided by Pexels</a></p>
@@ -135,26 +159,16 @@ function Results({ query }: { query: string }) {
       {status === "ready" && images.length === 0 && (
         <Empty title="No images found">Try fewer words, or clear a filter.</Empty>
       )}
-      <Masonry images={images} actions={(image) => {
-        const title = titleOf(image);
-        const isSaved = saved.has(image.id);
-        const inBasket = basket.has(image.id);
-        return (
-          <>
-            <button type="button" disabled={!library} aria-pressed={isSaved} aria-label={`Save ${title}`} title={isSaved ? "Remove from Saved" : "Save"}
-              onClick={() => isSaved ? run((l) => unsaveImages(l, [image.id]), `Removed “${title}” from Saved.`) : run((l) => saveImages(l, [image]), `Saved “${title}”.`)}>
-              <Bookmark size={16} aria-hidden fill={isSaved ? "currentColor" : "none"} />
-            </button>
-            <button type="button" disabled={!library} aria-pressed={inBasket} aria-label={`Basket ${title}`} title={inBasket ? "Remove from Basket" : "Add to Basket"}
-              onClick={() => inBasket ? run((l) => removeFromBasket(l, [image.id]), `Removed “${title}” from Basket.`) : run((l) => addToBasket(l, [image]), `Added “${title}” to Basket.`)}>
-              <ShoppingBasket size={16} aria-hidden />
-            </button>
-            <button type="button" disabled={!library} aria-label={`Add ${title} to a collection or board`} onClick={() => setAdding(image)}>
-              <FolderPlus size={16} aria-hidden /> Add to…
-            </button>
-          </>
-        );
-      }} />
+      {matches !== undefined && images.length > 0 && (
+        <p className="match-count">
+          {matches === 0
+            ? <>None of the starter photos match “{words}”, so here are some others.</>
+            : <>{matches} {matches === 1 ? "photo matches" : "photos match"} “{words}”.</>}
+        </p>
+      )}
+      {matches ? <Masonry images={images.slice(0, matches)} actions={actions} /> : null}
+      {matches && images.length > matches ? <h2 className="more-heading">More to explore</h2> : null}
+      <Masonry images={images.slice(matches ?? 0)} actions={actions} />
 
       <div className="results-end">
         {status === "loading" && <p role="status">Loading images…</p>}

@@ -1,12 +1,12 @@
 /**
- * The ribbon's path. One strip of fabric is described by a line of points from
- * its tail (u = 0) to its tip (u = 1). It drifts in, curls into loops, and then
- * the same points settle into the letters V, O and W.
+ * The ribbon's path. One strip of fabric, described by a line of points from
+ * its tail to its tip, is pulled along the letters V, O and W like the ink of a
+ * pen. The tip leads, and the tail arrives as the word is finished.
  */
 
 export const POINTS = 960;
 /** Seconds until the word is complete. */
-export const FORMED_AT = 8;
+export const FORMED_AT = 5.8;
 /** The finished word fits inside this box, in ribbon units, centred on 0,0. */
 export const WORD = { width: 11.1, height: 3.5 };
 
@@ -88,7 +88,7 @@ const wordTwist = new Float32Array(POINTS);
   const wanted = Array.from({ length: POINTS }, (_, i) => {
     const a = Math.max(0, i - 1) * 3, b = Math.min(POINTS - 1, i + 1) * 3;
     const down = -(word[b + 1] - word[a + 1]) / (Math.hypot(word[b] - word[a], word[b + 1] - word[a + 1]) || 1);
-    return 1.06 * (1 - Math.max(0, Math.min(1, (down + 0.45) / 1.2)));
+    return 0.92 * (1 - Math.max(0, Math.min(1, (down + 0.45) / 1.2)));
   });
   const reach = 22;
   for (let i = 0; i < POINTS; i++) {
@@ -103,32 +103,60 @@ const smooth = (x: number) => {
   return t * t * t * (t * (6 * t - 15) + 10);
 };
 
+/** How far apart neighbouring points are along the ribbon. */
+const SPACING = Math.hypot(word[3] - word[0], word[4] - word[1]);
+/** How many points of the way the tip has already gone when it first comes into view. */
+const HEAD_START = 1.6 / SPACING;
+/** The direction the word begins in, so the ribbon flows into it without a corner. */
+const ENTRY = Math.atan2(word[31] - word[1], word[30] - word[0]);
+
+/** The gentle wave the ribbon follows before it reaches the V, from the nearest point outwards. */
+const approach = new Float32Array(POINTS * 3);
+{
+  let x = word[0], y = word[1];
+  for (let i = 0; i < POINTS; i++) {
+    const far = (i + 1) * SPACING;
+    const angle = ENTRY * Math.cos(far * 1.15) * Math.exp(-far * 0.12);
+    x -= Math.cos(angle) * SPACING;
+    y -= Math.sin(angle) * SPACING;
+    approach.set([x, y, word[2]], i * 3);
+  }
+}
+
+/** Sets off gently and slows as it finishes, but never crawls. */
+const progress = (t: number) => {
+  const x = Math.max(0, Math.min(1, t));
+  return 0.45 * x + 0.55 * x * x * (3 - 2 * x);
+};
+
 /**
  * Fills `position` (x, y, z) and `twist` (radians) for a moment in time.
  * `still` gives the finished word with no movement.
  */
 export function shapeAt(time: number, position: Float32Array, twist: Float32Array, still = false) {
-  const enter = 1 - Math.pow(1 - Math.min(1, time / 3), 3);
-  const curl = smooth((time - 1.3) / 2.2);
+  const journey = POINTS - 1 + HEAD_START;
+  // How many points short of its final place the ribbon still is.
+  const short = still ? 0 : journey * (1 - progress(time / FORMED_AT));
+  const settled = still ? 1 : smooth((time - FORMED_AT + 1.2) / 1.8);
   for (let i = 0; i < POINTS; i++) {
+    const at = i - short;
+    const from = Math.floor(at), f = at - from;
+    const o = i * 3;
+    for (let k = 0; k < 3; k++) {
+      const a = pathAt(from, k), b = pathAt(from + 1, k);
+      position[o + k] = a + (b - a) * f;
+    }
+    // Loose cloth ripples as it is pulled, then lies still.
     const u = i / (POINTS - 1);
-    // Letters form from left to right, each part overlapping the last.
-    const formed = still ? 1 : smooth((time - 3.2 - 2.5 * u) / 2.3);
-
-    const angle = Math.PI * (1 + 5.6 * (u - 0.5)) + 0.3 * Math.sin(time * 0.9);
-    const radius = curl * (1.3 + 0.12 * Math.sin(u * 7 + time));
-    const wave = 1 - 0.75 * curl;
-    const freeX = (u - 0.5) * 11.5 - 13.5 * (1 - enter) + radius * Math.sin(angle);
-    const freeY = wave * 0.7 * Math.sin(u * 8.2 - time * 1.5) + radius * Math.cos(angle);
-    const freeZ = -0.4 * curl * Math.sin(angle) + 0.25 * wave * Math.cos(u * 6 - time);
-    const freeTwist = 0.95 * Math.sin(u * 10 - time * 1.4) + 0.3 * Math.sin(u * 23 + time);
-
-    const breath = still ? 0 : formed * 0.02;
-    const sway = still ? 0 : 0.08 * Math.sin(time * 0.9 + u * 14);
-
-    position[i * 3] = freeX + (word[i * 3] - freeX) * formed;
-    position[i * 3 + 1] = freeY + (word[i * 3 + 1] - freeY) * formed + breath * Math.sin(time * 0.8 + u * 9);
-    position[i * 3 + 2] = freeZ + (word[i * 3 + 2] - freeZ) * formed;
-    twist[i] = freeTwist + (wordTwist[i] + sway - freeTwist) * formed;
+    const ripple = still ? 0 : (1 - settled) * 0.05 + settled * 0.02;
+    position[o + 1] += ripple * Math.sin(time * 1.6 + u * 11);
+    const turn = wordTwist[Math.max(0, Math.min(POINTS - 1, Math.round(at)))];
+    const sway = still ? 0 : (0.14 - 0.06 * settled) * Math.sin(time * 1.3 + u * 14);
+    twist[i] = turn + sway;
   }
+}
+
+function pathAt(i: number, k: number) {
+  if (i >= 0) return word[Math.min(i, POINTS - 1) * 3 + k];
+  return approach[Math.min(-i - 1, POINTS - 1) * 3 + k];
 }

@@ -33,6 +33,7 @@ export function Cover({ image }: { image: ImageAsset }) {
 export function Credit({ image }: { image: ImageAsset }) {
   if (image.provider === "upload") return <span className="credit">Your photo</span>;
   if (image.provider === "sample") return <span className="credit">Sample image</span>;
+  if (image.provider === "starter" && !image.creator) return <span className="credit">Photo from Unsplash</span>;
   return (
     <span className="credit">
       Photo{image.creator && <> by <a href={image.creatorUrl ?? undefined} target="_blank" rel="noreferrer">{image.creator}</a></>}

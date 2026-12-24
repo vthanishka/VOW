@@ -15,13 +15,13 @@ These answers from the project owner override anything below that disagrees.
 - **Why not Pinterest:** in its published API description (v5.32.0), `/search/pins` covers only the connected account's pins. `/search/partner/pins` returns the top 10 pins and is a beta "not available to all apps". Its developer guidelines also say not to store information from the API.
 - **Saved and Basket:** shared across all workspaces. Collections and boards belong to one workspace.
 - **Board size:** the user picks a preset or enters a custom size. The canvas is not infinite.
-- **Intro:** plays on every open or refresh of the home page, at the owner's request, but not when moving around inside the site.
+- **Intro:** plays on every open or refresh of the home page, at the owner's request, but not when moving around inside the site. One ribbon with two visible ends writes VOW without extra loops, then the word flies up and becomes the site's logo. There is no Enter button; "Skip intro" stays.
 - **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The inside pages follow the same look: square edges, serif headings and dotted paper.
 - **Storage:** the browser, except accounts and Rooms, which use Supabase (chosen by the owner). People sign in with email and a password. An account is needed only for Rooms.
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
 
-**Progress:** Phases 1 to 5 (including the board editor, built with Konva) and the Yearbook are built. Pexels search still needs testing with a real key; until then Discover shows labelled samples. Sign-in is built. Rooms are next: create and invite, chat, mutual reveal, then a shared board. Moving boards or collections between workspaces isn't built.
+**Progress:** Phases 1 to 5 (including the board editor, built with Konva) and the Yearbook are built. Pexels search still needs testing with a real key; until then Discover searches 128 CC0 starter photos and says so. Sign-in is built. Rooms are next: create and invite, chat, mutual reveal, then a shared board. Moving boards or collections between workspaces isn't built.
 
 ---
 

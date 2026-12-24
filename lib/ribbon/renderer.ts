@@ -137,6 +137,12 @@ function program(gl: WebGL2RenderingContext, vertex: string, fragment: string) {
   return { p, at: (name: string) => gl.getUniformLocation(p, name) };
 }
 
+/** How many pixels one ribbon unit takes up, leaving a margin: generous on wide screens, slim on narrow ones. */
+export function unitFor(width: number, height: number) {
+  const margin = width > height * 1.3 ? 1.26 : 1.09;
+  return Math.min(width / (WORD.width * margin), height / (WORD.height * 1.25));
+}
+
 export type Ribbon = {
   /** Draws one moment, in seconds. `still` draws the finished word without movement. */
   draw(time: number, still?: boolean): void;
@@ -258,9 +264,7 @@ export function createRibbon(canvas: HTMLCanvasElement): Ribbon | null {
       if (gl.isContextLost()) return;
       const { width, height } = canvas;
       build(time, still);
-      // Fit the word with a margin: generous on wide screens, slim on narrow ones.
-      const margin = width > height * 1.3 ? 1.26 : 1.09;
-      const unit = Math.min(width / (WORD.width * margin), height / (WORD.height * 1.25));
+      const unit = unitFor(width, height);
       const scale = [(2 * unit) / width, (2 * unit) / height];
 
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);

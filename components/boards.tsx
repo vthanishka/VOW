@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import { BoardPreview } from "@/components/board-preview";
@@ -43,6 +44,8 @@ export function Boards() {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const { notice, say, run } = useNotice();
   const close = () => setDialog(null);
+  const router = useRouter();
+  const created = useRef("");
 
   return (
     <LibraryGate>
@@ -52,7 +55,7 @@ export function Boards() {
           <>
             <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}><Plus size={16} aria-hidden /> New board</button>
             <Notice notice={notice} />
-            {boards.length === 0 && <Empty title="No boards in this workspace yet">Create one, then add images to it from Discover, Saved, Basket or a collection.</Empty>}
+            {boards.length === 0 && <Empty title="No boards in this workspace yet">Create one and it opens straight away, with photos ready to add.</Empty>}
             <ul className="tiles">
               {boards.map((b) => (
                 <li key={b.id}>
@@ -72,7 +75,11 @@ export function Boards() {
 
             {dialog?.type === "create" && (
               <FormDialog title="New board" submitLabel="Create" onClose={close}
-                change={(l, form) => createBoard(l, nameFrom(form), ...sizeFrom(form))} onDone={(form) => say(`Created “${nameFrom(form)}”.`)}>
+                change={(l, form) => {
+                  const next = createBoard(l, nameFrom(form), ...sizeFrom(form));
+                  created.current = next.boards[next.boards.length - 1].id;
+                  return next;
+                }} onDone={() => router.push(`/boards/${created.current}`)}>
                 <NameField />
                 <SizeFields />
               </FormDialog>

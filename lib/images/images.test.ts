@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { pexelsProvider } from "./pexels.ts";
-import { drawSample, sampleProvider } from "./sample.ts";
+import { drawSample } from "./sample.ts";
 import { CATEGORIES, parseSearch, ProviderError, searchToQuery } from "./search.ts";
+import { STARTER_PHOTOS } from "./starter-photos.ts";
+import { starterProvider } from "./starter.ts";
 
 const search = (query = "") => parseSearch(new URLSearchParams(query));
 
@@ -63,22 +66,45 @@ test("Pexels problems become clear messages", async () => {
   await assert.rejects(offline.search(search()), /didn't respond/);
 });
 
-test("samples: every page is distinct and all can be drawn", async () => {
-  const seen: string[] = [];
-  for (let page: number | null = 1; page; ) {
-    const result = await sampleProvider.search({ ...search(), page });
-    seen.push(...result.images.map((i) => i.id));
-    page = result.nextPage;
-  }
-  assert.equal(seen.length, 104);
-  assert.equal(new Set(seen).size, 104);
-  for (const id of seen) assert.ok(drawSample(id.replace("sample:", "")));
+test("sample pictures saved earlier can still be drawn", () => {
+  assert.match(drawSample("travel-0") ?? "", /Paris street/);
   assert.equal(drawSample("nope"), null);
 });
 
-test("samples: words and categories work together", async () => {
-  const titles = async (q: string) => (await sampleProvider.search(search(q))).images.map((i) => i.title);
-  assert.deepEqual(await titles("q=paris"), ["Paris street"]);
-  assert.deepEqual(await titles("q=paris&category=food"), []);
-  for (const { id } of CATEGORIES.filter((x) => x.id)) assert.equal((await titles(`category=${id}`)).length, 8);
+const starter = async (q: string) => {
+  const { images, matches = 0 } = await starterProvider.search(search(q));
+  return images.slice(0, matches).map((i) => i.title);
+};
+
+test("starter photos: every page is distinct and every file exists", async () => {
+  const ids: string[] = [];
+  for (let page: number | null = 1; page; ) {
+    const result = await starterProvider.search({ ...search(), page });
+    for (const image of result.images) {
+      ids.push(image.id);
+      assert.ok(existsSync(new URL(`../../public${image.fullUrl}`, import.meta.url)), image.id);
+    }
+    page = result.nextPage;
+  }
+  assert.equal(ids.length, STARTER_PHOTOS.length);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const { id } of CATEGORIES.filter((c) => c.id)) {
+    assert.ok((await starterProvider.search(search(`category=${id}`))).total >= 8, id);
+  }
+});
+
+test("starter photos: matches come first, best match on top", async () => {
+  assert.equal((await starter("q=paris rooftops"))[0], "Paris rooftops");
+  assert.deepEqual(await starter("q=paris rooftops"), await starter("q=Paris Rooftop aesthetic"));
+  assert.ok((await starter("q=flowers")).includes("Roses and wildflowers"));
+  assert.ok((await starter("q=dresses")).includes("Plum floral dress"));
+  assert.ok((await starter("q=crepe")).includes("Crêpe stall in Paris"));
+  assert.ok(!(await starter("q=art")).includes("Autumn lake"));
+});
+
+test("starter photos: a search with no match says so and still shows photos", async () => {
+  const result = await starterProvider.search(search("q=zebra"));
+  assert.equal(result.matches, 0);
+  assert.equal(result.images.length, 24);
+  assert.equal((await starterProvider.search(search())).matches, undefined);
 });
