@@ -43,7 +43,7 @@ function Overview({ library, id }: { library: Library; id: string }) {
       <section className="overview-part" aria-labelledby="collections-title">
         <h2 id="collections-title">Collections</h2>
         {collections.length === 0
-          ? <p>None in this workspace yet. <Link href="/collections">Make one</Link></p>
+          ? <p>None in this workspace yet. <Link href="/saved">Make one</Link></p>
           : (
             <>
               <ul className="folders">
@@ -60,7 +60,7 @@ function Overview({ library, id }: { library: Library; id: string }) {
                   </li>
                 ))}
               </ul>
-              <p><Link href="/collections">All collections</Link></p>
+              <p><Link href="/saved">All collections</Link></p>
             </>
           )}
       </section>

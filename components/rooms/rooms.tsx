@@ -50,7 +50,7 @@ function RoomList({ me }: { me: SignedIn }) {
       <button type="button" className="primary" onClick={() => setCreating(true)}>Make a room</button>
       {problem ? <p role="alert" className="error">{problem}</p> : !rooms && <p role="status">Loading your rooms…</p>}
       {rooms?.length === 0 && (
-        <Empty title="No rooms yet">Make one, then send the link to someone whose dreams you’d like to see beside yours.</Empty>
+        <Empty title="No rooms yet">Got a bestie with big dreams? Make a room, then send them the link.</Empty>
       )}
       <ul className="room-list">
         {rooms?.map((room) => {

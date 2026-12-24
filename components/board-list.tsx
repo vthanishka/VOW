@@ -77,7 +77,7 @@ export function BoardList({ library }: { library: Library }) {
         )}
       </div>
       <Notice notice={notice} />
-      {boards.length === 0 && <Empty title="No boards in this workspace yet">Create one and it opens straight away, with photos ready to add.</Empty>}
+      {boards.length === 0 && <Empty title="No boards in this workspace yet">Time to romanticise your life. Create one and it opens straight away, with photos ready to add.</Empty>}
       <ul className="tiles">
         {boards.map((b) => (
           <li key={b.id}>

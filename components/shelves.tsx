@@ -12,20 +12,6 @@ import { describeCollection, placeInCollection, removeFromCollection } from "@/l
 import { count } from "@/lib/names";
 import { useNotice } from "@/lib/use-library";
 
-export function SavedShelf() {
-  return (
-    <LibraryGate>
-      {(library) => (
-        <>
-          {library.saved.length > 0 && <p className="lead">{count(library.saved.length, "image")}, shared across all your workspaces.</p>}
-          <ImageShelf library={library} place="Saved" images={library.saved.map((e) => library.images[e.imageId])}
-            empty={<>Press Save on any picture in <Link href="/discover">Discover</Link> and it waits for you here.</>} />
-        </>
-      )}
-    </LibraryGate>
-  );
-}
-
 export function CollectionShelf({ id }: { id: string }) {
   const [view, setView] = useView("vow:view:images");
   const [dialog, setDialog] = useState<"rename" | "delete" | null>(null);
@@ -38,15 +24,15 @@ export function CollectionShelf({ id }: { id: string }) {
       {(library) => {
         const collection = library.collections.find((c) => c.id === id);
         if (!collection) {
-          return <><h1>Collection</h1><Empty title="Collection not found">It may have been deleted, or it’s in a different browser. <Link href="/collections">See all collections</Link></Empty></>;
+          return <><h1>Collection</h1><Empty title="Collection not found">It may have been deleted, or it’s in a different browser. <Link href="/saved">See everything you saved</Link></Empty></>;
         }
         const group = library.groups.find((g) => g.id === collection.groupId);
         const workspace = library.workspaces.find((w) => w.id === collection.workspaceId)?.name;
         return (
           <>
             <nav aria-label="Breadcrumb" className="breadcrumbs">
-              <Link href="/collections">Collections</Link>
-              {group && <Link href={`/collections?group=${group.id}`}>{group.name}</Link>}
+              <Link href="/saved">Saved</Link>
+              {group && <Link href={`/saved?group=${group.id}`}>{group.name}</Link>}
               <span aria-current="page">{collection.name}</span>
             </nav>
             <div className="title-row">
@@ -80,7 +66,7 @@ export function CollectionShelf({ id }: { id: string }) {
               remove={(l, ids) => removeFromCollection(l, id, ids)} move={(l, imageId, beforeId) => placeInCollection(l, id, imageId, beforeId)}
               empty={<>Find images on <Link href="/discover">Discover</Link>, or add some from <Link href="/saved">Saved</Link>.</>} />
             {dialog === "rename" && <RenameCollection collection={collection} onClose={() => setDialog(null)} onDone={say} />}
-            {dialog === "delete" && <DeleteCollection collection={collection} onClose={() => setDialog(null)} onDone={() => router.push(group ? `/collections?group=${group.id}` : "/collections")} />}
+            {dialog === "delete" && <DeleteCollection collection={collection} onClose={() => setDialog(null)} onDone={() => router.push(group ? `/saved?group=${group.id}` : "/saved")} />}
           </>
         );
       }}

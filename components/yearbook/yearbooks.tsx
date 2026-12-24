@@ -21,7 +21,7 @@ export function Yearbooks() {
         <>
           <button type="button" className="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /> New yearbook</button>
           <Notice notice={notice} />
-          {library.yearbooks.length === 0 && <Empty title="No yearbooks yet">Start one for this year, or go back to a year you’d like to remember.</Empty>}
+          {library.yearbooks.length === 0 && <Empty title="No yearbooks yet">Every era deserves a book. Start one for this year, or go back to a year you’d like to remember.</Empty>}
           <ul className="books">
             {library.yearbooks.map((yearbook) => {
               const memories = memoriesOf(library, yearbook.id);
@@ -39,7 +39,7 @@ export function Yearbooks() {
           </ul>
           {creating && (
             <FormDialog title="New yearbook" submitLabel="Create" onClose={() => setCreating(false)}
-              change={(l, form) => createYearbook(l, Number(form.get("year")))} onDone={(form) => say(`Created your ${form.get("year")} yearbook.`)}>
+              change={(l, form) => createYearbook(l, Number(form.get("year")))} onDone={(form) => say(`Created your ${form.get("year")} yearbook. New era unlocked.`)}>
               <label htmlFor="year">Year</label>
               <input id="year" name="year" type="number" autoFocus defaultValue={new Date().getFullYear()} />
             </FormDialog>

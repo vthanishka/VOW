@@ -6,6 +6,7 @@ import { useState, type DragEvent } from "react";
 import { Folder, FolderPlus, MoreHorizontal, Plus } from "lucide-react";
 import { DeleteCollection, RenameCollection } from "@/components/collection-dialogs";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
+import { ImageShelf } from "@/components/image-shelf";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
 import { Cover } from "@/components/picture";
@@ -37,7 +38,8 @@ function FolderPicture({ images }: { images: ImageAsset[] }) {
   );
 }
 
-export function Collections() {
+/** Everything you keep in one place: collections first, then every saved image. */
+export function Saved() {
   return <LibraryGate>{(library) => <Finder library={library} />}</LibraryGate>;
 }
 
@@ -104,11 +106,12 @@ function Finder({ library }: { library: Library }) {
   return (
     <>
       <nav aria-label="Breadcrumb" className="breadcrumbs" hidden={!open}>
-        <Link href="/collections" {...dropInto(null, "Collections")}>Collections</Link>
+        <Link href="/saved" {...dropInto(null, "Saved")}>Saved</Link>
         <span aria-current="page">{open?.name}</span>
       </nav>
-      <h1>{open?.name ?? "Collections"}</h1>
-      <p className="lead">{open ? count(inside(open).length, "collection") : "Folders for the images you want to keep together. They belong to the workspace you’re in."}</p>
+      <h1>{open?.name ?? "Saved"}</h1>
+      <p className="lead">{open ? count(inside(open).length, "collection") : "Your whole vibe in one place: every image you keep, and the collections you sort them into."}</p>
+      {!open && <h2>Collections</h2>}
 
       <div className="toolbar finder-bar">
         <button type="button" className="primary" onClick={() => setDialog({ type: "new-collection" })}><Plus size={16} aria-hidden /> New collection</button>
@@ -123,14 +126,14 @@ function Finder({ library }: { library: Library }) {
 
       {!words && groups.length + collections.length === 0 && (open
         ? <Empty title="Nothing in this group yet">Make a collection here, or go back and drag one in.</Empty>
-        : <Empty title="No collections in this workspace yet">A collection holds images on one theme, like “Paris”. A group holds related collections, like “Travel”. Find your first images on <Link href="/discover">Discover</Link>.</Empty>)}
+        : <p className="muted">No collections in this workspace yet. A collection holds images on one theme, like “Paris”. A group holds related collections, like “Travel”.</p>)}
       {words && groups.length + collections.length === 0 && <p>Nothing matches “{filter}”.</p>}
 
       {view === "grid" ? (
         <ul className="folders">
           {groups.map((g) => (
             <li key={g.id} {...dropInto(g.id, g.name)}>
-              <Link href={`/collections?group=${g.id}`}>
+              <Link href={`/saved?group=${g.id}`}>
                 <FolderPicture images={picturesOf(inside(g))} />
                 <strong className="item-name">{g.name}</strong>
                 <span className="muted">{count(inside(g).length, "collection")}</span>
@@ -158,7 +161,7 @@ function Finder({ library }: { library: Library }) {
           <tbody>
             {groups.map((g) => (
               <tr key={g.id} {...dropInto(g.id, g.name)}>
-                <td><Link href={`/collections?group=${g.id}`}><Folder size={22} fill="var(--taupe)" strokeWidth={1} aria-hidden /> {g.name}</Link></td>
+                <td><Link href={`/saved?group=${g.id}`}><Folder size={22} fill="var(--taupe)" strokeWidth={1} aria-hidden /> {g.name}</Link></td>
                 <td>{count(inside(g).length, "collection")}</td><td />
                 <td>{groupMenu(g)}</td>
               </tr>
@@ -172,6 +175,15 @@ function Finder({ library }: { library: Library }) {
             ))}
           </tbody>
         </table>
+      )}
+
+      {!open && (
+        <section className="overview-part" aria-labelledby="all-saved">
+          <h2 id="all-saved">All saved images</h2>
+          {library.saved.length > 0 && <p className="muted">{count(library.saved.length, "image")}, shared across all your workspaces.</p>}
+          <ImageShelf library={library} place="Saved" images={library.saved.map((e) => library.images[e.imageId])}
+            empty={<>Press Save on any picture in <Link href="/discover">Discover</Link> and it lives here, rent free.</>} />
+        </section>
       )}
 
       {dialog?.type === "new-group" && (

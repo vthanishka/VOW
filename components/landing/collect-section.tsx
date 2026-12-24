@@ -2,15 +2,14 @@ import Link from "next/link";
 import { Reveal } from "@/components/landing/reveal";
 
 const places = [
-  ["/saved", "Saved", "Anything that caught your eye. One press, and it’s here when you want it again."],
-  ["/collections", "Collections", "Folders for a theme. Paris, a first apartment, the colour green."],
-  ["/boards", "Boards", "Where it all comes together. Move things around until it looks like your life."],
+  ["/saved", "Saved", "Anything that caught your eye. One press to keep it, then sort it into collections: Paris, a first apartment, the colour green."],
+  ["/boards", "Boards", "Where it all comes together. Move things around until it’s giving dream life."],
 ] as const;
 
 export function CollectSection() {
   return (
     <section className="collect" aria-labelledby="collect-title">
-      <Reveal><h2 id="collect-title">Three places to keep things</h2></Reveal>
+      <Reveal><h2 id="collect-title">Two places to keep things</h2></Reveal>
       <ul>
         {places.map(([href, name, text], i) => (
           <li key={href}>

@@ -51,7 +51,7 @@ export function ChapterSpread({ library, yearbook, month, run, say, onAdd, onEdi
             <h2 id="chapter-title">{chapter.title || MONTHS[month]}</h2>
             {chapter.subtitle && <p className="chapter-subtitle">{chapter.subtitle}</p>}
           </header>
-          {memories.length === 0 && <p className="blank-page">A blank page. Add a trip, a birthday, or an ordinary day you’d like to keep.</p>}
+          {memories.length === 0 && <p className="blank-page">A blank page. So, what’s the lore? Add a trip, a birthday, or an ordinary day you’d like to keep.</p>}
           <ul className="collage">
             {memories.map((m, i) => (
               <li key={m.id} className={m.imageIds.length ? "pasted-photo" : m.category === "Occasion" || m.category === "Place" ? "pasted-ticket" : "pasted-note"} data-highlight={m.highlight || undefined}>
@@ -69,7 +69,7 @@ export function ChapterSpread({ library, yearbook, month, run, say, onAdd, onEdi
                 {m.imageIds.map((id) => library.images[id].provider !== "upload" && <Credit key={id} image={library.images[id]} />)}
                 <div className="memory-actions">
                   <button type="button" className="icon-button" aria-label={`Highlight ${m.title}`} title="A highlight of the year" aria-pressed={m.highlight}
-                    onClick={() => run((l) => toggleHighlight(l, m.id), m.highlight ? `Took “${m.title}” out of Year in Review.` : `“${m.title}” is in Year in Review.`)}><Star size={14} aria-hidden /></button>
+                    onClick={() => run((l) => toggleHighlight(l, m.id), m.highlight ? `Took “${m.title}” out of Year in Review.` : `Core memory! “${m.title}” is in Year in Review.`)}><Star size={14} aria-hidden /></button>
                   <button type="button" className="icon-button" aria-label={`Edit ${m.title}`} title="Edit" onClick={() => onEdit(m)}><Pencil size={14} aria-hidden /></button>
                   <button type="button" className="icon-button" aria-label={`Delete ${m.title}`} title="Delete" onClick={() => onDelete(m)}><Trash2 size={14} aria-hidden /></button>
                 </div>

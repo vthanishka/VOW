@@ -2,8 +2,9 @@ import { cleanName, UserError } from "./names.ts";
 import type { Collection, ImageAsset, ImageEntry, Library } from "./types.ts";
 
 /**
- * Rules for Saved and Collections. Each place keeps its own list of
- * image ids, so removing an image from one never removes it from another.
+ * Rules for Saved and its collections. Putting an image in a collection also
+ * saves it. Each keeps its own list of image ids, so removing an image from
+ * one never removes it from another.
  */
 
 export function rememberImages(library: Library, images: ImageAsset[]): Library["images"] {
@@ -83,7 +84,7 @@ export function createCollection(
     updatedAt: now,
     imageIds: [...new Set(images.map((i) => i.id))],
   };
-  return { ...library, images: rememberImages(library, images), collections: [...library.collections, collection] };
+  return { ...saveImages(library, images), collections: [...library.collections, collection] };
 }
 
 function editCollection(library: Library, id: string, edit: (c: Collection) => Partial<Collection>): Library {
@@ -132,7 +133,7 @@ export function addToCollection(library: Library, id: string, images: ImageAsset
   const next = editCollection(library, id, (c) => ({
     imageIds: [...new Set([...c.imageIds, ...images.map((i) => i.id)])],
   }));
-  return { ...next, images: rememberImages(library, images) };
+  return saveImages(next, images);
 }
 
 export function removeFromCollection(library: Library, id: string, ids: string[]): Library {

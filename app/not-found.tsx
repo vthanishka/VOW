@@ -7,7 +7,7 @@ export default function NotFound() {
       <header className="app-header"><BrandLogo /></header>
       <main>
         <h1>Page not found</h1>
-        <p>There’s nothing at this address.</p>
+        <p>It ghosted us. There’s nothing at this address.</p>
         <Link href="/" className="button primary">Go home</Link>
       </main>
     </>

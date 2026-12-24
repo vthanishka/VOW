@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
-import { Bookmark, BookOpen, Check, ChevronDown, Compass, Folders, LayoutDashboard, Users } from "lucide-react";
+import { Bookmark, BookOpen, Check, ChevronDown, Compass, LayoutDashboard, Users } from "lucide-react";
 import { LoginLink } from "@/components/account/login-link";
 import { BrandLogo } from "@/components/brand-logo";
 import { Menu } from "@/components/menu";
@@ -14,7 +14,6 @@ import { switchWorkspace } from "@/lib/workspaces";
 const links = [
   ["/discover", "Discover", Compass],
   ["/saved", "Saved", Bookmark],
-  ["/collections", "Collections", Folders],
   ["/boards", "Boards", LayoutDashboard],
   ["/rooms", "Rooms", Users],
   ["/yearbook", "Yearbook", BookOpen],
@@ -27,7 +26,9 @@ export function AppNav() {
   const snapshot = useLibrary();
   const library = snapshot.status === "ready" ? snapshot.library : null;
   const active = library?.workspaces.find((w) => w.id === library.activeId)?.name;
-  const current = (href: string) => (pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined);
+  // A single collection is part of Saved.
+  const section = pathname.startsWith("/collections/") ? "/saved" : pathname;
+  const current = (href: string) => (section === href || section.startsWith(`${href}/`) ? "page" : undefined);
 
   return (
     <header className="app-header">

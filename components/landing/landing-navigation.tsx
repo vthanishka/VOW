@@ -5,7 +5,7 @@ import { BrandLogo } from "@/components/brand-logo";
 export const landingLinks = [
   ["/discover", "Discover"],
   ["/boards", "Create"],
-  ["/collections", "Collections"],
+  ["/saved", "Saved"],
   ["/yearbook", "Yearbook"],
   ["/rooms", "Rooms"],
 ] as const;

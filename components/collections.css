@@ -1,5 +1,5 @@
 .folders { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 28px 22px; margin: 8px 0 0; padding: 0; list-style: none; }
-.folders li { position: relative; min-width: 0; padding: 12px 12px 10px; transition: background .2s; }
+.folders li { border-radius: var(--round); position: relative; min-width: 0; padding: 12px 12px 10px; transition: background .2s; }
 .folders li:hover, .folders li:focus-within, .folders li[data-over] { background: var(--surface); }
 .folders li[data-over], tr[data-over], .breadcrumbs a[data-over] { outline: 2px dashed var(--chocolate); }
 .folders a { display: block; text-decoration: none; }
@@ -7,20 +7,23 @@
 .folders .menu { position: absolute; right: 8px; bottom: 12px; }
 
 .folder { position: relative; display: block; aspect-ratio: 5 / 4; }
-.folder-back { position: absolute; inset: 14% 4% 4%; border-radius: 4px; background: #a88c78; }
-.folder-back::before { content: ""; position: absolute; bottom: calc(100% - 4px); left: 0; width: 42%; height: 14px; border-radius: 5px 12px 0 0; background: inherit; }
-.folder-print { position: absolute; top: 4%; left: 14%; width: 44%; aspect-ratio: 1; padding: 4px; background: #fff; box-shadow: 0 3px 8px -3px #49302499; rotate: -5deg; transition: translate .3s cubic-bezier(.2, .7, .2, 1); }
+.folder-back { position: absolute; inset: 14% 4% 4%; border-radius: 14px; background: #a88c78; }
+.folder-back::before { content: ""; position: absolute; bottom: calc(100% - 14px); left: 0; width: 42%; height: 24px; border-radius: 12px 14px 0 0; background: inherit; }
+.folder-print { position: absolute; top: 4%; left: 14%; width: 44%; aspect-ratio: 1; padding: 4px; border-radius: 10px; background: #fff; box-shadow: 0 3px 8px -3px #49302499; rotate: -5deg; transition: translate .3s cubic-bezier(.2, .7, .2, 1); }
 .folder-print:nth-of-type(3) { top: 6%; left: 44%; rotate: 5deg; }
 .folder-print:nth-of-type(4) { top: 1%; left: 30%; rotate: 1deg; }
-.folder-print img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.folder-front { position: absolute; inset: 42% 4% 4%; border-radius: 4px; background: linear-gradient(#d6bfad, var(--taupe)); box-shadow: 0 -2px 6px #49302433; }
+.folder-print img { border-radius: 7px; display: block; width: 100%; height: 100%; object-fit: cover; }
+.folder-front { position: absolute; inset: 42% 4% 4%; border-radius: 14px; background: linear-gradient(#d6bfad, var(--taupe)); box-shadow: 0 -2px 6px #49302433; }
 .folders a:hover .folder-print, .folders li[data-over] .folder-print { translate: 0 -8px; }
 
-.collection-cover { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 3px; aspect-ratio: 5 / 4; place-items: center; overflow: hidden; border: 6px solid #fff; background: var(--champagne); box-shadow: 0 2px 5px #49302433; color: var(--muted); font-size: 14px; }
+.collection-cover { border-radius: 16px; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: 1fr; gap: 3px; aspect-ratio: 5 / 4; place-items: center; overflow: hidden; border: 6px solid #fff; background: var(--champagne); box-shadow: 0 2px 5px #49302433; color: var(--muted); font-size: 14px; }
 .collection-cover:not(:has(img)) { grid-template-columns: 1fr; }
 .collection-cover img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
 .collection-cover img:only-child, .collection-cover img:nth-child(3):last-child { grid-column: 1 / -1; }
 .collection-cover:has(img:nth-child(2):last-child) { grid-auto-rows: 100%; }
+
+/* The saved images below have their own bar that stays in view, so this one doesn't. */
+.finder-bar { position: static; }
 
 @media (max-width: 700px) {
   .folders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 8px; }

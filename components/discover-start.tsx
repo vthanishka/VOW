@@ -47,14 +47,14 @@ export function DiscoverStart() {
       </section>
 
       <section className="discover-block">
-        <h2>Ideas for your vision board</h2>
+        <h2>Ideas for your main character era</h2>
         <div className="theme-buttons" role="group" aria-label="Themes">
           {THEMES.map((t) => <button key={t.name} type="button" aria-pressed={t.name === chosen} onClick={() => setChosen(t.name)}>{t.name}</button>)}
         </div>
         <IdeaLinks ideas={theme.ideas.map((i) => i.label)} label={`${chosen} ideas`} />
       </section>
 
-      <h2>Have a look around</h2>
+      <h2>Just vibing? Have a look around</h2>
     </>
   );
 }

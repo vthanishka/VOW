@@ -35,7 +35,7 @@ export function useImageTools(library: Library | null) {
   function toggleSaved(image: ImageAsset) {
     if (!mayKeep()) return;
     if (saved.has(image.id)) unsave([image], `“${titleOf(image)}”`);
-    else run((l) => saveImages(l, [image]), `Saved “${titleOf(image)}”.`);
+    else run((l) => saveImages(l, [image]), `Saved “${titleOf(image)}”. Immaculate taste.`);
   }
   const add = (to: AddTo, images: ImageAsset[], done?: () => void) => mayKeep() && setAdding({ to, images, done });
 

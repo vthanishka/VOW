@@ -127,7 +127,7 @@ function Results({ query }: { query: string }) {
       {snapshot.status === "unavailable" && <p role="alert" className="error">Your browser is blocking storage, so you can look but not save.</p>}
 
       {status === "ready" && images.length === 0 && (
-        <Empty title="No images found">Try fewer words, or <Link href="/discover">clear your search and filters</Link>.</Empty>
+        <Empty title="No images found">That search didn’t eat. Try fewer words, or <Link href="/discover">clear your search and filters</Link>.</Empty>
       )}
       {matches !== undefined && images.length > 0 && (
         <p className="match-count">

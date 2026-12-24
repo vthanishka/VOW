@@ -1,13 +1,9 @@
 import type { Metadata } from "next";
-import { SavedShelf } from "@/components/shelves";
+import { Suspense } from "react";
+import { Saved } from "@/components/collections";
 
 export const metadata: Metadata = { title: "Saved" };
 
 export default function Page() {
-  return (
-    <>
-      <h1>Saved</h1>
-      <SavedShelf />
-    </>
-  );
+  return <Suspense fallback={<p role="status">Loading…</p>}><Saved /></Suspense>;
 }

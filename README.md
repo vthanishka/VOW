@@ -19,8 +19,7 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 
 - **Home:** a satin ribbon that forms the word VOW each time you open or refresh the home page, then flies up to become the logo. "Replay intro" is in the footer.
 - **Discover:** 50 vision-board ideas to start from, search with related suggestions, categories, shape and colour filters, and results that keep loading as you scroll
-- **Saved:** shared across workspaces, with multi-select
-- **Collections:** named groups of images, with optional folders such as "Travel"
+- **Saved:** every image you keep, plus collections to sort them into, with optional groups such as "Travel"
 - **Workspaces and boards:** boards come in preset or custom sizes, and can be renamed, duplicated and deleted
 - **Board editor:** drag, resize, turn and layer pictures, words, notes, shapes and stickers. It has undo, saves by itself, and downloads a PNG or PDF.
 - **Your own photos:** upload them in the board editor or Yearbook. They stay in your browser.
