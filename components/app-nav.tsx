@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { LoginLink } from "@/components/account/login-link";
 import { BrandLogo } from "@/components/brand-logo";
 import { removeUnusedUploads } from "@/lib/uploads";
 import { useLibrary } from "@/lib/use-library";
@@ -45,7 +46,7 @@ export function AppNav() {
       <Link href="/workspaces" className="workspace-link" aria-current={current("/workspaces")}>
         <span className="muted">Workspace:</span> <span className="item-name">{active ?? "…"}</span>
       </Link>
-      <Link href="/account" className="account-link" aria-current={current("/account")}>Account</Link>
+      <LoginLink className="account-link" current={current("/account")} />
     </header>
   );
 }

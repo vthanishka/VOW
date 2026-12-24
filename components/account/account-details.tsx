@@ -44,7 +44,7 @@ function Details({ account }: { account: SignedIn }) {
 
   return (
     <>
-      <p className="lead">Signed in as {account.email}. Your account is only for Rooms. Your boards, photos and Yearbook stay in this browser.</p>
+      <p className="lead">Logged in as {account.email}. Your boards, photos and Yearbook are saved in this browser, not in your account.</p>
       {account.recovering && <p className="banner">Choose a new password below to finish.</p>}
       <Notice notice={notice} />
       <div className="account-forms">
@@ -61,8 +61,8 @@ function Details({ account }: { account: SignedIn }) {
           <button type="submit" disabled={working}>Change password</button>
         </form>
       </div>
-      {/* Only this browser, so signing out here doesn't sign out someone's other computer. */}
-      <button type="button" disabled={working} onClick={() => void run(() => auth.signOut({ scope: "local" }), "")}>Sign out</button>
+      {/* Only this browser, so logging out here doesn't log out someone's other computer. */}
+      <button type="button" disabled={working} onClick={() => void run(() => auth.signOut({ scope: "local" }), "")}>Log out</button>
     </>
   );
 }

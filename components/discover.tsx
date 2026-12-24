@@ -5,10 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Bookmark, FolderPlus, Search, ShoppingBasket } from "lucide-react";
 import { AddToDialog } from "@/components/add-to-dialog";
+import { DiscoverStart, IdeaLinks } from "@/components/discover-start";
 import { Empty, Notice } from "@/components/library-gate";
 import { Masonry } from "@/components/masonry";
 import { titleOf } from "@/components/picture";
 import { addToBasket, removeFromBasket, saveImages, unsaveImages } from "@/lib/collecting";
+import { ALL_IDEAS, relatedTo } from "@/lib/images/ideas";
 import { CATEGORIES, COLORS, ORIENTATIONS, parseSearch, searchToQuery, type ImageResponse, type ImageSearch } from "@/lib/images/search";
 import type { ImageAsset } from "@/lib/types";
 import { useLibrary, useNotice } from "@/lib/use-library";
@@ -31,19 +33,26 @@ export function Discover() {
     router.push(hrefFor({ ...search, query: text.trim() }));
   }
   const query = searchToQuery(search);
+  const related = relatedTo(search.query);
 
   return (
     <>
       <form role="search" className="search-form" onSubmit={submit}>
-        <input type="search" aria-label="Search images" placeholder="Search a place, style or thing" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} />
+        <input type="search" aria-label="Search images" placeholder="Search a place, style or dream" list="search-ideas" maxLength={100} value={text} onChange={(e) => setText(e.target.value)} />
         <button type="submit" className="primary"><Search size={16} aria-hidden /> Search</button>
+        <datalist id="search-ideas">{ALL_IDEAS.map((idea) => <option key={idea} value={idea} />)}</datalist>
       </form>
 
-      <nav aria-label="Categories" className="chips">
+      {query === "" && <DiscoverStart />}
+      {related.length > 0 && (
+        <div className="related"><span className="muted">Related</span> <IdeaLinks ideas={related} label="Related searches" /></div>
+      )}
+
+      {query !== "" && <nav aria-label="Categories" className="chips">
         {CATEGORIES.map((c) => (
           <Link key={c.id} href={hrefFor({ ...search, category: c.id })} aria-current={c.id === search.category ? "true" : undefined}>{c.label}</Link>
         ))}
-      </nav>
+      </nav>}
 
       <div className="filters">
         <label>Shape{" "}

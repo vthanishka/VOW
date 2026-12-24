@@ -18,6 +18,7 @@
 .landing-nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; padding: 14px var(--gutter); background: var(--ivory); }
 .landing-nav nav { display: flex; flex-wrap: wrap; gap: 0 clamp(16px, 2.6vw, 36px); }
 .landing-nav nav a { padding: 10px 0; font-size: 16px; text-decoration: none; }
+.landing-nav nav .login-button { align-self: center; padding: 7px 20px; background: var(--cocoa); color: var(--cream); }
 .landing-nav nav a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
 
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: clamp(24px, 4vw, 72px); min-height: min(780px, calc(100svh - 76px)); padding: 24px var(--gutter) 72px; }

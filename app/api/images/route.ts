@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { pictureWords } from "@/lib/images/ideas";
 import { pexelsProvider } from "@/lib/images/pexels";
 import { parseSearch, ProviderError, type ImageResponse } from "@/lib/images/search";
 import { starterProvider } from "@/lib/images/starter";
@@ -8,7 +9,8 @@ export async function GET(request: NextRequest) {
   const key = process.env.PEXELS_API_KEY?.trim();
   const provider = key ? pexelsProvider(key) : starterProvider;
   try {
-    const page = await provider.search(parseSearch(request.nextUrl.searchParams));
+    const search = parseSearch(request.nextUrl.searchParams);
+    const page = await provider.search({ ...search, query: pictureWords(search.query) });
     return Response.json({ ...page, provider: provider.id } satisfies ImageResponse);
   } catch (error) {
     if (error instanceof ProviderError) return Response.json({ error: error.message }, { status: error.status });

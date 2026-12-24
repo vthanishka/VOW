@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LoginLink } from "@/components/account/login-link";
 import { BrandLogo } from "@/components/brand-logo";
 
 export const landingLinks = [
@@ -14,6 +15,7 @@ export function LandingNavigation() {
       <BrandLogo />
       <nav aria-label="Main">
         {landingLinks.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
+        <LoginLink className="login-button" />
       </nav>
     </header>
   );

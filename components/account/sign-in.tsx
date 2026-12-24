@@ -8,12 +8,17 @@ import "./account.css";
 type Mode = "sign-in" | "sign-up" | "reset";
 
 const WORDS: Record<Mode, { title: string; submit: string; working: string }> = {
-  "sign-in": { title: "Welcome back", submit: "Sign in", working: "Signing in…" },
+  "sign-in": { title: "Welcome back", submit: "Log in", working: "Logging in…" },
   "sign-up": { title: "Make an account", submit: "Create account", working: "Creating your account…" },
   reset: { title: "Forgot your password?", submit: "Email me a link", working: "Sending…" },
 };
 
-export function SignIn({ linkError }: { linkError: string | null }) {
+export function SignIn({ linkError, heading: Heading = "h2", disabled = false }: {
+  linkError: string | null;
+  /** "h1" where the form is the whole page. */
+  heading?: "h1" | "h2";
+  disabled?: boolean;
+}) {
   const [mode, setMode] = useState<Mode>("sign-in");
   // Kept when switching between forms, so nobody types it twice.
   const [email, setEmail] = useState("");
@@ -48,7 +53,7 @@ export function SignIn({ linkError }: { linkError: string | null }) {
         });
         if (problem) throw problem;
         // For privacy, the service doesn't say whether the address already had an account.
-        if (!data.session) setSent(`Check ${email.trim()} for a link to finish. If you already have an account, sign in instead.`);
+        if (!data.session) setSent(`Check ${email.trim()} for a link to finish. If you already have an account, log in instead.`);
       } else {
         const { error: problem } = await auth.resetPasswordForEmail(email.trim(), { redirectTo: back });
         if (problem) throw problem;
@@ -63,8 +68,8 @@ export function SignIn({ linkError }: { linkError: string | null }) {
   return (
     <div className="sign-in">
       <form key={mode} onSubmit={submit}>
-        <h2>{words.title}</h2>
-        {mode === "sign-up" && <p>You only need one for Rooms. Your boards, photos and Yearbook stay in this browser.</p>}
+        <Heading>{words.title}</Heading>
+        {mode === "sign-up" && <p>Your boards, photos and Yearbook are saved in this browser, not in your account.</p>}
         {mode === "sign-up" && <label>Your name <input name="name" autoComplete="name" maxLength={MAX_DISPLAY_NAME} required /></label>}
         <label>Email <input name="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         {mode !== "reset" && (
@@ -76,9 +81,9 @@ export function SignIn({ linkError }: { linkError: string | null }) {
         {mode === "sign-up" && <p id="password-help" className="muted">At least {MIN_PASSWORD} characters.</p>}
         {error && <p role="alert" className="error">{error}</p>}
         <p role="status">{sent}</p>
-        <button type="submit" className="primary" disabled={working}>{working ? words.working : words.submit}</button>
+        <button type="submit" className="primary" disabled={working || disabled}>{working ? words.working : words.submit}</button>
         <div className="sign-in-links">
-          {mode !== "sign-in" && <button type="button" onClick={() => show("sign-in")}>Sign in instead</button>}
+          {mode !== "sign-in" && <button type="button" onClick={() => show("sign-in")}>Log in instead</button>}
           {mode !== "sign-up" && <button type="button" onClick={() => show("sign-up")}>Make an account</button>}
           {mode === "sign-in" && <button type="button" onClick={() => show("reset")}>Forgot password</button>}
         </div>

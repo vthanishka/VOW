@@ -8,6 +8,7 @@ export default function Page() {
   return (
     <>
       <h1>Discover</h1>
+      <p className="lead">What are you dreaming of?</p>
       <Suspense fallback={<p role="status">Loading…</p>}>
         <Discover />
       </Suspense>

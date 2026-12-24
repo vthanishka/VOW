@@ -7,7 +7,7 @@ import { useAccount, type Account } from "@/lib/use-account";
 
 export type SignedIn = Extract<Account, { status: "signed-in" }>;
 
-/** Shows children to people who are signed in, and a way to sign in to everyone else. */
+/** Shows children to people who are logged in, and a way to log in to everyone else. */
 export function AccountGate({ children }: { children: (account: SignedIn) => ReactNode }) {
   const account = useAccount();
   switch (account.status) {

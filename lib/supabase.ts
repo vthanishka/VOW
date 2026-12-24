@@ -10,11 +10,14 @@ const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
 const MAX_WAIT = 15_000;
 
-/** Gives up on a server that never answers, so nobody is left watching "Signing in…". */
+/** Gives up on a server that never answers, so nobody is left watching "Logging in…". */
 const fetchWithLimit: typeof fetch = (input, init) => {
   const limit = AbortSignal.timeout(MAX_WAIT);
   return fetch(input, { ...init, signal: init?.signal ? AbortSignal.any([init.signal, limit]) : limit });
 };
+
+/** Whether the settings are filled in. */
+export const accountsConnected = Boolean(url && key);
 
 let client: SupabaseClient | undefined;
 

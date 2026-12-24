@@ -10,7 +10,7 @@ export function Rooms() {
       {(account) => (
         <>
           <p>Hello, {account.name}. <Link href="/account">Your account</Link></p>
-          <Empty title="Rooms come next">You’re signed in and ready. Making a room and inviting a friend isn’t built yet; it’s the next step.</Empty>
+          <Empty title="Rooms come next">You’re logged in and ready. Making a room and inviting a friend isn’t built yet; it’s the next step.</Empty>
         </>
       )}
     </AccountGate>

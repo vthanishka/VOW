@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
+import { ALL_IDEAS, FIRST_IDEAS, pictureWords, relatedTo } from "./ideas.ts";
 import { pexelsProvider } from "./pexels.ts";
 import { drawSample } from "./sample.ts";
 import { CATEGORIES, parseSearch, ProviderError, searchToQuery } from "./search.ts";
@@ -107,4 +108,24 @@ test("starter photos: a search with no match says so and still shows photos", as
   assert.equal(result.matches, 0);
   assert.equal(result.images.length, 24);
   assert.equal((await starterProvider.search(search())).matches, undefined);
+});
+
+test("vision-board ideas: all 50 are there, and each finds starter photos", async () => {
+  assert.equal(new Set(ALL_IDEAS).size, 50);
+  const few: string[] = [];
+  for (const idea of [...ALL_IDEAS, ...FIRST_IDEAS]) {
+    const { matches = 0 } = await starterProvider.search({ ...search(), query: pictureWords(idea) });
+    if (matches < 3) few.push(`${idea}: ${matches}`);
+  }
+  // The starter set has no kitchens.
+  assert.deepEqual(few, ["Dream kitchen interiors: 0"]);
+});
+
+test("vision-board ideas: short versions work, and other searches are left alone", () => {
+  assert.equal(pictureWords("soft life"), pictureWords("Soft life inspiration"));
+  assert.equal(pictureWords("Academic Comeback aesthetic"), "study library notes");
+  assert.equal(pictureWords("red bicycle"), "red bicycle");
+  assert.equal(relatedTo("Paris aesthetic")[0], "Paris cafés");
+  assert.ok(!relatedTo("paris cafés").includes("Paris cafés"));
+  assert.deepEqual(relatedTo("zebra"), []);
 });

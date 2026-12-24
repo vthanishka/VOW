@@ -105,6 +105,20 @@ dialog textarea { display: block; width: 100%; }
 .chips a { padding: 8px 0; color: var(--muted); text-decoration: none; }
 .chips a:hover { text-decoration: underline; text-underline-offset: 7px; }
 .chips a[aria-current] { color: var(--cocoa); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+.idea-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.idea-links a { padding: 8px 16px; background: var(--ivory); color: var(--cocoa); text-decoration: none; transition: background .25s; }
+.idea-links a:hover { background: var(--champagne); }
+.related { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.discover-block { margin: 44px 0; }
+.discover-block h2 { margin-bottom: 14px; }
+.category-tiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 20px 14px; margin: 0; padding: 0; list-style: none; }
+.category-tiles a { display: block; font-size: 15px; text-decoration: none; }
+.category-tiles img { display: block; width: 100%; height: 104px; margin-bottom: 6px; object-fit: cover; transition: opacity .25s; }
+.category-tiles a:hover img { opacity: .85; }
+.theme-buttons { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 16px; }
+.theme-buttons button, .theme-buttons button:hover:not(:disabled) { padding: 0; border: 0; background: none; color: var(--muted); }
+.theme-buttons button[aria-pressed=true], .theme-buttons button[aria-pressed=true]:hover:not(:disabled) { background: none; color: var(--cocoa); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+@media (max-width: 1000px) { .category-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .filters, .button-row, .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .toolbar { position: sticky; top: 0; z-index: 1; gap: 8px; padding: 10px 0; background: var(--bg); }
 .selected-count { min-width: 84px; color: var(--muted); }

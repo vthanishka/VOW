@@ -49,7 +49,7 @@ function subscribe(listener: () => void) {
   return () => void listeners.delete(listener);
 }
 
-/** Who is signed in. Accounts are only for Rooms; everything else in VOW works without one. */
+/** Who is logged in. */
 export function useAccount(): Account {
   return useSyncExternalStore(subscribe, () => account, () => LOADING);
 }
