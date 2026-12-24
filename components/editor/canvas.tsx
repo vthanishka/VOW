@@ -186,7 +186,7 @@ function CuttingMat({ width, height }: { width: number; height: number }) {
 }
 
 /** The room the toolbar takes at the bottom. */
-const TOOLBAR = 76;
+const TOOLBAR = 92;
 
 export default function Canvas({
   ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio, hand, snap, grid, covered,

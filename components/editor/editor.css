@@ -17,26 +17,36 @@ body:has(.editor) main { flex: 1; width: 100%; max-width: none; min-height: 0; p
 a.icon-button { display: inline-flex; align-items: center; color: inherit; }
 a.icon-button:hover { background: var(--surface); }
 
-/* The toolbar floats over the bottom of the board, like in a design app. */
-.toolbar-dark { position: absolute; bottom: 14px; left: 50%; z-index: 3; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 16px); padding: 7px; translate: -50% 0; border-radius: 18px; background: #2b2b2e; box-shadow: 0 16px 32px -12px #1c2f5ecc, 0 0 0 1px #ffffff14 inset; }
-.toolbar-dark button, .toolbar-dark button:hover:not(:disabled) { position: relative; flex-shrink: 0; justify-content: center; gap: 3px; min-width: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: #fff; }
-.toolbar-dark button:hover:not(:disabled) { background: #47474c; }
-.toolbar-dark button:is([aria-pressed="true"], [aria-expanded="true"]), .toolbar-dark button:is([aria-pressed="true"], [aria-expanded="true"]):hover { background: #0b78d0; }
-.toolbar-dark button:focus-visible { outline-color: #fff; outline-offset: -4px; }
-.tool-more { opacity: .75; transition: rotate .2s; }
-[aria-expanded="true"] > .tool-more { rotate: 180deg; }
-.tool-line { flex-shrink: 0; align-self: stretch; width: 1px; margin: -7px 5px; background: #ffffff2e; }
-.tool-switches { display: flex; flex-shrink: 0; gap: 3px; padding: 3px; border-radius: 12px; background: #47474c; }
-.toolbar-dark .tool-switches button, .toolbar-dark .tool-switches button:hover:not(:disabled) { min-width: 40px; min-height: 38px; border-radius: 10px; color: #d5d5da; }
-.toolbar-dark .tool-switches button[aria-pressed="true"], .toolbar-dark .tool-switches button[aria-pressed="true"]:hover:not(:disabled) { background: #2b2b2e; color: #7cc4ff; }
-.toolbar-dark .narrow-only { display: none; }
-/* The tool's name: a tip above it with a mouse, or a small word under it on narrow screens. */
-.tool-name { position: absolute; bottom: calc(100% + 14px); left: 50%; padding: 5px 11px; translate: -50% 4px; border-radius: 10px; background: #2b2b2e; color: #fff; font-size: 13px; line-height: 1.4; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .15s, translate .15s; }
-.tool-name kbd { margin-left: 5px; color: #b9b9c0; font: inherit; }
-.toolbar-dark button:is(:hover, :focus-visible):not([aria-expanded="true"]) .tool-name { opacity: 1; translate: -50% 0; }
+/* The tools are charms on a chocolate ribbon, the same one as in the logo. */
+.ribbon-bar { position: absolute; bottom: 20px; left: 50%; z-index: 3; display: flex; align-items: center; padding: 7px 14px 5px; translate: -50% 0; filter: drop-shadow(0 14px 12px #1c2f5e66); }
+.ribbon-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 10px; outline: 1.5px dashed #ffe9dc59; outline-offset: -6px; background: linear-gradient(100deg, transparent 12%, #ffe3d02e 26%, transparent 40% 60%, #ffe3d026 76%, transparent 90%), linear-gradient(#865842, #65402f 24%, #704836 52%, #4d2e21); }
+/* The two cut ends peek out from behind. */
+.ribbon-bar::after { content: ""; position: absolute; inset: 14px -30px -9px; z-index: -2; background: linear-gradient(90deg, #6d4533, #3a2117 44px calc(100% - 44px), #6d4533); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); }
+.ribbon-bar button, .ribbon-bar button:hover:not(:disabled) { flex-direction: column; flex-shrink: 0; gap: 1px; min-width: 58px; min-height: 0; padding: 0 5px; border: 0; border-radius: 12px; background: none; color: #fff; }
+.ribbon-bar button:focus-visible { outline-color: #fff; outline-offset: 0; }
+.charm { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--charm, #fff); box-shadow: 0 3px 5px #2b150c80, inset 0 -3px 0 #0000001a; color: var(--cocoa); transition: translate .25s cubic-bezier(.3, 1.6, .5, 1), rotate .25s, background .2s; }
+.ribbon-bar button:hover .charm { translate: 0 -4px; rotate: -6deg; }
+.ribbon-bar button:is([aria-pressed="true"], [aria-expanded="true"]) .charm { translate: 0 -7px; background: var(--cherry); box-shadow: 0 0 0 3px #fff, 0 7px 8px #2b150c80; color: #fff; }
+.charm .pixel { position: static; width: 21px; height: 21px; }
+.tool-images { --charm: var(--sky); }
+.tool-text { --charm: var(--butter); }
+.tool-notes { --charm: var(--bubblegum); }
+.tool-stickers { --charm: #fff; }
+.tool-shapes { --charm: #bfe8c6; }
+.tool-frames { --charm: var(--sky); }
+.tool-materials { --charm: var(--butter); }
+.tool-background { --charm: var(--bubblegum); }
+.tool-name { font: 600 17px/1.1 var(--hand); white-space: nowrap; }
+.tool-gap { flex-shrink: 0; width: 14px; }
+/* Switches are little beads: plain when off, butter when on. */
+.tool-switches { display: flex; flex-shrink: 0; }
+.ribbon-bar .tool-switches button { min-width: 48px; }
+.ribbon-bar .tool-switches .charm { width: 34px; height: 34px; margin: 4px; background: #ffffff26; box-shadow: inset 0 0 0 1.5px #ffffff73; color: #fff; }
+.ribbon-bar .tool-switches button[aria-pressed="true"] .charm { translate: 0 0; background: var(--butter); box-shadow: 0 3px 5px #2b150c80; color: var(--cocoa); }
+.ribbon-bar .narrow-only { display: none; }
 
 /* What a tool offers opens above its button. The images open at the side, out of the board's way. */
-.editor-panel { position: absolute; bottom: 86px; left: clamp(8px, calc(var(--at) - 150px), calc(100% - 308px)); z-index: 2; width: 300px; max-height: calc(100% - 102px); padding: 16px; overflow-y: auto; border-radius: var(--round); background: var(--sheet); box-shadow: 0 24px 44px -18px #1c2f5eb3, 0 0 0 1px var(--line); animation: rise .25s cubic-bezier(.2, .7, .2, 1); }
+.editor-panel { position: absolute; bottom: 108px; left: clamp(8px, calc(var(--at) - 150px), calc(100% - 308px)); z-index: 2; width: 300px; max-height: calc(100% - 124px); padding: 16px; overflow-y: auto; border-radius: var(--round); background: var(--sheet); box-shadow: 0 24px 44px -18px #1c2f5eb3, 0 0 0 1px var(--line); animation: rise .25s cubic-bezier(.2, .7, .2, 1); }
 .panel-top { position: sticky; top: -16px; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: -16px -8px 6px 0; padding: 10px 0 4px; background: var(--sheet); }
 .panel-top h2 { margin: 0; font-size: 23px; }
 .editor-panel[data-panel="images"] { top: 14px; left: 14px; width: 276px; max-height: none; }
@@ -86,7 +96,7 @@ a.icon-button:hover { background: var(--surface); }
 .stage-hint p { margin: 0 0 4px; color: var(--cocoa); font: italic 400 30px/1.2 var(--serif); }
 .stage-hint .button-row { justify-content: center; gap: 8px; margin-top: 18px; }
 .stage-hint button { pointer-events: auto; }
-.stage-message { border-radius: var(--pill); position: absolute; bottom: 88px; left: 50%; margin: 0; translate: -50% 0; background: var(--charcoal); color: #fff; pointer-events: none; }
+.stage-message { border-radius: var(--pill); position: absolute; bottom: 108px; left: 50%; margin: 0; translate: -50% 0; background: var(--charcoal); color: #fff; pointer-events: none; }
 .stage-message:not(:empty) { padding: 8px 16px; }
 
 .side-heading { display: flex; align-items: flex-start; gap: 2px; margin-bottom: 14px; }
@@ -132,10 +142,12 @@ a.icon-button:hover { background: var(--surface); }
 .paper-choices svg { display: block; width: 100%; background: #fff; }
 
 .editor-stage { container-type: inline-size; }
-@container (max-width: 860px) {
-  .toolbar-dark { gap: 1px; }
-  .toolbar-dark button, .toolbar-dark button:hover:not(:disabled) { min-width: 40px; padding: 0 7px; }
-  .tool-more { display: none; }
+/* No room for the names beside an open side panel. They still show on hover. */
+@container (max-width: 960px) {
+  .ribbon-bar { padding: 8px 10px; }
+  .ribbon-bar::after, .ribbon-bar .tool-name { display: none; }
+  .ribbon-bar button, .ribbon-bar button:hover:not(:disabled), .ribbon-bar .tool-switches button { min-width: 0; padding: 0 3px; }
+  .tool-gap { width: 6px; }
 }
 @media (max-width: 1150px) { .editor[data-side="on"] { grid-template-columns: minmax(0, 1fr) 230px; } }
 
@@ -152,20 +164,22 @@ a.icon-button:hover { background: var(--surface); }
   .save-status:not(.error), .editor-bar > button, .editor-tools [aria-label^="Zoom"], .editor-tools .share-link { display: none; }
   .download-menu > summary, .download-menu > summary:hover { width: 42px; padding: 0; font-size: 0; gap: 0; }
   .editor-stage { grid-row: 2; }
-  .toolbar-dark { right: 8px; bottom: 8px; left: 8px; max-width: none; overflow-x: auto; scrollbar-width: none; translate: 0 0; }
-  .toolbar-dark button, .toolbar-dark button:hover:not(:disabled) { flex-direction: column; gap: 3px; min-width: 60px; min-height: 52px; padding: 6px 5px 4px; }
-  .toolbar-dark .tool-switches button, .toolbar-dark .tool-switches button:hover:not(:disabled) { min-width: 52px; min-height: 46px; }
-  .toolbar-dark .wide-only { display: none; }
-  .toolbar-dark .narrow-only { display: inline-flex; }
-  .toolbar-dark .tool-name { position: static; padding: 0; translate: none; background: none; color: inherit; font-size: 11px; opacity: 1; }
-  .tool-name kbd { display: none; }
-  .editor-panel, .editor-panel[data-panel="images"], .editor .editor-side { position: absolute; top: auto; right: 8px; bottom: 84px; left: 8px; z-index: 3; width: auto; max-height: 56%; }
+  /* A long ribbon that slides under a thumb. */
+  .ribbon-bar { right: 0; bottom: 0; left: 0; overflow-x: auto; padding: 8px 10px; background: linear-gradient(#865842, #65402f 24%, #704836 52%, #4d2e21); filter: none; scrollbar-width: none; translate: 0 0; }
+  .ribbon-bar::before { display: none; }
+  .ribbon-bar button, .ribbon-bar button:hover:not(:disabled) { min-width: 60px; }
+  .ribbon-bar .tool-name { display: block; }
+  .ribbon-bar button .charm, .ribbon-bar button:hover .charm { translate: 0 0; rotate: none; }
+  .ribbon-bar button:is([aria-pressed="true"], [aria-expanded="true"]) .charm { translate: 0 0; box-shadow: 0 0 0 2px #fff; }
+  .ribbon-bar .wide-only { display: none; }
+  .ribbon-bar .narrow-only { display: inline-flex; }
+  .editor-panel, .editor-panel[data-panel="images"], .editor .editor-side { position: absolute; top: auto; right: 8px; bottom: 88px; left: 8px; z-index: 3; width: auto; max-height: 56%; }
   .editor .editor-side { display: none; border: 0; border-radius: var(--round); background: var(--sheet); box-shadow: 0 24px 44px -18px #1c2f5eb3, 0 0 0 1px var(--line); }
   .editor[data-side-sheet] .editor-side { display: block; }
   .editor-side .sheet-close { display: flex; }
   .panel-images { grid-template-columns: repeat(3, 1fr); }
   .note-choices, .frame-choices, .material-choices { grid-template-columns: repeat(3, 1fr); }
   .shape-choices { grid-template-columns: repeat(5, 1fr); }
-  .selected-bar { top: auto; bottom: 86px; }
+  .selected-bar { top: auto; bottom: 90px; }
   .selected-bar .icon-button { min-width: 44px; min-height: 44px; }
 }
