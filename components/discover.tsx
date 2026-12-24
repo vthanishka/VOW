@@ -12,6 +12,7 @@ import { relatedTo } from "@/lib/images/ideas";
 import { CATEGORIES, COLORS, ORIENTATIONS, parseSearch, searchToQuery, type ImageResponse, type ImageSearch } from "@/lib/images/search";
 import type { ImageAsset } from "@/lib/types";
 import { useLibrary } from "@/lib/use-library";
+import "./discover.css";
 
 const hrefFor = (search: ImageSearch) => {
   const query = searchToQuery(search);
@@ -26,7 +27,7 @@ export function Discover() {
   const related = relatedTo(search.query);
 
   return (
-    <>
+    <div className="discover">
       <SearchBox value={search.query} placeholder="Search a place, style or dream" onSearch={(text) => router.push(hrefFor({ ...search, query: text }))} />
 
       {query === "" && <DiscoverStart />}
@@ -57,7 +58,7 @@ export function Discover() {
       </div>
 
       <Results key={query} query={query} />
-    </>
+    </div>
   );
 }
 
