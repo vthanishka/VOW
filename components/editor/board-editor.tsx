@@ -38,7 +38,7 @@ const PANELS = [
   ["materials", "Paper & tape", Scissors],
   ["background", "Background", PaintBucket],
 ] as const;
-const NOTE_COLORS = ["#efdc9c", "#e5b9ae", "#c5d0bd", "#c3d3de", "#fffdf9"];
+const NOTE_COLORS = ["#ffdf6b", "#ffa9cb", "#bfe0c4", "#b4cdf6", "#ffffff"];
 const onOff = isOneOf("on", "off");
 
 type Point = { x: number; y: number };
@@ -260,7 +260,7 @@ export default function BoardEditor({ board, library, startWith }: {
             {STICKERS.map((s) => (
               <li key={s.id}>
                 <button type="button" aria-label={`Add ${s.label.toLowerCase()}`} title={s.label}
-                  onClick={() => add(Math.round(unit * 0.16), Math.round(unit * 0.16), (placed) => ({ ...placed, type: "sticker", sticker: s.id, color: "#754a35" }))}>
+                  onClick={() => add(Math.round(unit * 0.16), Math.round(unit * 0.16), (placed) => ({ ...placed, type: "sticker", sticker: s.id, color: "#c4122f" }))}>
                   <svg viewBox="0 0 100 100" aria-hidden><path d={s.path} /></svg>
                 </button>
               </li>
@@ -300,7 +300,7 @@ export default function BoardEditor({ board, library, startWith }: {
             {(["rectangle", "ellipse"] as const).map((shape) => (
               <li key={shape}>
                 <button type="button" aria-label={shape === "ellipse" ? "Add circle" : "Add rectangle"} title={shape === "ellipse" ? "Circle" : "Rectangle"}
-                  onClick={() => add(Math.round(unit * 0.3), Math.round(unit * 0.3), (placed) => ({ ...placed, type: "shape", shape, color: "#ead8c9" }))}>
+                  onClick={() => add(Math.round(unit * 0.3), Math.round(unit * 0.3), (placed) => ({ ...placed, type: "shape", shape, color: "#b4cdf6" }))}>
                   <svg viewBox="0 0 100 100" aria-hidden>{shape === "ellipse" ? <circle cx="50" cy="50" r="42" /> : <rect x="8" y="8" width="84" height="84" />}</svg>
                 </button>
               </li>

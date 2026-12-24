@@ -72,7 +72,7 @@ export async function saveUpload(file: File): Promise<ImageAsset> {
     creatorUrl: null,
     width: canvas.width,
     height: canvas.height,
-    color: "#ead8c9",
+    color: "#d3e2fc",
   };
 }
 

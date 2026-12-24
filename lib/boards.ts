@@ -9,7 +9,7 @@ export const BOARD_SIZES = [
   { id: "a4", label: "A4 page", width: 1240, height: 1754 },
 ] as const;
 
-export const DEFAULT_BACKGROUND: BoardBackground = { color: "#fffdf9", pattern: "plain" };
+export const DEFAULT_BACKGROUND: BoardBackground = { color: "#ffffff", pattern: "plain" };
 
 export const MIN_SIDE = 200;
 export const MAX_SIDE = 4000;

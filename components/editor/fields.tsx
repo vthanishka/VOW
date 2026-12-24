@@ -27,8 +27,8 @@ export function NumberField({ label, value, min, max, onChange }: {
 }
 
 const SWATCHES = [
-  ["Cream", "#fffdf9"], ["Champagne", "#ead8c9"], ["Blush", "#e5b9ae"], ["Butter", "#efdc9c"], ["Sage", "#a9b79f"],
-  ["Sky", "#b4c8d6"], ["Taupe", "#b9a18f"], ["Chocolate", "#754a35"], ["Cocoa", "#493024"], ["Charcoal", "#292520"],
+  ["White", "#ffffff"], ["Mist", "#dfe9fd"], ["Bubblegum", "#ffa9cb"], ["Butter", "#ffdf6b"], ["Mint", "#bfe0c4"],
+  ["Sky", "#b4cdf6"], ["Blue", "#2456d6"], ["Cherry", "#c4122f"], ["Cocoa", "#493024"], ["Charcoal", "#292520"],
 ] as const;
 
 export function ColorField({ label, value, onChange }: { label: string; value: string; onChange: (color: string) => void }) {

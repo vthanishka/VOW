@@ -8,39 +8,27 @@ import { LandingSearch } from "@/components/landing/landing-search";
 import { Movable } from "@/components/landing/movable";
 import { PixelArt } from "@/components/landing/pixel-art";
 import ribbon from "@/public/brand/ribbon-wave.webp";
-import beads from "@/public/hero/beads.webp";
 import camera from "@/public/hero/camera.webp";
-import cherries from "@/public/hero/cherries.webp";
 import dish from "@/public/hero/dish.webp";
 import envelope from "@/public/hero/envelope.webp";
-import pinkFlower from "@/public/hero/flower-pink.webp";
-import whiteFlower from "@/public/hero/flower-white.webp";
 import journal from "@/public/hero/journal.webp";
 import note from "@/public/hero/note.webp";
-import ticket from "@/public/hero/ticket.webp";
 
-type Thing = { name: string; image: StaticImageData; tilt?: number; /** How far it drifts with the mouse. */ depth: number; link?: readonly [href: string, label: string] };
-
-/** Things on the table. Five open a part of VOW and the rest are there to play with. landing.css says where each one sits. */
-const THINGS: Thing[] = [
-  { name: "beads", image: beads, depth: 10 },
-  { name: "white-flower", image: whiteFlower, depth: 6 },
-  { name: "ticket", image: ticket, depth: 12 },
-  { name: "camera", image: camera, depth: 20, link: ["/discover", "Discover"] },
-  { name: "dish", image: dish, depth: 14, link: ["/saved", "Saved"] },
-  { name: "pink-flower", image: pinkFlower, depth: 7 },
-  { name: "envelope", image: envelope, depth: 16, link: ["/rooms", "Rooms"] },
-  { name: "cherries", image: cherries, depth: 24 },
-  { name: "note", image: note, depth: 13, link: ["/boards", "Boards"] },
-  { name: "journal", image: journal, depth: 19, link: ["/yearbook", "Yearbook"] },
+/** The five parts of VOW as things to tap. landing.css says where each one sits; depth is how far it drifts with the mouse. */
+const THINGS: { name: string; image: StaticImageData; depth: number; href: string; label: string }[] = [
+  { name: "camera", image: camera, depth: 16, href: "/discover", label: "Discover" },
+  { name: "dish", image: dish, depth: 10, href: "/saved", label: "Saved" },
+  { name: "note", image: note, depth: 10, href: "/boards", label: "Boards" },
+  { name: "envelope", image: envelope, depth: 14, href: "/rooms", label: "Rooms" },
+  { name: "journal", image: journal, depth: 16, href: "/yearbook", label: "Yearbook" },
 ];
 
 export function HeroSection() {
   const hero = useRef<HTMLElement>(null);
-  const [moved, setMoved] = useState(false);
-  // Changing this puts every piece back where it started.
+  const [touched, setTouched] = useState(false);
+  // Changing this puts every word back how it was.
   const [round, setRound] = useState(0);
-  const onMove = () => setMoved(true);
+  const onTouched = () => setTouched(true);
 
   function drift(event: PointerEvent) {
     if (event.pointerType !== "mouse" || event.buttons) return;
@@ -50,39 +38,35 @@ export function HeroSection() {
 
   return (
     <section ref={hero} className="hero" onPointerMove={drift}>
-      <div className="hero-things" key={`things-${round}`}>
-        <Image className="hero-ribbon" src={ribbon} alt="" priority sizes="(max-width: 800px) 120vw, 70vw" />
-        {THINGS.map(({ name, image, tilt, depth, link }) => {
-          const picture = <Image src={image} alt="" priority draggable={false} sizes="(max-width: 800px) 45vw, 24vw" />;
-          return (
-            <div key={name} className={`thing thing-${name}`} style={{ "--depth": `${depth}px` } as CSSProperties}>
-              <Movable tilt={tilt} onMove={onMove}>
-                {link ? <Link href={link[0]} draggable={false}>{picture}<span className="thing-label">{link[1]}</span></Link> : picture}
-              </Movable>
-            </div>
-          );
-        })}
-      </div>
+      <Image className="hero-ribbon" src={ribbon} alt="" priority sizes="(max-width: 800px) 120vw, 70vw" />
       <div className="hero-copy">
-        <h1 tabIndex={-1} key={`words-${round}`}>
-          <Movable className="strip strip-butter" tilt={-3} onMove={onMove}>Your dreams<PixelArt picture="cursor" /></Movable>{" "}
-          <Movable className="strip strip-white" tilt={1.2} onMove={onMove}>deserve a space</Movable>{" "}
+        <h1 tabIndex={-1} key={round}>
+          <Movable paper="butter" tilt={-3} onTouched={onTouched}>Your dreams<PixelArt picture="cursor" /></Movable>{" "}
+          <Movable paper="white" tilt={1.2} onTouched={onTouched}>deserve a space</Movable>{" "}
           <span className="line-break" />
-          <Movable className="strip strip-pink" tilt={-6} onMove={onMove}>of<PixelArt picture="star" /></Movable>{" "}
-          <Movable className="strip strip-cherry" tilt={-1.5} onMove={onMove}><em>their own.</em><PixelArt picture="heart" /></Movable>
+          <Movable paper="pink" tilt={-6} onTouched={onTouched}>of<PixelArt picture="star" /></Movable>{" "}
+          <Movable paper="cherry" tilt={-1.5} onTouched={onTouched}><em>their own.</em><PixelArt picture="heart" /></Movable>
         </h1>
         <p>Collect the things that inspire you, build the worlds you imagine, and keep the memories of everything you become.</p>
         <LandingSearch />
         <div className="hero-actions">
           <Link href="/discover" className="solid-link">Start Exploring</Link>
-          <Link href="/boards" className="text-link">Create Your Vision Board</Link>
+          <a href="#how" className="text-link">How it works</a>
         </div>
         <div className="hero-hint">
-          {moved
-            ? <button type="button" onClick={() => { setRound(round + 1); setMoved(false); }}><RotateCcw size={15} aria-hidden /> Put it all back</button>
-            : <span>Psst, everything here moves. Go on, drag it.</span>}
+          {touched
+            ? <button type="button" onClick={() => { setRound(round + 1); setTouched(false); }}><RotateCcw size={15} aria-hidden /> Put it all back</button>
+            : <span>Psst, drag the words. Tap one to switch its colour.</span>}
         </div>
       </div>
+      <nav className="hero-things" aria-label="Parts of VOW">
+        {THINGS.map(({ name, image, depth, href, label }) => (
+          <Link key={name} href={href} draggable={false} className={`thing thing-${name}`} style={{ "--depth": `${depth}px` } as CSSProperties}>
+            <Image src={image} alt="" priority draggable={false} sizes="(max-width: 800px) 40vw, 18vw" />
+            <span className="thing-label">{label}</span>
+          </Link>
+        ))}
+      </nav>
     </section>
   );
 }

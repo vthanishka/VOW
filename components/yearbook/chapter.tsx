@@ -15,8 +15,8 @@ import { dayOf } from "./dates";
 import { MonthlyRecord } from "./monthly-record";
 import { PageStickers } from "./stickers";
 
-const STICKER_COLORS = ["#754a35", "#d79a94", "#a9b79f", "#d9b85f", "#9fb4c4"];
-const TAPE_COLORS = ["#e8cfae", "#d9a79f", "#b7c4ad", "#e3cd85"];
+const STICKER_COLORS = ["#c4122f", "#ffa9cb", "#ffdf6b", "#7fa6ec", "#8fc79a"];
+const TAPE_COLORS = ["#ffdf6b", "#ffa9cb", "#b4cdf6", "#bfe0c4"];
 
 /** A strip of tape holding something to the page. */
 const Tape = ({ n }: { n: number }) => (

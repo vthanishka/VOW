@@ -75,7 +75,7 @@ function Photo({ asset, element: e }: { asset: ImageAsset | undefined; element: 
       <Rect width={width} height={height} fill={paper ? "#fffdfa" : undefined}
         {...(paper && { shadowColor: "#493024", shadowOpacity: 0.28, shadowBlur: 16, shadowOffsetY: 6 })} />
       <Group clipFunc={cut ? () => { const path = new Path2D(cut); return [path]; } : undefined}>
-        {!natural && <Rect {...box} fill={asset?.color ?? "#ead8c9"} />}
+        {!natural && <Rect {...box} fill={asset?.color ?? "#d3e2fc"} />}
         {missing && <Text text="This image couldn’t load" {...box} align="center" verticalAlign="middle" fontSize={20} fill={NOTE_INK} />}
         {natural && (e.fit === "fit"
           ? <KonvaImage image={image} {...fitBox(natural, box)} />
@@ -170,14 +170,14 @@ function CuttingMat({ width, height }: { width: number; height: number }) {
     return d;
   };
   const parts = useMemo((): Part[] => [
-    { d: lines(small), stroke: "#dbe8d6", strokeWidth: small / 26, opacity: 0.16 },
-    { d: lines(big), stroke: "#e6efdf", strokeWidth: small / 14, opacity: 0.42 },
+    { d: lines(small), stroke: "#ffffff", strokeWidth: small / 26, opacity: 0.16 },
+    { d: lines(big), stroke: "#ffffff", strokeWidth: small / 14, opacity: 0.42 },
   ], [width, height]);
-  const numbers = { fontSize: small * 0.62, fill: "#e6efdf", opacity: 0.75, fontFamily: fontFamily("sans"), listening: false } as const;
+  const numbers = { fontSize: small * 0.62, fill: "#ffffff", opacity: 0.75, fontFamily: fontFamily("sans"), listening: false } as const;
   return (
     <>
       <Rect x={left - edge * 0.45} y={top - edge * 0.45} width={right - left + edge * 0.9} height={bottom - top + edge * 0.9} cornerRadius={small}
-        fill="#4f7a63" shadowColor="#2b2018" shadowOpacity={0.4} shadowBlur={40} shadowOffsetY={14} />
+        fill="#5b82cc" shadowColor="#1c2f5e" shadowOpacity={0.4} shadowBlur={40} shadowOffsetY={14} />
       <PartsShape parts={parts} />
       {Array.from({ length: across + 2 }, (_, i) => <Text key={`x${i}`} text={String(i * 5 - 5)} x={left + i * big - big / 2} y={bottom + small * 0.25} width={big} align="center" {...numbers} />)}
       {Array.from({ length: down + 2 }, (_, i) => <Text key={`y${i}`} text={String(i * 5 - 5)} x={left - small * 1.4} y={top + i * big - small * 0.3} width={small * 1.2} align="right" {...numbers} />)}
@@ -416,7 +416,7 @@ export default function Canvas({
           <Layer listening={false}><CuttingMat width={board.width} height={board.height} /></Layer>
           <Layer ref={layerRef}>
             <Rect name="page" width={board.width} height={board.height} fill={background.color}
-              shadowColor="#1f3227" shadowOpacity={0.45} shadowBlur={26} shadowOffsetY={10} />
+              shadowColor="#1c2f5e" shadowOpacity={0.45} shadowBlur={26} shadowOffsetY={10} />
             <PartsShape parts={paper} />
             <Group listening={!panning}>
               {elements.filter((e) => !e.hidden).map((e) => (
@@ -446,15 +446,15 @@ export default function Canvas({
           </Layer>
           <Layer listening={!panning}>
             {grid && <PartsShape parts={gridLines} />}
-            {guides.x !== null && <Line points={[guides.x, 0, guides.x, board.height]} stroke="#a3271f" strokeWidth={1} strokeScaleEnabled={false} />}
-            {guides.y !== null && <Line points={[0, guides.y, board.width, guides.y]} stroke="#a3271f" strokeWidth={1} strokeScaleEnabled={false} />}
+            {guides.x !== null && <Line points={[guides.x, 0, guides.x, board.height]} stroke="#c4122f" strokeWidth={1} strokeScaleEnabled={false} />}
+            {guides.y !== null && <Line points={[0, guides.y, board.width, guides.y]} stroke="#c4122f" strokeWidth={1} strokeScaleEnabled={false} />}
             {/* Items may hang over the edge while editing; this shows what will be exported. */}
-            <Rect listening={false} width={board.width} height={board.height} stroke="#b9a18f" strokeWidth={1} strokeScaleEnabled={false} />
+            <Rect listening={false} width={board.width} height={board.height} stroke="#8fa9d6" strokeWidth={1} strokeScaleEnabled={false} />
             <Transformer ref={handlesRef} onTransformStart={() => { gesture.current++; }}
               keepRatio={lockRatio || onlyText} flipEnabled={false} ignoreStroke
               enabledAnchors={onlyText ? ["top-left", "top-right", "bottom-left", "bottom-right", "middle-left", "middle-right"] : undefined}
               rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]} rotationSnapTolerance={4} rotateAnchorOffset={28}
-              anchorSize={box.width < 700 ? 16 : 11} anchorCornerRadius={8} anchorStroke="#493024" anchorFill="#fbf7f1" borderStroke="#754a35" borderStrokeWidth={1.5}
+              anchorSize={box.width < 700 ? 16 : 11} anchorCornerRadius={8} anchorStroke="#2456d6" anchorFill="#ffffff" borderStroke="#2456d6" borderStrokeWidth={1.5}
               boundBoxFunc={(before, after) => (Math.abs(after.width) < 8 || Math.abs(after.height) < 8 ? before : after)} />
           </Layer>
         </Stage>

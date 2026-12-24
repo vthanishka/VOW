@@ -9,7 +9,7 @@ import { addToSheet, changeOnSheet, removeFromSheet } from "@/lib/rooms-store";
 import { imagesOf, pieceLabel } from "./piece";
 import { useTask } from "./use-task";
 
-const COLORS = ["#efdc9c", "#f2d5d9", "#c9dceb", "#c5d0bd"];
+const COLORS = ["#ffdf6b", "#ffc4db", "#cbdcfa", "#bfe0c4"];
 const within = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
 /** Something new you make together. It only points at the pieces you both revealed, so nothing here touches anyone's boards. */

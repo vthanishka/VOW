@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { MoreHorizontal, Plus } from "lucide-react";
 import { BoardPreview } from "@/components/board-preview";
+import { NextStep } from "@/components/next-step";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import { Empty, Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
@@ -70,6 +71,7 @@ export function BoardList({ library }: { library: Library }) {
 
   return (
     <>
+      {boards.length > 0 && <NextStep href="/yearbook" link="Open your Yearbook">Did something on a board come true? Keep the memory.</NextStep>}
       <div className="button-row">
         <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}><Plus size={16} aria-hidden /> New board</button>
         {boards.length > 1 && (

@@ -1,19 +1,19 @@
-.account-forms input:not([hidden]) { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; border: 1px solid #8a7565; border-radius: var(--soft); background: #fff; color: inherit; font: inherit; }
+.account-forms input:not([hidden]) { display: block; width: 100%; min-height: 46px; margin-top: 4px; padding: 8px 12px; border: 1px solid #64779f; border-radius: var(--soft); background: #fff; color: inherit; font: inherit; }
 .account-forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 40px 56px; margin-bottom: 44px; }
-.account-forms form { display: grid; align-content: start; justify-items: start; gap: 14px; padding-top: 24px; border-top: 1px solid var(--taupe); }
+.account-forms form { display: grid; align-content: start; justify-items: start; gap: 14px; padding-top: 24px; border-top: 1px solid var(--edge); }
 .account-forms label, .password-field { width: 100%; }
 .password-field > div { position: relative; }
 .password-field input { padding-right: 52px !important; }
 .password-field button, .password-field button:hover:not(:disabled) { position: absolute; right: 1px; bottom: 1px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--muted); }
 .password-field p { margin: 6px 0 0; font-size: 14px; }
 
-/* The login pages have their own softer colours: one sheet of paper, with her and the form on it. */
+/* The login pages have one sheet of paper, with her and the form on it. */
 .login-page {
-  --vanilla: #f8f0e8; --pink: #f2d5d9; --rose: #d9aeb5; --brown: #593b32; --soft-white: #fffdfc;
+  --pink: var(--haze); --rose: var(--edge); --brown: var(--cocoa); --soft-white: var(--sheet);
   display: grid; place-items: center; min-height: 100svh; padding: clamp(16px, 4vh, 48px) clamp(16px, 4vw, 64px); overflow-x: clip;
-  background: radial-gradient(circle, #d9aeb58c 1.5px, transparent 2px) 0 0 / 26px 26px, var(--pink); color: var(--brown);
+  background: var(--dots) var(--sky); color: var(--brown);
 }
-.login-sheet { overflow: clip; border-radius: 36px; display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); width: min(1320px, 100%); min-height: min(720px, 90svh); background: radial-gradient(ellipse 60% 75% at 30% 70%, #f7dfe0, transparent) var(--soft-white); box-shadow: 0 40px 70px -46px #593b32b3; animation: open-sheet .7s cubic-bezier(.2, .8, .2, 1); }
+.login-sheet { overflow: clip; border-radius: 36px; display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); width: min(1320px, 100%); min-height: min(720px, 90svh); background: radial-gradient(ellipse 60% 75% at 30% 70%, #cfe0fd, transparent) var(--soft-white); box-shadow: 0 40px 70px -46px #1c2f5eb3; animation: open-sheet .7s cubic-bezier(.2, .8, .2, 1); }
 @keyframes open-sheet { from { opacity: 0; transform: translateY(46px) scale(.97); } }
 /* Her hair runs off the bottom of the sheet, so she sits in it. */
 .login-girl { position: sticky; bottom: 0; align-self: end; justify-self: center; width: 84%; padding: 32px 0 0; }
@@ -36,15 +36,15 @@
 .sign-in h1 { margin: 0; color: var(--brown); font-size: clamp(36px, 3.4vw, 46px); line-height: 1.08; text-wrap: balance; }
 .sign-in p { margin: 0; overflow-wrap: anywhere; }
 .sign-in p:empty, .sign-in .field-error:empty { display: none; }
-.sign-in input { display: block; width: 100%; min-height: 48px; margin-top: 5px; padding: 8px 12px; border: 1px solid #9a7d72; border-radius: var(--soft); background: #fff; color: inherit; font: inherit; transition: box-shadow .25s, border-color .25s; }
+.sign-in input { display: block; width: 100%; min-height: 48px; margin-top: 5px; padding: 8px 12px; border: 1px solid #64779f; border-radius: var(--soft); background: #fff; color: inherit; font: inherit; transition: box-shadow .25s, border-color .25s; }
 .sign-in input:focus { outline: none; border-color: var(--brown); box-shadow: 0 0 0 1px var(--brown), 0 0 0 5px var(--pink); }
 .sign-in input[aria-invalid] { border-color: #a3322b; }
 .field-error { display: block; margin: 6px 0 0 !important; color: #a3322b; font-size: 15px; }
 .sign-in .forgot { justify-self: end; margin-top: -8px; padding: 4px 0; font-size: 15px; }
 .sign-in a { color: var(--brown); text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .sign-in a:hover { text-decoration-color: var(--rose); text-decoration-thickness: 3px; }
-.sign-in .primary { justify-content: center; min-height: 50px; border-color: var(--brown); background: var(--brown); color: var(--soft-white); transition: background .3s, color .3s, box-shadow .3s; }
-.sign-in .primary:hover:not(:disabled) { border-color: var(--brown); background: var(--pink); color: var(--brown); box-shadow: 0 5px 0 -1px var(--rose); }
+.sign-in .primary { justify-content: center; min-height: 50px; border-color: var(--cherry); background: var(--cherry); color: var(--soft-white); transition: background .3s, color .3s, box-shadow .3s; }
+.sign-in .primary:hover:not(:disabled) { border-color: var(--cherry-dark); background: var(--cherry-dark); color: #fff; box-shadow: 0 5px 0 -1px var(--sky); }
 .sign-in .primary:active:not(:disabled) { box-shadow: none; translate: 0 2px; }
 .sign-in-switch { text-align: center; }
 .sign-in-switch a { display: inline-block; padding: 8px 0; }
@@ -54,10 +54,10 @@
 /* Upright tablets and phones: she sits above the form, on the same sheet. */
 @media (max-width: 800px), (max-aspect-ratio: 1/1) {
   .login-sheet { grid-template-columns: minmax(0, 1fr); align-content: start; width: min(620px, 100%); min-height: 0; }
-  .login-sheet { background: linear-gradient(#f8e6e6, #f7dfe0); }
+  .login-sheet { background: linear-gradient(#dfe9fd, #cfe0fd); }
   .login-girl { position: relative; justify-self: center; width: min(400px, 82%); padding: 24px 0 0; }
   /* She peeks out from behind the form. */
-  .login-sheet > main { border-radius: var(--window) var(--window) 0 0; position: relative; margin-top: -14px; padding: 28px 24px 36px; background: var(--soft-white); box-shadow: 0 -10px 22px -14px #593b3280; }
+  .login-sheet > main { border-radius: var(--window) var(--window) 0 0; position: relative; margin-top: -14px; padding: 28px 24px 36px; background: var(--soft-white); box-shadow: 0 -10px 22px -14px #1c2f5e80; }
   .login-sheet > main .brand { display: none; }
 }
 @media (max-width: 480px) {

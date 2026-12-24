@@ -7,9 +7,11 @@ import { DiscoverStart, IdeaLinks } from "@/components/discover-start";
 import { useImageTools } from "@/components/image-tools";
 import { Empty } from "@/components/library-gate";
 import { Masonry, MasonrySkeleton } from "@/components/masonry";
+import { NextStep } from "@/components/next-step";
 import { SearchBox } from "@/components/search-box";
 import { relatedTo } from "@/lib/images/ideas";
 import { CATEGORIES, COLORS, ORIENTATIONS, parseSearch, searchToQuery, type ImageResponse, type ImageSearch } from "@/lib/images/search";
+import { count } from "@/lib/names";
 import type { ImageAsset } from "@/lib/types";
 import { useLibrary } from "@/lib/use-library";
 import "./discover.css";
@@ -123,6 +125,9 @@ function Results({ query }: { query: string }) {
       )}
       {result?.provider === "pexels" && (
         <p className="muted"><a href="https://www.pexels.com" target="_blank" rel="noreferrer">Photos provided by Pexels</a></p>
+      )}
+      {snapshot.status === "ready" && snapshot.library.saved.length > 0 && (
+        <NextStep href="/boards" link="Make a board">{`You’ve saved ${count(snapshot.library.saved.length, "image")}. Got enough for a vibe?`}</NextStep>
       )}
       {snapshot.status === "unavailable" && <p role="alert" className="error">Your browser is blocking storage, so you can look but not save.</p>}
 

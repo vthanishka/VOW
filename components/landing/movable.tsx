@@ -1,49 +1,49 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 /** The eight handles, as directions from the middle: corners resize evenly, edges stretch one way. */
 const HANDLES = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] as const;
 const CURSORS = ["nwse-resize", "ns-resize", "nesw-resize", "ew-resize"];
+/** The paper colours a tap goes through. landing.css has their colours. */
+const PAPERS = ["butter", "white", "pink", "cherry", "blue", "mint"] as const;
 const STILL = { x: 0, y: 0, sx: 1, sy: 1 };
-/** Moving less than this is a click, so links still open. */
-const CLICK_SLOP = 5;
+/** Moving less than this is a tap. */
+const TAP_SLOP = 5;
 const limit = (scale: number) => Math.min(2.4, Math.max(0.45, scale));
 
-/** Something in a transform box, like in a design editor. Drag it to move it, or pull a handle to resize it. */
-export function Movable({ children, tilt = 0, className = "", onMove }: {
-  children: ReactNode; tilt?: number; className?: string; onMove: () => void;
+/** A word on a strip of paper, in a transform box like in a design editor: drag it, pull a handle to resize it, or tap it to change its colour. */
+export function Movable({ children, paper, tilt, onTouched }: {
+  children: ReactNode; paper: (typeof PAPERS)[number]; tilt: number; onTouched: () => void;
 }) {
   const box = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState(STILL);
+  const [color, setColor] = useState(PAPERS.indexOf(paper));
   const [busy, setBusy] = useState(false);
-  const drag = useRef<{ x: number; y: number; from: typeof STILL; handle: readonly [number, number] | null } | null>(null);
-  const dragged = useRef(false);
+  const drag = useRef<{ x: number; y: number; from: typeof STILL; handle: readonly [number, number] | null; moved: boolean } | null>(null);
 
   function start(event: PointerEvent, handle: readonly [number, number] | null) {
-    // A finger on the piece itself scrolls the page. Its handles still work.
-    if (event.button !== 0 || (!handle && event.pointerType === "touch")) return;
+    if (event.button !== 0 || drag.current) return;
     event.stopPropagation();
-    dragged.current = false;
-    drag.current = { x: event.clientX, y: event.clientY, from: place, handle };
+    // Straight away, so a quick flick can't slip off the word before the drag begins.
+    box.current!.setPointerCapture(event.pointerId);
+    drag.current = { x: event.clientX, y: event.clientY, from: place, handle, moved: false };
   }
 
   function move(event: PointerEvent) {
     const now = drag.current;
     if (!now) return;
     const dx = event.clientX - now.x, dy = event.clientY - now.y;
-    if (!dragged.current) {
-      if (Math.hypot(dx, dy) < CLICK_SLOP) return;
-      dragged.current = true;
-      // Only now, because capturing straight away would swallow clicks on links.
-      box.current!.setPointerCapture(event.pointerId);
+    if (!now.moved) {
+      if (Math.hypot(dx, dy) < TAP_SLOP) return;
+      now.moved = true;
       setBusy(true);
-      onMove();
+      onTouched();
     }
     const { from, handle } = now;
     if (!handle) return setPlace({ ...from, x: from.x + dx, y: from.y + dy });
 
-    // Work along the piece's own tilted edges, then turn the result back.
+    // Work along the word's own tilted edges, then turn the result back.
     const angle = (tilt * Math.PI) / 180, cos = Math.cos(angle), sin = Math.sin(angle);
     const along = dx * cos + dy * sin, down = dy * cos - dx * sin;
     const [hx, hy] = handle;
@@ -62,22 +62,19 @@ export function Movable({ children, tilt = 0, className = "", onMove }: {
     setPlace({ sx, sy, x: from.x + mx * cos - my * sin, y: from.y + mx * sin + my * cos });
   }
 
-  function stop() {
+  function stop(tapped: boolean) {
+    if (tapped && drag.current && !drag.current.moved && !drag.current.handle) {
+      setColor((color + 1) % PAPERS.length);
+      onTouched();
+    }
     drag.current = null;
     setBusy(false);
   }
 
   return (
-    <span ref={box} className={`movable ${className}`} data-busy={busy || undefined} data-moved={place !== STILL || undefined}
+    <span ref={box} className={`movable strip strip-${PAPERS[color]}`} data-busy={busy || undefined} data-moved={place !== STILL || undefined}
       style={{ transform: `translate(${place.x}px, ${place.y}px) rotate(${tilt}deg)`, "--sx": place.sx, "--sy": place.sy } as CSSProperties}
-      onPointerDown={(e) => start(e, null)} onPointerMove={move} onPointerUp={stop} onPointerCancel={stop}
-      onDragStart={(e) => e.preventDefault()}
-      onClickCapture={(e: MouseEvent) => {
-        if (!dragged.current) return;
-        dragged.current = false;
-        e.preventDefault();
-        e.stopPropagation();
-      }}>
+      onPointerDown={(e) => start(e, null)} onPointerMove={move} onPointerUp={() => stop(true)} onPointerCancel={() => stop(false)}>
       <span className="movable-content">{children}</span>
       <span className="transform-box" aria-hidden>
         {HANDLES.map(([x, y], i) => (

@@ -7,14 +7,14 @@ import type { PaperName } from "./types.ts";
 export type Part = { d: string; fill?: string; stroke?: string; strokeWidth?: number; opacity?: number };
 
 export const MATERIALS = [
-  { id: "tape", kind: "tape", label: "Plain tape", color: "#e8cfae", width: 0.3, height: 0.055 },
-  { id: "striped", kind: "tape", label: "Striped tape", color: "#c98f86", width: 0.3, height: 0.055 },
-  { id: "dotted", kind: "tape", label: "Dotted tape", color: "#754a35", width: 0.3, height: 0.055 },
-  { id: "torn", kind: "paper", label: "Torn paper", color: "#f7efe2", width: 0.4, height: 0.28 },
-  { id: "grid", kind: "paper", label: "Grid paper", color: "#fffdf9", width: 0.34, height: 0.42 },
-  { id: "lined", kind: "paper", label: "Lined paper", color: "#fffdf9", width: 0.34, height: 0.42 },
+  { id: "tape", kind: "tape", label: "Plain tape", color: "#ffdf6b", width: 0.3, height: 0.055 },
+  { id: "striped", kind: "tape", label: "Striped tape", color: "#ffa9cb", width: 0.3, height: 0.055 },
+  { id: "dotted", kind: "tape", label: "Dotted tape", color: "#c4122f", width: 0.3, height: 0.055 },
+  { id: "torn", kind: "paper", label: "Torn paper", color: "#ffffff", width: 0.4, height: 0.28 },
+  { id: "grid", kind: "paper", label: "Grid paper", color: "#ffffff", width: 0.34, height: 0.42 },
+  { id: "lined", kind: "paper", label: "Lined paper", color: "#ffffff", width: 0.34, height: 0.42 },
   { id: "kraft", kind: "paper", label: "Kraft card", color: "#c9a27e", width: 0.36, height: 0.26 },
-  { id: "ticket", kind: "paper", label: "Ticket", color: "#ecd9c0", width: 0.36, height: 0.16 },
+  { id: "ticket", kind: "paper", label: "Ticket", color: "#ffd0e2", width: 0.36, height: 0.16 },
 ] as const;
 
 export const materialLabel = (id: string) => MATERIALS.find((m) => m.id === id)?.label ?? "Paper";
@@ -82,7 +82,7 @@ function specks(width: number, height: number): string {
   return d;
 }
 
-const INK = "#b9a18f";
+const INK = "#8fa9d6";
 
 /** The marks printed on a page. */
 export function paperParts(paper: PaperName, width: number, height: number, gap = 32): Part[] {

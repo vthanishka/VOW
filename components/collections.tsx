@@ -9,6 +9,7 @@ import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import { ImageShelf } from "@/components/image-shelf";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
+import { NextStep } from "@/components/next-step";
 import { Cover } from "@/components/picture";
 import { useView, ViewToggle } from "@/components/view-toggle";
 import { createCollection, createGroup, deleteGroup, moveCollection, renameGroup, setCollectionGroup } from "@/lib/collecting";
@@ -111,6 +112,9 @@ function Finder({ library }: { library: Library }) {
       </nav>
       <h1>{open?.name ?? "Saved"}</h1>
       <p className="lead">{open ? count(inside(open).length, "collection") : "Your whole vibe in one place: every image you keep, and the collections you sort them into."}</p>
+      {!open && (library.saved.length > 0
+        ? <NextStep href="/boards" link="Make a board">Next: put your favourites together on one page.</NextStep>
+        : <NextStep href="/discover" link="Go to Discover">Nothing saved yet. Go find something you love.</NextStep>)}
       {!open && <h2>Collections</h2>}
 
       <div className="toolbar finder-bar">
@@ -161,7 +165,7 @@ function Finder({ library }: { library: Library }) {
           <tbody>
             {groups.map((g) => (
               <tr key={g.id} {...dropInto(g.id, g.name)}>
-                <td><Link href={`/saved?group=${g.id}`}><Folder size={22} fill="var(--taupe)" strokeWidth={1} aria-hidden /> {g.name}</Link></td>
+                <td><Link href={`/saved?group=${g.id}`}><Folder size={22} fill="var(--sky)" strokeWidth={1} aria-hidden /> {g.name}</Link></td>
                 <td>{count(inside(g).length, "collection")}</td><td />
                 <td>{groupMenu(g)}</td>
               </tr>
