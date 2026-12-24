@@ -16,7 +16,7 @@
 .login-sheet { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); width: min(1320px, 100%); min-height: min(720px, 90svh); background: radial-gradient(ellipse 60% 75% at 30% 70%, #f7dfe0, transparent) var(--soft-white); box-shadow: 0 40px 70px -46px #593b32b3; animation: open-sheet .7s cubic-bezier(.2, .8, .2, 1); }
 @keyframes open-sheet { from { opacity: 0; transform: translateY(46px) scale(.97); } }
 /* Her hair runs off the bottom of the sheet, so she sits in it. */
-.login-girl { position: sticky; bottom: 0; align-self: end; padding: 32px 0 0 clamp(12px, 2vw, 32px); }
+.login-girl { position: sticky; bottom: 0; align-self: end; justify-self: center; width: 84%; padding: 32px 0 0; }
 .dreamer { display: block; width: 100%; height: auto; }
 .dreamer .gazing { opacity: 0; transition: opacity 0s .7s; }
 .dreamer:not([data-gaze="rest"]) .gazing { opacity: 1; transition-delay: 0s; }
@@ -55,7 +55,7 @@
 @media (max-width: 800px), (max-aspect-ratio: 1/1) {
   .login-sheet { grid-template-columns: minmax(0, 1fr); align-content: start; width: min(620px, 100%); min-height: 0; }
   .login-sheet { background: linear-gradient(#f8e6e6, #f7dfe0); }
-  .login-girl { position: relative; justify-self: center; width: min(430px, 88%); padding: 24px 0 0; }
+  .login-girl { position: relative; justify-self: center; width: min(400px, 82%); padding: 24px 0 0; }
   /* She peeks out from behind the form. */
   .login-sheet > main { position: relative; margin-top: -14px; padding: 28px 24px 36px; background: var(--soft-white); box-shadow: 0 -10px 22px -14px #593b3280; }
   .login-sheet > main .brand { display: none; }
@@ -63,7 +63,7 @@
 @media (max-width: 480px) {
   .login-page { padding: 0; place-items: stretch; }
   .login-sheet { box-shadow: none; }
-  .login-girl { width: min(300px, 74%); }
+  .login-girl { width: min(280px, 70%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .login-page *, .login-page *::before { animation: none !important; transition: none !important; }

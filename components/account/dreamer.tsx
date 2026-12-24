@@ -6,8 +6,10 @@ import { useEffect, useRef, useState } from "react";
 export type Gaze = "rest" | "form" | "away" | "dreaming" | "happy";
 
 const PICTURE = "/character/girl.webp";
-/** Only what lies outside the edges of her picture: the rest of her hair, her chin and the side of her glasses. */
-const AROUND = "/character/around.webp";
+/** Her hair is painted separately: most of it goes behind the picture, and a few soft hairs in front. */
+const HAIR = { x: -500, y: -880, width: 3160, height: 2520 };
+/** The edge of her face and glasses in the picture. The dark hair in the first drawing is left out. */
+const FACE = "M842 5L842 6L764 60L673 120L590 175L490 234L400 230L290 230L200 245L120 270L70 305L40 350L31 400L33 480L46 570L63 700L81 800L106 880L141 950L191 1005L232 1022L270 1026L308 1060L359 1100L410 1130L445 1148L445 1150L1680 1150L1680 1148L1716 1130L1765 1100L1820 1060L1848 1040L1870 1037L1930 1025L1974 1001L2010 958L2030 900L2042 815L2042 299L1950 280L1860 262L1800 256L1700 188L1605 120L1519 60L1444 6L1444 5ZM380 299L270 303L190 316L140 342L108 380L96 425L96 480L116 467L165 438L235 390L310 338ZM1942 338L2000 350L2036 364L2048 392L2046 470L2034 560L2026 540L2023 484L1996 425L1966 384Z";
 const Whole = () => <image href={PICTURE} width={2048} height={1152} />;
 
 /**
@@ -72,7 +74,7 @@ export function Dreamer({ gaze }: { gaze: Gaze }) {
   }, [idle]);
 
   return (
-    <svg className="dreamer" viewBox="-440 -820 3040 2420" role="img" aria-label="An illustrated girl with big dark eyes and thick black glasses"
+    <svg className="dreamer" viewBox={`${HAIR.x} ${HAIR.y} ${HAIR.width} ${HAIR.height}`} role="img" aria-label="An illustrated girl with big dark eyes and thick black glasses"
       data-gaze={idle && drifting ? "dreaming" : gaze} data-blinking={blinking || undefined}>
       <defs>
         {EYES.map((e) => (
@@ -89,10 +91,9 @@ export function Dreamer({ gaze }: { gaze: Gaze }) {
           <stop offset="0" stopColor="#8a4526" stopOpacity=".5" /><stop offset=".45" stopColor="#b9683f" stopOpacity=".12" /><stop offset="1" stopColor="#b9683f" stopOpacity=".3" />
         </linearGradient>
       </defs>
-      <image href={AROUND} x={-440} y={-820} width={3040} height={2420} />
-      {/* A hair inside its edges, where the file has a few stray grey dots. */}
-      <clipPath id="drawing"><rect x={2} y={5} width={2040} height={1145} /></clipPath>
-      <g clipPath="url(#drawing)"><Whole /></g>
+      <image href="/character/hair-back.webp" {...HAIR} />
+      <clipPath id="face"><path d={FACE} clipRule="evenodd" /></clipPath>
+      <g clipPath="url(#face)"><Whole /></g>
       {EYES.map((e) => {
         // Her own forehead, so the lids have the same paper grain as the rest of her.
         const skin = <svg x={e.x} y={e.y} width={e.width} height={e.height} viewBox="890 70 370 300" preserveAspectRatio="none"><Whole /></svg>;
@@ -115,6 +116,7 @@ export function Dreamer({ gaze }: { gaze: Gaze }) {
           </g>
         );
       })}
+      <image href="/character/hair-front.webp" {...HAIR} />
     </svg>
   );
 }
