@@ -170,14 +170,14 @@ function CuttingMat({ width, height }: { width: number; height: number }) {
     return d;
   };
   const parts = useMemo((): Part[] => [
-    { d: lines(small), stroke: "#ffffff", strokeWidth: small / 26, opacity: 0.16 },
-    { d: lines(big), stroke: "#ffffff", strokeWidth: small / 14, opacity: 0.42 },
+    { d: lines(small), stroke: "#dbe8d6", strokeWidth: small / 26, opacity: 0.1 },
+    { d: lines(big), stroke: "#e6efdf", strokeWidth: small / 14, opacity: 0.26 },
   ], [width, height]);
-  const numbers = { fontSize: small * 0.62, fill: "#ffffff", opacity: 0.75, fontFamily: fontFamily("sans"), listening: false } as const;
+  const numbers = { fontSize: small * 0.62, fill: "#e6efdf", opacity: 0.55, fontFamily: fontFamily("sans"), listening: false } as const;
   return (
     <>
       <Rect x={left - edge * 0.45} y={top - edge * 0.45} width={right - left + edge * 0.9} height={bottom - top + edge * 0.9} cornerRadius={small}
-        fill="#5b82cc" shadowColor="#1c2f5e" shadowOpacity={0.4} shadowBlur={40} shadowOffsetY={14} />
+        fill="#4f7a63" shadowColor="#1c2f5e" shadowOpacity={0.4} shadowBlur={40} shadowOffsetY={14} />
       <PartsShape parts={parts} />
       {Array.from({ length: across + 2 }, (_, i) => <Text key={`x${i}`} text={String(i * 5 - 5)} x={left + i * big - big / 2} y={bottom + small * 0.25} width={big} align="center" {...numbers} />)}
       {Array.from({ length: down + 2 }, (_, i) => <Text key={`y${i}`} text={String(i * 5 - 5)} x={left - small * 1.4} y={top + i * big - small * 0.3} width={small * 1.2} align="right" {...numbers} />)}
@@ -185,8 +185,11 @@ function CuttingMat({ width, height }: { width: number; height: number }) {
   );
 }
 
+/** The room the toolbar takes at the bottom. */
+const TOOLBAR = 76;
+
 export default function Canvas({
-  ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio, hand, snap, grid,
+  ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio, hand, snap, grid, covered,
 }: {
   ref: Ref<CanvasControls>;
   board: { width: number; height: number; name: string };
@@ -203,6 +206,8 @@ export default function Canvas({
   hand: boolean;
   snap: boolean;
   grid: boolean;
+  /** How much of the left side a panel covers. */
+  covered: number;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<Konva.Layer>(null);
@@ -220,10 +225,12 @@ export default function Canvas({
   const panning = hand || space;
 
   const fitIn = useCallback((width: number, height: number) => {
-    const margin = Math.min(80, width * 0.12);
-    const scale = Math.max(0.05, Math.min((width - margin) / board.width, (height - margin) / board.height));
-    setView({ scale, x: (width - board.width * scale) / 2, y: (height - board.height * scale) / 2 });
-  }, [board.width, board.height]);
+    // Fit the part that the open panel and the toolbar leave free.
+    const left = width > 700 ? covered : 0, free = { width: width - left, height: height - TOOLBAR };
+    const margin = Math.min(80, free.width * 0.12);
+    const scale = Math.max(0.05, Math.min((free.width - margin) / board.width, (free.height - margin * 0.7) / board.height));
+    setView({ scale, x: left + (free.width - board.width * scale) / 2, y: (free.height - board.height * scale) / 2 });
+  }, [board.width, board.height, covered]);
 
   useLayoutEffect(() => {
     const element = boxRef.current;
@@ -416,7 +423,7 @@ export default function Canvas({
           <Layer listening={false}><CuttingMat width={board.width} height={board.height} /></Layer>
           <Layer ref={layerRef}>
             <Rect name="page" width={board.width} height={board.height} fill={background.color}
-              shadowColor="#1c2f5e" shadowOpacity={0.45} shadowBlur={26} shadowOffsetY={10} />
+              shadowColor="#1f3227" shadowOpacity={0.45} shadowBlur={26} shadowOffsetY={10} />
             <PartsShape parts={paper} />
             <Group listening={!panning}>
               {elements.filter((e) => !e.hidden).map((e) => (

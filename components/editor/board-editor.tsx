@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Copy, Download, Frame, Hand, Images, Maximize, Minus, MousePointer2, PaintBucket,
-  Pencil, Plus, Redo2, Scissors, Shapes, SlidersHorizontal, Sticker, StickyNote, Trash2, Type, Undo2, Users, X,
+  ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Copy, Download, Frame, Grid3x3, Hand, Images, Layers as LayersIcon, Magnet, Maximize, Minus,
+  MousePointer2, PaintBucket, Pencil, Plus, Redo2, Scissors, SlidersHorizontal, Smile, Square, StickyNote, Trash2, Type, Undo2, Users, X,
 } from "lucide-react";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import Canvas, { type CanvasControls } from "@/components/editor/canvas";
@@ -28,16 +28,20 @@ import type { Board, BoardElement, FontName, ImageAsset, Library } from "@/lib/t
 import { saveUpload } from "@/lib/uploads";
 import "./editor.css";
 
+/** The tools that open a choice of things, in the order they sit in the bar. */
 const PANELS = [
-  ["images", "Images", Images],
-  ["text", "Text", Type],
-  ["notes", "Notes", StickyNote],
-  ["stickers", "Stickers", Sticker],
-  ["shapes", "Shapes", Shapes],
-  ["frames", "Frames", Frame],
-  ["materials", "Paper & tape", Scissors],
-  ["background", "Background", PaintBucket],
+  ["images", "Images", Images, "starts"],
+  ["text", "Text", Type, ""],
+  ["notes", "Notes", StickyNote, ""],
+  ["stickers", "Stickers", Smile, ""],
+  ["shapes", "Shapes", Square, "starts"],
+  ["frames", "Frames", Frame, ""],
+  ["materials", "Paper & tape", Scissors, ""],
+  ["background", "Background", PaintBucket, ""],
 ] as const;
+type PanelName = (typeof PANELS)[number][0];
+/** The images sit in a card at the side, so on wide screens they can stay open while pictures are added. */
+const isWide = () => innerWidth > 900;
 const NOTE_COLORS = ["#ffdf6b", "#ffa9cb", "#bfe0c4", "#b4cdf6", "#ffffff"];
 const onOff = isOneOf("on", "off");
 
@@ -53,7 +57,9 @@ export default function BoardEditor({ board, library, startWith }: {
   const { elements, background, images, edit, editElements } = editor;
   const canvas = useRef<CanvasControls>(null);
   const [ready, setReady] = useState(false);
-  const [panel, setPanel] = useState<(typeof PANELS)[number][0]>("images");
+  const [panel, setPanel] = useState<PanelName | null>(null);
+  // Where the open panel's button is, so the panel can sit above it.
+  const [panelAt, setPanelAt] = useState(0);
   const [picked, setPicked] = useState<string[]>(startWith ? [startWith] : []);
   const [found, setFound] = useState<ImageAsset[]>([]);
   const [source, setSource] = useState(library.saved.length ? "saved" : "search");
@@ -62,8 +68,10 @@ export default function BoardEditor({ board, library, startWith }: {
   const [lockRatio, setLockRatio] = useState(true);
   const [snap, setSnap] = useRemembered<"on" | "off">("vow:editor:snap", "on", onOff);
   const [grid, setGrid] = useRemembered<"on" | "off">("vow:editor:grid", "off", onOff);
-  // On phones the panels slide over the board, one at a time.
-  const [sheet, setSheet] = useState<"panel" | "side" | null>(null);
+  // Closed until someone wants it, so the board gets the space.
+  const [side, setSide] = useRemembered<"on" | "off">("vow:editor:side", "off", onOff);
+  // On phones the layers slide over the board instead.
+  const [sideSheet, setSideSheet] = useState(false);
   const upload = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
 
@@ -75,6 +83,15 @@ export default function BoardEditor({ board, library, startWith }: {
   const selected = elements.filter((e) => picked.includes(e.id));
   const ids = selected.map((e) => e.id);
   const movable = selected.filter((e) => !e.locked).map((e) => e.id);
+
+  function openPanel(name: PanelName, button?: HTMLElement) {
+    if (button) {
+      const stage = button.closest(".editor-stage")!.getBoundingClientRect(), at = button.getBoundingClientRect();
+      setPanelAt(Math.round(at.left + at.width / 2 - stage.left));
+    }
+    setPanel(button && panel === name ? null : name);
+    setSideSheet(false);
+  }
 
   /** Adds an item around a point, or near the middle, stepping along so new items don't hide each other. */
   function add(width: number, height: number, make: (placed: Omit<BoardElement, "type">) => BoardElement, at?: Point) {
@@ -90,7 +107,8 @@ export default function BoardEditor({ board, library, startWith }: {
     });
     setPicked([id]);
     setHand(false);
-    setSheet(null);
+    setSideSheet(false);
+    setPanel((open) => (open === "images" && isWide() ? open : null));
   }
 
   function addImage(image: ImageAsset, at?: Point) {
@@ -173,7 +191,7 @@ export default function BoardEditor({ board, library, startWith }: {
     } else if (key === "v") setHand(false);
     else if (key === "h") setHand(true);
     else if (key === "delete" || key === "backspace") remove();
-    else if (key === "escape") setPicked([]);
+    else if (key === "escape") panel ? setPanel(null) : setPicked([]);
     else if (key === "]" && ids.length === 1) reorder(ids[0], 1);
     else if (key === "[" && ids.length === 1) reorder(ids[0], -1);
     else if (arrows[key] && movable.length) {
@@ -196,10 +214,9 @@ export default function BoardEditor({ board, library, startWith }: {
   const status = { saving: "Saving…", saved: "Saved in this browser", problem: editor.problem ?? "" }[editor.status];
 
   return (
-    <div className="editor" data-sheet={sheet ?? undefined}>
+    <div className="editor" data-side={side} data-side-sheet={sideSheet || undefined}>
       <div className="editor-bar">
         <Link href="/boards" className="icon-button" aria-label="All boards" title="All boards"><ArrowLeft size={18} aria-hidden /></Link>
-        <Link href={`/workspaces/${board.workspaceId}`} className="editor-crumb">{library.workspaces.find((w) => w.id === board.workspaceId)?.name}</Link>
         <h1>{board.name}</h1>
         <button type="button" className="icon-button" aria-label="Rename board" title="Rename" onClick={() => setRenaming(true)}><Pencil size={15} aria-hidden /></button>
         <span role="status" className={editor.status === "problem" ? "save-status error" : "save-status"}>{status}</span>
@@ -218,114 +235,10 @@ export default function BoardEditor({ board, library, startWith }: {
         </span>
       </div>
 
-      <div className="editor-rail" role="group" aria-label="Tools">
-        <button type="button" aria-label="Select and move" title="Select and move (V)" aria-pressed={!hand} onClick={() => setHand(false)}><MousePointer2 size={20} aria-hidden />Select</button>
-        <button type="button" aria-label="Move around the board" title="Move around (H, or hold Space)" aria-pressed={hand} onClick={() => setHand(true)}><Hand size={20} aria-hidden />Hand</button>
-        <span className="rail-line" aria-hidden />
-        {PANELS.map(([id, label, Icon]) => (
-          <button key={id} type="button" aria-pressed={panel === id} onClick={() => { setPanel(id); setSheet(sheet === "panel" && panel === id ? null : "panel"); }}><Icon size={20} aria-hidden />{label}</button>
-        ))}
-        <button type="button" className="rail-side" aria-pressed={sheet === "side"} onClick={() => setSheet(sheet === "side" ? null : "side")}><SlidersHorizontal size={20} aria-hidden />Layers</button>
-      </div>
-
-      <section className="editor-panel" aria-label={PANELS.find(([id]) => id === panel)![1]}>
-        <button type="button" className="icon-button sheet-close" aria-label="Close panel" onClick={() => setSheet(null)}><X size={18} aria-hidden /></button>
-        {/* Kept in place so a search isn't lost when looking at another panel. */}
-        <div hidden={panel !== "images"}>
-          <ImagePanel library={library} workspaceId={board.workspaceId} source={source} onSource={setSource} found={found} onFound={setFound} onAdd={addImage} />
-        </div>
-        {panel === "text" && (
-          <div className="text-choices">
-            <button type="button" className="as-heading" onClick={() => addText("A lovely title", "serif", unit * 0.1)}>Add a title</button>
-            <button type="button" className="as-subheading" onClick={() => addText("Something to look forward to", "serif", unit * 0.045)}>Add a line</button>
-            <button type="button" onClick={() => addText("Write a few words here.", "sans", unit * 0.028)}>Add small text</button>
-            <button type="button" className="as-hand" onClick={() => addText("written by hand", "hand", unit * 0.06)}>Add handwriting</button>
-            <p className="muted">Double-click words on the board to change them.</p>
-          </div>
-        )}
-        {panel === "notes" && (
-          <ul className="note-choices">
-            {NOTE_COLORS.flatMap((color) => (["plain", "lined"] as const).map((paper) => (
-              <li key={color + paper}>
-                <button type="button" aria-label={`Add a ${paper} note, ${NOTE_COLORS.indexOf(color) + 1}`} title={`${paper === "plain" ? "Plain" : "Lined"} note`} style={{ background: color }}
-                  onClick={() => add(300, 300, (placed) => ({ ...placed, type: "note", text: "Remember this", color, paper, font: "hand" }))}>
-                  {paper === "lined" && <svg viewBox="0 0 120 120" aria-hidden><Parts parts={paperParts("lined", 120, 120, 14)} /></svg>}
-                </button>
-              </li>
-            )))}
-          </ul>
-        )}
-        {panel === "stickers" && (
-          <ul className="shape-choices">
-            {STICKERS.map((s) => (
-              <li key={s.id}>
-                <button type="button" aria-label={`Add ${s.label.toLowerCase()}`} title={s.label}
-                  onClick={() => add(Math.round(unit * 0.16), Math.round(unit * 0.16), (placed) => ({ ...placed, type: "sticker", sticker: s.id, color: "#c4122f" }))}>
-                  <svg viewBox="0 0 100 100" aria-hidden><path d={s.path} /></svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {panel === "frames" && (
-          <>
-            <p className="muted">{selected.some((e) => e.type === "image") ? "Choose a frame for the selected photo." : "Select a photo on the board first, then choose its frame."}</p>
-            <ul className="frame-choices">
-              {FRAMES.map((f) => (
-                <li key={f.id}>
-                  <button type="button" disabled={!selected.some((e) => e.type === "image")} aria-pressed={selected.some((e) => e.type === "image" && (e.frame ?? "none") === f.id)}
-                    onClick={() => editElements(ids, (e) => (e.type === "image" ? { ...e, frame: f.id } : e))}><span className={`frame-sample ${f.id}`} aria-hidden />{f.label}</button>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {panel === "materials" && (
-          <ul className="material-choices">
-            {MATERIALS.map((m) => {
-              const width = Math.round(unit * m.width), height = Math.round(unit * m.height);
-              return (
-                <li key={m.id}>
-                  <button type="button" aria-label={`Add ${m.label.toLowerCase()}`} onClick={() => add(width, height, (placed) => ({ ...placed, type: "material", material: m.id, color: m.color }))}>
-                    <svg viewBox={`0 0 ${m.width * 800} ${m.height * 800}`} aria-hidden><Parts parts={materialParts(m.id, m.width * 800, m.height * 800, m.color)} /></svg>
-                    {m.label}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {panel === "shapes" && (
-          <ul className="shape-choices">
-            {(["rectangle", "ellipse"] as const).map((shape) => (
-              <li key={shape}>
-                <button type="button" aria-label={shape === "ellipse" ? "Add circle" : "Add rectangle"} title={shape === "ellipse" ? "Circle" : "Rectangle"}
-                  onClick={() => add(Math.round(unit * 0.3), Math.round(unit * 0.3), (placed) => ({ ...placed, type: "shape", shape, color: "#b4cdf6" }))}>
-                  <svg viewBox="0 0 100 100" aria-hidden>{shape === "ellipse" ? <circle cx="50" cy="50" r="42" /> : <rect x="8" y="8" width="84" height="84" />}</svg>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {panel === "background" && (
-          <>
-            <ColorField label="Colour" value={background.color} onChange={(color) => edit((c) => ({ ...c, background: { ...c.background, color } }), burst("background"))} />
-            <fieldset className="paper-choices">
-              <legend>Paper</legend>
-              {PAPERS.map((p) => (
-                <button key={p.id} type="button" aria-pressed={background.pattern === p.id} onClick={() => edit((c) => ({ ...c, background: { ...c.background, pattern: p.id } }))}>
-                  <svg viewBox="0 0 160 100" aria-hidden><Parts parts={paperParts(p.id, 160, 100, 22)} /></svg>{p.label}
-                </button>
-              ))}
-            </fieldset>
-          </>
-        )}
-      </section>
-
       <div className="editor-stage">
         {ready && (
           <Canvas ref={canvas} board={board} elements={elements} background={background} images={images} selected={ids} onSelect={setPicked}
-            editElements={editElements} lockRatio={lockRatio} hand={hand} snap={snap === "on"} grid={grid === "on"}
+            editElements={editElements} lockRatio={lockRatio} hand={hand} snap={snap === "on"} grid={grid === "on"} covered={panel === "images" ? 304 : 0}
             onDropFiles={(files, at) => void dropFiles(files, at)}
             onDropImage={(id, at) => {
               const image = found.find((i) => i.id === id) ?? library.images[id];
@@ -335,11 +248,11 @@ export default function BoardEditor({ board, library, startWith }: {
         {ready && elements.length === 0 && (
           <div className="stage-hint">
             <p>What’s this board about?</p>
-            <span>Click a picture to add it, or drag it here.</span>
+            <span>Pick some pictures to start, or drop your own here.</span>
             <div className="button-row">
-              <button type="button" onClick={() => { setPanel("images"); setSource("search"); setSheet("panel"); }}>Browse Discover</button>
-              {library.saved.length > 0 && <button type="button" onClick={() => { setPanel("images"); setSource("saved"); setSheet("panel"); }}>Use Saved</button>}
-              {myCollections.length > 0 && <button type="button" onClick={() => { setPanel("images"); setSource(myCollections[0].id); setSheet("panel"); }}>Use a collection</button>}
+              <button type="button" onClick={() => { setSource("search"); openPanel("images"); }}>Browse Discover</button>
+              {library.saved.length > 0 && <button type="button" onClick={() => { setSource("saved"); openPanel("images"); }}>Use Saved</button>}
+              {myCollections.length > 0 && <button type="button" onClick={() => { setSource(myCollections[0].id); openPanel("images"); }}>Use a collection</button>}
               <button type="button" onClick={() => upload.current?.click()}>Upload</button>
             </div>
           </div>
@@ -348,24 +261,134 @@ export default function BoardEditor({ board, library, startWith }: {
           onChange={(e) => { void dropFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />
         {selected.length > 0 && (
           <div className="selected-bar" role="group" aria-label="Selected item">
-            <button type="button" className="icon-button" aria-label="Edit this item" onClick={() => setSheet("side")}><SlidersHorizontal size={18} aria-hidden /></button>
-            <button type="button" className="icon-button" aria-label="Make a copy" onClick={duplicate}><Copy size={18} aria-hidden /></button>
-            {ids.length === 1 && <button type="button" className="icon-button" aria-label="Bring forward" onClick={() => reorder(ids[0], 1)}><ArrowUp size={18} aria-hidden /></button>}
-            {ids.length === 1 && <button type="button" className="icon-button" aria-label="Send back" onClick={() => reorder(ids[0], -1)}><ArrowDown size={18} aria-hidden /></button>}
-            <button type="button" className="icon-button" aria-label="Remove" disabled={!movable.length} onClick={remove}><Trash2 size={18} aria-hidden /></button>
+            <button type="button" className="icon-button" aria-label="Edit this item" title="Edit" onClick={() => { setPanel(null); setSideSheet(true); setSide("on"); }}><SlidersHorizontal size={18} aria-hidden /></button>
+            <button type="button" className="icon-button" aria-label="Make a copy" title="Copy" onClick={duplicate}><Copy size={18} aria-hidden /></button>
+            {ids.length === 1 && <button type="button" className="icon-button" aria-label="Bring forward" title="Bring forward" onClick={() => reorder(ids[0], 1)}><ArrowUp size={18} aria-hidden /></button>}
+            {ids.length === 1 && <button type="button" className="icon-button" aria-label="Send back" title="Send back" onClick={() => reorder(ids[0], -1)}><ArrowDown size={18} aria-hidden /></button>}
+            <button type="button" className="icon-button" aria-label="Remove" title="Remove" disabled={!movable.length} onClick={remove}><Trash2 size={18} aria-hidden /></button>
           </div>
         )}
         <p role="status" className="stage-message">{message}</p>
+        <section className="editor-panel" data-panel={panel ?? undefined} hidden={!panel} aria-label={PANELS.find(([id]) => id === panel)?.[1]} style={{ "--at": `${panelAt}px` } as CSSProperties}>
+          <div className="panel-top"><h2>{PANELS.find(([id]) => id === panel)?.[1]}</h2><button type="button" className="icon-button" aria-label="Close panel" onClick={() => setPanel(null)}><X size={18} aria-hidden /></button></div>
+          {/* Kept in place so a search isn't lost when looking at another panel. */}
+          <div hidden={panel !== "images"}>
+            <ImagePanel library={library} workspaceId={board.workspaceId} source={source} onSource={setSource} found={found} onFound={setFound} onAdd={addImage} />
+          </div>
+          {panel === "text" && (
+            <div className="text-choices">
+              <button type="button" className="as-heading" onClick={() => addText("A lovely title", "serif", unit * 0.1)}>Add a title</button>
+              <button type="button" className="as-subheading" onClick={() => addText("Something to look forward to", "serif", unit * 0.045)}>Add a line</button>
+              <button type="button" onClick={() => addText("Write a few words here.", "sans", unit * 0.028)}>Add small text</button>
+              <button type="button" className="as-hand" onClick={() => addText("written by hand", "hand", unit * 0.06)}>Add handwriting</button>
+              <p className="muted">Double-click words on the board to change them.</p>
+            </div>
+          )}
+          {panel === "notes" && (
+            <ul className="note-choices">
+              {NOTE_COLORS.flatMap((color) => (["plain", "lined"] as const).map((paper) => (
+                <li key={color + paper}>
+                  <button type="button" aria-label={`Add a ${paper} note, ${NOTE_COLORS.indexOf(color) + 1}`} title={`${paper === "plain" ? "Plain" : "Lined"} note`} style={{ background: color }}
+                    onClick={() => add(300, 300, (placed) => ({ ...placed, type: "note", text: "Remember this", color, paper, font: "hand" }))}>
+                    {paper === "lined" && <svg viewBox="0 0 120 120" aria-hidden><Parts parts={paperParts("lined", 120, 120, 14)} /></svg>}
+                  </button>
+                </li>
+              )))}
+            </ul>
+          )}
+          {panel === "stickers" && (
+            <ul className="shape-choices">
+              {STICKERS.map((s) => (
+                <li key={s.id}>
+                  <button type="button" aria-label={`Add ${s.label.toLowerCase()}`} title={s.label}
+                    onClick={() => add(Math.round(unit * 0.16), Math.round(unit * 0.16), (placed) => ({ ...placed, type: "sticker", sticker: s.id, color: "#c4122f" }))}>
+                    <svg viewBox="0 0 100 100" aria-hidden><path d={s.path} /></svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {panel === "frames" && (
+            <>
+              <p className="muted">{selected.some((e) => e.type === "image") ? "Choose a frame for the selected photo." : "Select a photo on the board first, then choose its frame."}</p>
+              <ul className="frame-choices">
+                {FRAMES.map((f) => (
+                  <li key={f.id}>
+                    <button type="button" disabled={!selected.some((e) => e.type === "image")} aria-pressed={selected.some((e) => e.type === "image" && (e.frame ?? "none") === f.id)}
+                      onClick={() => editElements(ids, (e) => (e.type === "image" ? { ...e, frame: f.id } : e))}><span className={`frame-sample ${f.id}`} aria-hidden />{f.label}</button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {panel === "materials" && (
+            <ul className="material-choices">
+              {MATERIALS.map((m) => {
+                const width = Math.round(unit * m.width), height = Math.round(unit * m.height);
+                return (
+                  <li key={m.id}>
+                    <button type="button" aria-label={`Add ${m.label.toLowerCase()}`} onClick={() => add(width, height, (placed) => ({ ...placed, type: "material", material: m.id, color: m.color }))}>
+                      <svg viewBox={`0 0 ${m.width * 800} ${m.height * 800}`} aria-hidden><Parts parts={materialParts(m.id, m.width * 800, m.height * 800, m.color)} /></svg>
+                      {m.label}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {panel === "shapes" && (
+            <ul className="shape-choices">
+              {(["rectangle", "ellipse"] as const).map((shape) => (
+                <li key={shape}>
+                  <button type="button" aria-label={shape === "ellipse" ? "Add circle" : "Add rectangle"} title={shape === "ellipse" ? "Circle" : "Rectangle"}
+                    onClick={() => add(Math.round(unit * 0.3), Math.round(unit * 0.3), (placed) => ({ ...placed, type: "shape", shape, color: "#b4cdf6" }))}>
+                    <svg viewBox="0 0 100 100" aria-hidden>{shape === "ellipse" ? <circle cx="50" cy="50" r="42" /> : <rect x="8" y="8" width="84" height="84" />}</svg>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {panel === "background" && (
+            <>
+              <ColorField label="Colour" value={background.color} onChange={(color) => edit((c) => ({ ...c, background: { ...c.background, color } }), burst("background"))} />
+              <fieldset className="paper-choices">
+                <legend>Paper</legend>
+                {PAPERS.map((p) => (
+                  <button key={p.id} type="button" aria-pressed={background.pattern === p.id} onClick={() => edit((c) => ({ ...c, background: { ...c.background, pattern: p.id } }))}>
+                    <svg viewBox="0 0 160 100" aria-hidden><Parts parts={paperParts(p.id, 160, 100, 22)} /></svg>{p.label}
+                  </button>
+                ))}
+              </fieldset>
+            </>
+          )}
+        </section>
+        <div className="toolbar-dark" role="group" aria-label="Tools">
+          <button type="button" aria-label="Select and move" aria-pressed={!hand} onClick={() => setHand(false)}><MousePointer2 size={21} aria-hidden /><span className="tool-name" aria-hidden>Select <kbd>V</kbd></span></button>
+          <button type="button" aria-label="Move around the board" aria-pressed={hand} onClick={() => setHand(true)}><Hand size={21} aria-hidden /><span className="tool-name" aria-hidden>Hand <kbd>H</kbd></span></button>
+          {PANELS.map(([id, label, Icon, group]) => (
+            <Fragment key={id}>
+              {group === "starts" && <span className="tool-line" aria-hidden />}
+              <button type="button" aria-label={label} aria-expanded={panel === id} onClick={(e) => openPanel(id, e.currentTarget)}>
+                <Icon size={21} aria-hidden /><ChevronDown className="tool-more" size={13} aria-hidden /><span className="tool-name" aria-hidden>{label}</span>
+              </button>
+            </Fragment>
+          ))}
+          <span className="tool-line" aria-hidden />
+          <span className="tool-switches">
+            <button type="button" className="wide-only" aria-label="Layers and details" aria-pressed={side === "on"} onClick={() => setSide(side === "on" ? "off" : "on")}><LayersIcon size={19} aria-hidden /><span className="tool-name" aria-hidden>Layers</span></button>
+            <button type="button" className="narrow-only" aria-label="Layers and details" aria-pressed={sideSheet} onClick={() => { setPanel(null); setSideSheet(!sideSheet); }}><LayersIcon size={19} aria-hidden /><span className="tool-name" aria-hidden>Layers</span></button>
+            <button type="button" aria-label="Snap into line" aria-pressed={snap === "on"} onClick={() => setSnap(snap === "on" ? "off" : "on")}><Magnet size={19} aria-hidden /><span className="tool-name" aria-hidden>Snap</span></button>
+            <button type="button" aria-label="Show a grid" aria-pressed={grid === "on"} onClick={() => setGrid(grid === "on" ? "off" : "on")}><Grid3x3 size={19} aria-hidden /><span className="tool-name" aria-hidden>Grid</span></button>
+          </span>
+        </div>
       </div>
 
       <aside className="editor-side" aria-label="Selected item and layers">
-        <button type="button" className="icon-button sheet-close" aria-label="Close panel" onClick={() => setSheet(null)}><X size={18} aria-hidden /></button>
+        <button type="button" className="icon-button sheet-close" aria-label="Close layers" onClick={() => setSideSheet(false)}><X size={18} aria-hidden /></button>
         {selected.length === 0 && (
-          <section className="board-settings">
+          <section>
             <h2>This board</h2>
             <p className="muted">{board.width} × {board.height}, {elements.length} {elements.length === 1 ? "item" : "items"}</p>
-            <label className="check"><input type="checkbox" checked={snap === "on"} onChange={(e) => setSnap(e.target.checked ? "on" : "off")} /> Snap into line</label>
-            <label className="check"><input type="checkbox" checked={grid === "on"} onChange={(e) => setGrid(e.target.checked ? "on" : "off")} /> Show a grid</label>
           </section>
         )}
         {selected.length > 0 && (
