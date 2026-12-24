@@ -5,7 +5,7 @@
   display: grid;
   grid-template-rows: 1fr minmax(170px, 30vh);
   overflow: hidden;
-  background: var(--ivory);
+  background: var(--sky);
   color: var(--cocoa);
 }
 html[data-intro-seen] .intro { display: none; }
@@ -14,7 +14,7 @@ html[data-intro-seen] .intro { display: none; }
 .intro-light {
   position: absolute;
   inset: -30%;
-  background: radial-gradient(closest-side, #fffaf3 0%, transparent 100%) 30% 35% / 70% 80% no-repeat;
+  background: radial-gradient(closest-side, #e4eefe 0%, transparent 100%) 30% 35% / 70% 80% no-repeat;
   animation: intro-light 14s ease-in-out infinite alternate;
 }
 @keyframes intro-light { to { transform: translate(14%, 6%); } }

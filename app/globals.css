@@ -7,6 +7,11 @@
   --taupe: #b9a18f;
   --cream: #fbf7f1;
   --charcoal: #292520;
+  /* The new, brighter palette. The home page's top has it first; the other pages follow once it's settled. */
+  --sky: #b4cdf6;
+  --cherry: #c4122f;
+  --butter: #ffdf6b;
+  --bubblegum: #ffa9cb;
 
   --bg: var(--cream);
   --surface: #f3eae0;
