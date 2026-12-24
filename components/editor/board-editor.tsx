@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Copy, Download, Grid3x3, Hand, Images, Layers as LayersIcon, Magnet, Maximize, Minus, MousePointer2,
+  ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Copy, Download, Grid3x3, Hand, Images, Layers as LayersIcon, Magnet, Maximize, Minus, MousePointer2,
   PaintBucket, Pencil, Plus, Redo2, Scissors, Shapes, SlidersHorizontal, Star, StickyNote, Trash2, Type, Undo2, Users, X,
 } from "lucide-react";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
@@ -30,21 +30,21 @@ import "./editor.css";
 
 /** A photo in a frame, with room to write under it. */
 const Polaroid = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden>
     <rect x="3.500" y="2.500" width="17" height="19" rx="2" /><rect x="7" y="6" width="10" height="9" rx="1" />
   </svg>
 );
 
-/** The tools that open a choice of things, in the order they sit on the ribbon. */
+/** The tools that open a choice of things, in the order they sit in the bar. */
 const PANELS = [
-  ["images", "Images", <Images key="i" size={20} aria-hidden />],
-  ["text", "Text", <Type key="i" size={20} aria-hidden />],
-  ["notes", "Notes", <StickyNote key="i" size={20} aria-hidden />],
-  ["stickers", "Stickers", <Star key="i" size={20} />],
-  ["shapes", "Shapes", <Shapes key="i" size={20} aria-hidden />],
-  ["frames", "Frames", <Polaroid key="i" />],
-  ["materials", "Paper & tape", <Scissors key="i" size={20} aria-hidden />],
-  ["background", "Background", <PaintBucket key="i" size={20} aria-hidden />],
+  ["images", "Images", <Images key="i" size={21} aria-hidden />, "starts"],
+  ["text", "Text", <Type key="i" size={21} aria-hidden />, ""],
+  ["notes", "Notes", <StickyNote key="i" size={21} aria-hidden />, ""],
+  ["stickers", "Stickers", <Star key="i" size={21} aria-hidden />, ""],
+  ["shapes", "Shapes", <Shapes key="i" size={21} aria-hidden />, "starts"],
+  ["frames", "Frames", <Polaroid key="i" />, ""],
+  ["materials", "Paper & tape", <Scissors key="i" size={21} aria-hidden />, ""],
+  ["background", "Background", <PaintBucket key="i" size={21} aria-hidden />, ""],
 ] as const;
 type PanelName = (typeof PANELS)[number][0];
 /** The images sit in a card at the side, so on wide screens they can stay open while pictures are added. */
@@ -369,21 +369,23 @@ export default function BoardEditor({ board, library, startWith }: {
             </>
           )}
         </section>
-        <div className="ribbon-bar" role="group" aria-label="Tools">
-          <button type="button" aria-label="Select and move" title="Select and move (V)" aria-pressed={!hand} onClick={() => setHand(false)}><span className="charm"><MousePointer2 size={20} /></span><span className="tool-name" aria-hidden>Select</span></button>
-          <button type="button" aria-label="Move around the board" title="Move around (H, or hold Space)" aria-pressed={hand} onClick={() => setHand(true)}><span className="charm"><Hand size={20} aria-hidden /></span><span className="tool-name" aria-hidden>Hand</span></button>
-          <span className="tool-gap" aria-hidden />
-          {PANELS.map(([id, label, icon]) => (
-            <button key={id} type="button" className={`tool-${id}`} aria-label={label} title={label} aria-expanded={panel === id} onClick={(e) => openPanel(id, e.currentTarget)}>
-              <span className="charm">{icon}</span><span className="tool-name" aria-hidden>{label}</span>
-            </button>
+        <div className="tool-bar" role="group" aria-label="Tools">
+          <button type="button" aria-label="Select and move" aria-pressed={!hand} onClick={() => setHand(false)}><MousePointer2 size={21} aria-hidden /><span className="tool-name" aria-hidden>Select <kbd>V</kbd></span></button>
+          <button type="button" aria-label="Move around the board" aria-pressed={hand} onClick={() => setHand(true)}><Hand size={21} aria-hidden /><span className="tool-name" aria-hidden>Hand <kbd>H</kbd></span></button>
+          {PANELS.map(([id, label, icon, group]) => (
+            <Fragment key={id}>
+              {group === "starts" && <span className="tool-line" aria-hidden />}
+              <button type="button" aria-label={label} aria-expanded={panel === id} onClick={(e) => openPanel(id, e.currentTarget)}>
+                {icon}<ChevronDown className="tool-more" size={13} aria-hidden /><span className="tool-name" aria-hidden>{label}</span>
+              </button>
+            </Fragment>
           ))}
-          <span className="tool-gap" aria-hidden />
+          <span className="tool-line" aria-hidden />
           <span className="tool-switches">
-            <button type="button" className="wide-only" aria-label="Layers and details" title="Layers and details" aria-pressed={side === "on"} onClick={() => setSide(side === "on" ? "off" : "on")}><span className="charm"><LayersIcon size={18} aria-hidden /></span><span className="tool-name" aria-hidden>Layers</span></button>
-            <button type="button" className="narrow-only" aria-label="Layers and details" title="Layers and details" aria-pressed={sideSheet} onClick={() => { setPanel(null); setSideSheet(!sideSheet); }}><span className="charm"><LayersIcon size={18} aria-hidden /></span><span className="tool-name" aria-hidden>Layers</span></button>
-            <button type="button" aria-label="Snap into line" title="Snap into line" aria-pressed={snap === "on"} onClick={() => setSnap(snap === "on" ? "off" : "on")}><span className="charm"><Magnet size={18} aria-hidden /></span><span className="tool-name" aria-hidden>Snap</span></button>
-            <button type="button" aria-label="Show a grid" title="Show a grid" aria-pressed={grid === "on"} onClick={() => setGrid(grid === "on" ? "off" : "on")}><span className="charm"><Grid3x3 size={18} aria-hidden /></span><span className="tool-name" aria-hidden>Grid</span></button>
+            <button type="button" className="wide-only" aria-label="Layers and details" aria-pressed={side === "on"} onClick={() => setSide(side === "on" ? "off" : "on")}><LayersIcon size={19} aria-hidden /><span className="tool-name" aria-hidden>Layers</span></button>
+            <button type="button" className="narrow-only" aria-label="Layers and details" aria-pressed={sideSheet} onClick={() => { setPanel(null); setSideSheet(!sideSheet); }}><LayersIcon size={19} aria-hidden /><span className="tool-name" aria-hidden>Layers</span></button>
+            <button type="button" aria-label="Snap into line" aria-pressed={snap === "on"} onClick={() => setSnap(snap === "on" ? "off" : "on")}><Magnet size={19} aria-hidden /><span className="tool-name" aria-hidden>Snap</span></button>
+            <button type="button" aria-label="Show a grid" aria-pressed={grid === "on"} onClick={() => setGrid(grid === "on" ? "off" : "on")}><Grid3x3 size={19} aria-hidden /><span className="tool-name" aria-hidden>Grid</span></button>
           </span>
         </div>
       </div>
