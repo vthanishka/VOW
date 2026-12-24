@@ -38,16 +38,11 @@ export function ChapterSpread({ library, yearbook, month, run, say, onAdd, onEdi
 
   return (
     <>
-      <nav aria-label="Months" className="month-tabs">
-        {MONTHS.map((name, i) => (
-          <Link key={name} href={link(i)} scroll={false} aria-current={i === month ? "page" : undefined} aria-label={name}>{name.slice(0, 3)}</Link>
-        ))}
-      </nav>
       <div className="spread" key={month}>
         <section className="page left-page" aria-labelledby="chapter-title">
           {chapter.paper !== "plain" && <svg className="page-paper" aria-hidden><Parts parts={paperParts(chapter.paper, 1400, 2600, 26)} /></svg>}
           <header>
-            <p className="chapter-month">{MONTHS[month]}</p>
+            {chapter.title && <p className="chapter-month">{MONTHS[month]}</p>}
             <h2 id="chapter-title">{chapter.title || MONTHS[month]}</h2>
             {chapter.subtitle && <p className="chapter-subtitle">{chapter.subtitle}</p>}
           </header>
@@ -103,14 +98,12 @@ export function ChapterSpread({ library, yearbook, month, run, say, onAdd, onEdi
               </div>
             </div>
           )}
+          {month > 0 && <Link className="page-turn" href={link(month - 1)} scroll={false}><ChevronLeft size={16} aria-hidden /> {MONTHS[month - 1]}</Link>}
         </section>
         <section className="page right-page" aria-label={`${MONTHS[month]} record`}>
           <MonthlyRecord library={library} yearbook={yearbook} month={month} run={run} say={say} />
+          {month < 11 && <Link className="page-turn" href={link(month + 1)} scroll={false}>{MONTHS[month + 1]} <ChevronRight size={16} aria-hidden /></Link>}
         </section>
-      </div>
-      <div className="page-turns">
-        {month > 0 ? <Link href={link(month - 1)} scroll={false}><ChevronLeft size={16} aria-hidden /> {MONTHS[month - 1]}</Link> : <span />}
-        {month < 11 && <Link href={link(month + 1)} scroll={false}>{MONTHS[month + 1]} <ChevronRight size={16} aria-hidden /></Link>}
       </div>
 
       {naming && (

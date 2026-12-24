@@ -1,23 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import { FormDialog } from "@/components/dialog";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
-import { PhotoField } from "@/components/photo-field";
-import { count, MAX_NAME_LENGTH, UserError } from "@/lib/names";
-import type { ImageAsset, Library, Memory, Yearbook } from "@/lib/types";
+import type { Library, Memory, Yearbook } from "@/lib/types";
 import { useNotice } from "@/lib/use-library";
-import { deleteMemory, deleteYearbook, editYearbook, memoriesOf, setCover } from "@/lib/yearbooks";
-import { BookCover } from "./book-cover";
+import { deleteMemory, MONTHS } from "@/lib/yearbooks";
 import { ChapterSpread } from "./chapter";
 import { MemoryDialog } from "./memory-dialog";
 import { Review } from "./review";
 import { Timeline } from "./timeline";
 import "./yearbook.css";
 
-type OpenDialog = { type: "add" | "cover" | "delete-book" } | { type: "edit" | "delete"; memory: Memory };
+type OpenDialog = { type: "add" } | { type: "edit" | "delete"; memory: Memory };
 
 export function YearbookPage({ year }: { year: string }) {
   return (
@@ -40,40 +38,39 @@ function Book({ library, yearbook }: { library: Library; yearbook: Yearbook }) {
   const month = asked >= 1 && asked <= 12 && Number.isInteger(asked) ? asked - 1 : now.getFullYear() === yearbook.year ? now.getMonth() : 0;
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const { notice, say, run } = useNotice();
-  const router = useRouter();
-  const memories = memoriesOf(library, yearbook.id);
   const close = () => setDialog(null);
   const base = `/yearbook/${yearbook.year}`;
   const editMemory = (memory: Memory) => setDialog({ type: "edit", memory });
 
   return (
     <>
-      <header className="book-heading">
-        <BookCover library={library} yearbook={yearbook} />
-        <div>
-          <Link href="/yearbook" className="back-link">All yearbooks</Link>
-          <h1>{yearbook.title}</h1>
-          {yearbook.subtitle && <p className="book-subtitle">{yearbook.subtitle}</p>}
-          <p className="muted">{count(memories.length, "memory", "memories")}</p>
-          <div className="button-row">
-            <button type="button" onClick={() => setDialog({ type: "cover" })}>Edit the cover</button>
-            <button type="button" onClick={() => setDialog({ type: "delete-book" })}>Delete</button>
-          </div>
-        </div>
+      <header className="journal-top">
+        <Link href="/yearbook" className="icon-button" aria-label="All yearbooks" title="All yearbooks"><ChevronLeft size={20} aria-hidden /></Link>
+        <h1>{yearbook.title}</h1>
+        <nav className="part-tabs" aria-label="Parts of this yearbook">
+          <Link href={`${base}?month=${month + 1}`} scroll={false} aria-current={view === "months" ? "page" : undefined}>Months</Link>
+          <Link href={`${base}?view=timeline`} scroll={false} aria-current={view === "timeline" ? "page" : undefined}>Timeline</Link>
+          <Link href={`${base}?view=review`} scroll={false} aria-current={view === "review" ? "page" : undefined}>Year in Review</Link>
+        </nav>
       </header>
-      <nav className="view-tabs" aria-label="Parts of this yearbook">
-        <Link href={`${base}?month=${month + 1}`} scroll={false} aria-current={view === "months" ? "page" : undefined}>Monthly chapters</Link>
-        <Link href={`${base}?view=timeline`} scroll={false} aria-current={view === "timeline" ? "page" : undefined}>Timeline</Link>
-        <Link href={`${base}?view=review`} scroll={false} aria-current={view === "review" ? "page" : undefined}>Year in Review</Link>
-      </nav>
       <div className="toast"><Notice notice={notice} /></div>
 
-      {view === "months" && (
-        <ChapterSpread library={library} yearbook={yearbook} month={month} run={run} say={say}
-          onAdd={() => setDialog({ type: "add" })} onEdit={editMemory} onDelete={(memory) => setDialog({ type: "delete", memory })} />
-      )}
-      {view === "timeline" && <Timeline library={library} yearbook={yearbook} onEdit={editMemory} />}
-      {view === "review" && <Review library={library} yearbook={yearbook} run={run} say={say} />}
+      <div className="journal">
+        <MonthTabs base={base} month={view === "months" ? month : null} />
+        <div className="journal-cover">
+          {view === "months" && (
+            <ChapterSpread library={library} yearbook={yearbook} month={month} run={run} say={say}
+              onAdd={() => setDialog({ type: "add" })} onEdit={editMemory} onDelete={(memory) => setDialog({ type: "delete", memory })} />
+          )}
+          {view !== "months" && (
+            <div className="spread one-page" key={view}>
+              <div className="page">
+                {view === "timeline" ? <Timeline library={library} yearbook={yearbook} onEdit={editMemory} /> : <Review library={library} yearbook={yearbook} run={run} say={say} />}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
 
       {(dialog?.type === "add" || dialog?.type === "edit") && (
         <MemoryDialog library={library} month={month} memory={dialog.type === "edit" ? dialog.memory : null} onClose={close} onDone={say}
@@ -86,32 +83,23 @@ function Book({ library, yearbook }: { library: Library; yearbook: Yearbook }) {
           <p>This can’t be undone.</p>
         </FormDialog>
       )}
-      {dialog?.type === "cover" && <CoverDialog library={library} yearbook={yearbook} onClose={close} onDone={() => say("Saved your cover.")} />}
-      {dialog?.type === "delete-book" && (
-        <FormDialog title={`Delete “${yearbook.title}”?`} submitLabel="Delete yearbook" danger onClose={close}
-          change={(l) => deleteYearbook(l, yearbook.id)} onDone={() => router.push("/yearbook")}>
-          <p>This deletes the yearbook, its {count(memories.length, "memory", "memories")} and its monthly records. This can’t be undone.</p>
-        </FormDialog>
-      )}
     </>
   );
 }
 
-function CoverDialog({ library, yearbook, onClose, onDone }: { library: Library; yearbook: Yearbook; onClose: () => void; onDone: () => void }) {
-  const [images, setImages] = useState<ImageAsset[]>(yearbook.coverId ? [library.images[yearbook.coverId]] : []);
-  const [adding, setAdding] = useState(false);
+/** Bookmarks down the side of the journal, or along the top on small screens. */
+function MonthTabs({ base, month }: { base: string; month: number | null }) {
+  const ref = useRef<HTMLElement>(null);
+  // On small screens the row scrolls, so bring the open month into view.
+  useEffect(() => {
+    const tabs = ref.current!, open = tabs.querySelector<HTMLElement>("[aria-current]");
+    if (open) tabs.scrollLeft = open.offsetLeft - (tabs.clientWidth - open.offsetWidth) / 2;
+  }, [month]);
   return (
-    <FormDialog title="Edit the cover" submitLabel="Save" onClose={onClose} onDone={onDone}
-      change={(l, form) => {
-        if (adding) throw new UserError("Your photo is still being added. Try again in a moment.");
-        const text = (name: string) => String(form.get(name)).trim();
-        return setCover(editYearbook(l, yearbook.id, { title: text("title"), subtitle: text("subtitle") }), yearbook.id, images[0] ?? null);
-      }}>
-      <div className="fields">
-        <label>Title <input name="title" autoFocus autoComplete="off" maxLength={MAX_NAME_LENGTH} defaultValue={yearbook.title} /></label>
-        <label>A line underneath <input name="subtitle" autoComplete="off" maxLength={120} defaultValue={yearbook.subtitle} /></label>
-        <PhotoField library={library} images={images} onChange={setImages} onBusy={setAdding} />
-      </div>
-    </FormDialog>
+    <nav ref={ref} aria-label="Months" className="month-tabs">
+      {MONTHS.map((name, i) => (
+        <Link key={name} href={`${base}?month=${i + 1}`} scroll={false} aria-current={i === month ? "page" : undefined} aria-label={name}>{name.slice(0, 3)}</Link>
+      ))}
+    </nav>
   );
 }
