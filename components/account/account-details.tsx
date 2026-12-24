@@ -1,10 +1,12 @@
 "use client";
 
+import { EmailAuthProvider, reauthenticateWithCredential, signOut, updatePassword, updateProfile } from "firebase/auth";
 import { useState, type FormEvent } from "react";
 import { AccountGate, type SignedIn } from "@/components/account/account-gate";
 import { Notice } from "@/components/library-gate";
 import { accountMessage, checkNewPassword, cleanDisplayName, MAX_DISPLAY_NAME, MIN_PASSWORD } from "@/lib/accounts";
-import { getSupabase } from "@/lib/supabase";
+import { getAccounts } from "@/lib/firebase";
+import { refreshAccount } from "@/lib/use-account";
 import "./account.css";
 
 export function AccountDetails() {
@@ -14,15 +16,15 @@ export function AccountDetails() {
 function Details({ account }: { account: SignedIn }) {
   const [notice, setNotice] = useState({ text: "", error: false });
   const [working, setWorking] = useState(false);
-  const { auth } = getSupabase()!;
+  const accounts = getAccounts()!;
 
-  async function run(action: () => Promise<{ error: unknown }>, success: string) {
+  async function run(action: () => Promise<unknown>, success: string) {
     setWorking(true);
     let problem: unknown = null;
     try {
-      problem = (await action()).error;
+      await action();
     } catch (error) {
-      problem = error;
+      problem = error ?? {};
     }
     setNotice(problem ? { text: accountMessage(problem), error: true } : { text: success, error: false });
     setWorking(false);
@@ -32,20 +34,29 @@ function Details({ account }: { account: SignedIn }) {
   function saveName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input = String(new FormData(event.currentTarget).get("name"));
-    void run(async () => auth.updateUser({ data: { display_name: cleanDisplayName(input) } }), "Saved your name.");
+    void run(async () => {
+      await updateProfile(accounts.currentUser!, { displayName: cleanDisplayName(input) });
+      refreshAccount();
+    }, "Saved your name.");
   }
 
   async function savePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const password = String(new FormData(form).get("password"));
-    if (await run(async () => auth.updateUser({ password: checkNewPassword(password) }), "Changed your password.")) form.reset();
+    const data = new FormData(form);
+    const changed = await run(async () => {
+      const password = checkNewPassword(String(data.get("password")));
+      const user = accounts.currentUser!;
+      // Asks for the old one, so nobody else at this computer can change it.
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(account.email, String(data.get("current"))));
+      await updatePassword(user, password);
+    }, "Changed your password.");
+    if (changed) form.reset();
   }
 
   return (
     <>
       <p className="lead">Logged in as {account.email}. Your boards, photos and Yearbook are saved in this browser, not in your account.</p>
-      {account.recovering && <p className="banner">Choose a new password below to finish.</p>}
       <Notice notice={notice} />
       <div className="account-forms">
         <form onSubmit={saveName}>
@@ -57,12 +68,12 @@ function Details({ account }: { account: SignedIn }) {
           <h2>Change password</h2>
           {/* Helps password managers update the right account. */}
           <input type="email" autoComplete="username" value={account.email} readOnly hidden />
-          <label>New password, at least {MIN_PASSWORD} characters <input name="password" type="password" autoComplete="new-password" autoFocus={account.recovering} required /></label>
+          <label>Current password <input name="current" type="password" autoComplete="current-password" required /></label>
+          <label>New password, at least {MIN_PASSWORD} characters <input name="password" type="password" autoComplete="new-password" required /></label>
           <button type="submit" disabled={working}>Change password</button>
         </form>
       </div>
-      {/* Only this browser, so logging out here doesn't log out someone's other computer. */}
-      <button type="button" disabled={working} onClick={() => void run(() => auth.signOut({ scope: "local" }), "")}>Log out</button>
+      <button type="button" disabled={working} onClick={() => void run(() => signOut(accounts), "")}>Log out</button>
     </>
   );
 }

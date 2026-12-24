@@ -25,7 +25,7 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 - **Board editor:** drag, resize, turn and layer pictures, words, notes, shapes and stickers. It has undo, saves by itself, and downloads a PNG.
 - **Your own photos:** upload them in the board editor or Yearbook. They stay in your browser.
 - **Yearbook:** memories by month or on a timeline, and a Year in Review built from the highlights you choose
-- **Accounts:** sign up and log in with email and a password. Once Supabase is connected, everything past the home page asks you to log in; until then VOW stays open. An account doesn't move your boards or photos online.
+- **Accounts:** sign up and log in with email and a password. Once Firebase is connected, everything past the home page asks you to log in; until then VOW stays open. An account doesn't move your boards or photos online.
 
 Not built yet: Rooms.
 
@@ -36,22 +36,22 @@ Apart from your account, everything is saved in your browser only. Clearing your
 Without a key, Discover searches 199 starter photos that come with VOW. They are free to use (CC0), and each one's photographer and source are listed in `lib/images/starter-photos.ts`. To search millions of photos from Pexels instead:
 
 1. Get a free key at https://www.pexels.com/api/.
-2. Copy `.env.example` and name the copy `.env.local`.
-3. Put your key after `PEXELS_API_KEY=` and save.
-4. Stop the site with Ctrl+C and run `npm run dev` again.
+2. Run `npm run connect` and paste it when asked.
+3. Stop the site with Ctrl+C and run `npm run dev` again.
 
-Git ignores `.env.local`, so the key stays on your computer.
+The key is saved in `.env.local`, which Git ignores, so it stays on your computer.
 
 ## Accounts
 
-Accounts use a free Supabase project:
+Accounts use a free Firebase project:
 
-1. Make a project at https://supabase.com and click **Connect** to find its Project URL and publishable key.
-2. Put them in `.env.local`, after `NEXT_PUBLIC_SUPABASE_URL=` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=`. Never use the secret key here.
-3. In Supabase, under **Authentication → URL Configuration**, add `http://localhost:3000/**` to the redirect URLs, so links in emails open the right page.
-4. Restart the site.
+1. Make a project at https://console.firebase.google.com.
+2. Under **Authentication → Sign-in method**, turn on **Email/Password**.
+3. In **Project settings → Your apps**, add a web app and copy its `firebaseConfig` block.
+4. Run `npm run connect` and paste the block when asked. Never use a service account key here.
+5. Restart the site.
 
-Supabase's built-in email service only sends to members of your Supabase team, and only a few emails an hour. For friends to sign up, either turn off **Confirm email** in the Email sign-in settings or connect your own email service. Password reset emails always need an email service.
+Firebase sends the password reset emails.
 
 ## Checks
 

@@ -25,28 +25,30 @@ export function checkNewPassword(password: string): string {
 }
 
 const MESSAGES: Record<string, string> = {
-  invalid_credentials: "That email and password don’t match an account.",
-  email_not_confirmed: "Confirm your email first, using the link we sent you.",
-  user_already_exists: "There’s already an account with that email. Try logging in.",
-  email_exists: "There’s already an account with that email. Try logging in.",
-  email_address_invalid: "Check your email address.",
-  validation_failed: "Check your email address and password.",
-  email_address_not_authorized: "VOW can’t send email to that address yet.",
-  weak_password: "Choose a stronger password.",
-  same_password: "That’s already your password. Choose a different one.",
-  signup_disabled: "New accounts are turned off right now.",
-  email_provider_disabled: "Logging in by email is turned off right now.",
-  over_email_send_rate_limit: "Too many emails were sent. Wait an hour, then try again.",
-  over_request_rate_limit: "Too many tries. Wait a few minutes, then try again.",
-  otp_expired: "That link has expired or was already used. Ask for a new one.",
-  session_not_found: "You’ve been logged out. Log in again.",
+  "auth/invalid-credential": "That email and password don’t match an account.",
+  "auth/user-not-found": "That email and password don’t match an account.",
+  "auth/wrong-password": "That email and password don’t match an account.",
+  "auth/email-already-in-use": "There’s already an account with that email. Try logging in.",
+  "auth/invalid-email": "Check your email address.",
+  "auth/missing-password": "Type your password.",
+  "auth/weak-password": "Choose a stronger password.",
+  "auth/password-does-not-meet-requirements": "Choose a stronger password.",
+  "auth/user-disabled": "This account has been turned off.",
+  "auth/too-many-requests": "Too many tries. Wait a few minutes, then try again.",
+  "auth/requires-recent-login": "Log out and back in, then try again.",
+  "auth/user-token-expired": "You’ve been logged out. Log in again.",
+  "auth/network-request-failed": "VOW can’t reach its account service. Check your connection and try again.",
+  "auth/timeout": "VOW can’t reach its account service. Check your connection and try again.",
+  // These four mean the Firebase project needs setting up, which only its owner can do.
+  "auth/operation-not-allowed": "Email login isn’t turned on in Firebase yet.",
+  "auth/configuration-not-found": "Email login isn’t turned on in Firebase yet.",
+  "auth/invalid-api-key": "The Firebase settings aren’t right. Copy them again.",
+  "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "The Firebase settings aren’t right. Copy them again.",
 };
 
 /** Turns any problem from the account service into something a person can act on. */
 export function accountMessage(error: unknown): string {
   if (error instanceof UserError) return error.message;
-  const { code, name, status } = (error ?? {}) as { code?: string; name?: string; status?: number };
-  if (code && Object.hasOwn(MESSAGES, code)) return MESSAGES[code];
-  if (name === "AuthRetryableFetchError" || (status ?? 0) >= 500) return "VOW can’t reach its account service. Check your connection and try again.";
-  return "Something went wrong. Try again.";
+  const code = (error as { code?: string } | null)?.code;
+  return code && Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : "Something went wrong. Try again.";
 }

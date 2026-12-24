@@ -1,17 +1,15 @@
 "use client";
 
-import type { User } from "@supabase/supabase-js";
+import { onAuthStateChanged, type User } from "firebase/auth";
 import { useSyncExternalStore } from "react";
-import { getSupabase } from "./supabase.ts";
+import { getAccounts } from "./firebase.ts";
 
 export type Account =
   | { status: "loading" }
-  /** The Supabase settings haven't been filled in. */
+  /** The Firebase settings haven't been filled in. */
   | { status: "unconfigured" }
-  /** `linkError` is set when someone arrives from an email link that didn't work. */
-  | { status: "signed-out"; linkError: string | null }
-  /** `recovering` means they came from a "forgot password" email. */
-  | { status: "signed-in"; id: string; email: string; name: string; recovering: boolean };
+  | { status: "signed-out" }
+  | { status: "signed-in"; id: string; email: string; name: string };
 
 const LOADING: Account = { status: "loading" };
 let account: Account = LOADING;
@@ -23,24 +21,23 @@ function set(next: Account) {
   listeners.forEach((listener) => listener());
 }
 
-function start() {
-  started = true;
-  // Read before connecting, because connecting tidies the address bar.
-  const linkError = new URLSearchParams(location.hash.slice(1)).get("error_code");
-  const supabase = getSupabase();
-  if (!supabase) return set({ status: "unconfigured" });
-  // Reports the current person straight away, then every change, including from other tabs.
-  supabase.auth.onAuthStateChange((event, session) => {
-    if (!session) return set({ status: "signed-out", linkError: event === "INITIAL_SESSION" ? linkError : null });
-    const recovering = event === "PASSWORD_RECOVERY" || (account.status === "signed-in" && account.recovering && event !== "USER_UPDATED");
-    set({ status: "signed-in", ...describe(session.user), recovering });
-  });
+function show(user: User | null) {
+  if (!user) return set({ status: "signed-out" });
+  const email = user.email ?? "";
+  set({ status: "signed-in", id: user.uid, email, name: user.displayName || email.split("@")[0] });
 }
 
-function describe(user: User) {
-  const name: unknown = user.user_metadata.display_name;
-  const email = user.email ?? "";
-  return { id: user.id, email, name: typeof name === "string" && name ? name : email.split("@")[0] };
+function start() {
+  started = true;
+  const accounts = getAccounts();
+  if (!accounts) return set({ status: "unconfigured" });
+  // Reports the current person straight away, then every login and logout, including in other tabs.
+  onAuthStateChanged(accounts, show);
+}
+
+/** Firebase doesn't announce a changed name, so call this after saving one. */
+export function refreshAccount() {
+  show(getAccounts()?.currentUser ?? null);
 }
 
 function subscribe(listener: () => void) {

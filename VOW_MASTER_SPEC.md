@@ -17,7 +17,7 @@ These answers from the project owner override anything below that disagrees.
 - **Board size:** the user picks a preset or enters a custom size. The canvas is not infinite.
 - **Intro:** plays on every open or refresh of the home page, at the owner's request, but not when moving around inside the site. One ribbon with two visible ends writes VOW without extra loops, then the word flies up and becomes the site's logo. There is no Enter button; "Skip intro" stays.
 - **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The inside pages follow the same look: square edges, serif headings and dotted paper.
-- **Storage:** the browser, except accounts and Rooms, which use Supabase (chosen by the owner). People log in with email and a password. Everything past the home page asks people to log in once Supabase is connected (chosen by the owner); until then it stays open. Boards, photos and the Yearbook still live in the browser, not in the account.
+- **Storage:** the browser, except accounts and Rooms, which use Firebase (chosen by the owner, replacing Supabase). People log in with email and a password. Everything past the home page asks people to log in once Firebase is connected (chosen by the owner); until then it stays open. Boards, photos and the Yearbook still live in the browser, not in the account.
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
 
@@ -651,7 +651,7 @@ The user started with a Next.js + React + TypeScript project. Motion and Lucide 
 - Existing Lucide React if correctly installed
 - CSS modules, global CSS or Tailwind depending on what already exists and what best suits the project; do not introduce a styling migration without reason
 - Browser local persistence during the local-first prototype
-- Supabase later for authentication, relational data, cloud storage and collaboration if appropriate
+- Firebase for authentication, relational data, cloud storage and collaboration if appropriate
 
 ### Architecture principles
 Separate:
@@ -663,7 +663,7 @@ Separate:
 - image-provider adapters,
 - validation and error handling.
 
-Use a repository/service layer so moving from localStorage to Supabase later does not require rewriting every UI component.
+Use a repository/service layer so moving from localStorage to Firebase later does not require rewriting every UI component.
 
 ### Suggested route map
 Adapt to current app structure and framework conventions:
@@ -690,7 +690,7 @@ The first functional prototype can use browser storage for solo workflows. Requi
 - Provide export/backup strategy later if local persistence becomes important.
 
 ### Later backend
-Before real authentication, Rooms, invite links and cross-device sync, define a backend. Supabase is a candidate, not a locked requirement. Explain auth, database, storage, RLS and realtime decisions before implementation.
+Before real authentication, Rooms, invite links and cross-device sync, define a backend. Firebase is the owner's choice. Explain auth, database, storage, security rules and realtime decisions before implementation.
 
 ---
 

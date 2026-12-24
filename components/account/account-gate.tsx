@@ -14,9 +14,9 @@ export function AccountGate({ children }: { children: (account: SignedIn) => Rea
     case "loading":
       return <p role="status">Loading…</p>;
     case "unconfigured":
-      return <Empty title="Accounts aren’t connected yet">Add the Supabase settings described in the README, then refresh. Everything else in VOW works without them.</Empty>;
+      return <Empty title="Accounts aren’t connected yet">Add the Firebase settings described in the README, then refresh. Everything else in VOW works without them.</Empty>;
     case "signed-out":
-      return <SignIn linkError={account.linkError} />;
+      return <SignIn />;
     case "signed-in":
       return children(account);
   }

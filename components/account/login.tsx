@@ -20,11 +20,11 @@ export function Login() {
   }, [loggedIn, next, router]);
 
   if (account.status === "loading" || loggedIn) return <p role="status">Loading…</p>;
-  if (account.status === "signed-out") return <SignIn heading="h1" linkError={account.linkError} />;
+  if (account.status === "signed-out") return <SignIn heading="h1" />;
   return (
     <>
-      <SignIn heading="h1" linkError={null} disabled />
-      <p className="login-note">Login isn’t connected yet: the two Supabase values in <code>.env.local</code> are empty. Until then, you can <Link href={next}>look around without an account</Link>.</p>
+      <SignIn heading="h1" disabled />
+      <p className="login-note">Login isn’t connected yet: the Firebase settings are missing. Run <code>npm run connect</code> to add them. Until then, you can <Link href={next}>look around without an account</Link>.</p>
     </>
   );
 }

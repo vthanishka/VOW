@@ -15,8 +15,8 @@ test("passwords keep their spaces and need eight characters", () => {
 });
 
 test("account problems never show raw technical messages", () => {
-  assert.match(accountMessage({ code: "invalid_credentials", message: "raw" }), /don’t match/);
-  assert.match(accountMessage({ name: "AuthRetryableFetchError", status: 0 }), /can’t reach/);
+  assert.match(accountMessage({ code: "auth/invalid-credential", message: "raw" }), /don’t match/);
+  assert.match(accountMessage({ code: "auth/network-request-failed" }), /can’t reach/);
   assert.equal(accountMessage({ code: "toString", message: "raw" }), "Something went wrong. Try again.");
   assert.equal(accountMessage(null), "Something went wrong. Try again.");
 });
