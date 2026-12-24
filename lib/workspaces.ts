@@ -12,12 +12,12 @@ export function emptyLibrary(now = new Date().toISOString()): Library {
     activeId: "default",
     images: {},
     saved: [],
-    basket: [],
     groups: [],
     collections: [],
     boards: [],
     yearbooks: [],
     memories: [],
+    achievements: [],
   };
 }
 
@@ -61,7 +61,7 @@ export function deleteWorkspace(library: Library, id: string): Library {
     collections: library.collections.filter(elsewhere),
     boards: library.boards.filter(elsewhere),
     memories: library.memories.map((m) =>
-      library.boards.some((b) => b.id === m.boardId && b.workspaceId === id) ? { ...m, boardId: null } : m,
+      library.boards.some((b) => b.id === m.boardId && b.workspaceId === id) ? { ...m, boardId: null, elementId: null } : m,
     ),
   };
 }

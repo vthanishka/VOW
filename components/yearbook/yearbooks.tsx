@@ -5,10 +5,10 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { FormDialog } from "@/components/dialog";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
-import { Cover } from "@/components/picture";
 import { count } from "@/lib/names";
 import { useNotice } from "@/lib/use-library";
 import { createYearbook, memoriesOf } from "@/lib/yearbooks";
+import { BookCover } from "./book-cover";
 import "./yearbook.css";
 
 export function Yearbooks() {
@@ -25,15 +25,12 @@ export function Yearbooks() {
           <ul className="books">
             {library.yearbooks.map((yearbook) => {
               const memories = memoriesOf(library, yearbook.id);
-              const photo = memories.find((m) => m.highlight && m.imageId) ?? memories.find((m) => m.imageId);
               return (
                 <li key={yearbook.id}>
                   <Link href={`/yearbook/${yearbook.year}`}>
-                    <span className="book">
-                      <span className="book-year">{yearbook.year}</span>
-                      {photo?.imageId && <span className="book-photo"><Cover image={library.images[photo.imageId]} /></span>}
-                    </span>
+                    <BookCover library={library} yearbook={yearbook} />
                     <strong className="item-name">{yearbook.title}</strong>
+                    {yearbook.subtitle && <em>{yearbook.subtitle}</em>}
                     <span className="muted">{count(memories.length, "memory", "memories")}</span>
                   </Link>
                 </li>

@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addToBoard, createBoard, deleteBoard, duplicateBoard, updateBoard } from "./boards.ts";
+import { addToBoard, createBoard, deleteBoard, duplicateBoard, moveBoard, updateBoard } from "./boards.ts";
 import {
-  addToBasket, addToCollection, createCollection, createGroup, deleteCollection, deleteGroup,
-  removeFromBasket, removeFromCollection, reorderCollection, saveImages, unsaveImages,
+  addToCollection, createCollection, createGroup, deleteCollection, deleteGroup, moveCollection,
+  placeInCollection, removeFromCollection, reorderCollection, restoreSaved, saveImages, unsaveImages,
 } from "./collecting.ts";
 import { load, OLD_STORAGE_KEY, parse, read, STORAGE_KEY, update } from "./repository.ts";
 import type { ImageAsset, Library } from "./types.ts";
 import {
-  boardFromHighlights, createYearbook, deleteYearbook, memoriesOf, saveMemory, toggleHighlight, type MemoryDetails,
+  achievementsOf, boardFromReview, chapterOf, createYearbook, deleteMemory, deleteYearbook, editChapter, editReviewItem, memoriesOf,
+  moveAchievement, moveReviewItem, removeReviewItem, saveAchievement, saveMemory, tagsFrom, toggleHighlight, type MemoryDetails,
 } from "./yearbooks.ts";
 import { createWorkspace, deleteWorkspace, emptyLibrary, renameWorkspace, switchWorkspace } from "./workspaces.ts";
 
@@ -26,7 +27,7 @@ function fakeStorage(initial: Record<string, string> = {}) {
   return { map, getItem: (k: string) => map.get(k) ?? null, setItem: (k: string, v: string) => void map.set(k, v) };
 }
 function everywhere(): Library {
-  let l = addToBasket(saveImages(emptyLibrary(), [a]), [a]);
+  let l = saveImages(emptyLibrary(), [a]);
   l = createCollection(createCollection(l, "Paris", null, [a]), "Korea", null, [a]);
   l = createBoard(l, "Board", 1000, 1000);
   return addToBoard(l, l.boards[0].id, [a]);
@@ -59,20 +60,17 @@ test("removing an image from one place leaves every other place alone", () => {
   const l = everywhere();
   const paris = l.collections[0].id;
   const places = (x: Library) => [
-    x.saved.length, x.basket.length, x.collections.map((y) => y.imageIds.length).join(), x.boards[0].elements.length,
+    x.saved.length, x.collections.map((y) => y.imageIds.length).join(), x.boards[0].elements.length,
   ];
-  assert.deepEqual(places(l), [1, 1, "1,1", 1]);
-  assert.deepEqual(places(unsaveImages(l, [a.id])), [0, 1, "1,1", 1]);
-  assert.deepEqual(places(removeFromBasket(l, [a.id])), [1, 0, "1,1", 1]);
-  assert.deepEqual(places(removeFromCollection(l, paris, [a.id])), [1, 1, "0,1", 1]);
-  assert.deepEqual(places(deleteCollection(l, paris)), [1, 1, "1", 1]);
+  assert.deepEqual(places(l), [1, "1,1", 1]);
+  assert.deepEqual(places(unsaveImages(l, [a.id])), [0, "1,1", 1]);
+  assert.deepEqual(places(removeFromCollection(l, paris, [a.id])), [1, "0,1", 1]);
+  assert.deepEqual(places(deleteCollection(l, paris)), [1, "1", 1]);
 });
 
-test("the same image is never listed twice in Saved, Basket or a collection", () => {
-  let l = addToBasket(addToBasket(emptyLibrary(), [a]), [a, b]);
-  assert.deepEqual(ids(l.basket), [b.id, a.id]);
-  l = saveImages(saveImages(l, [a]), [a]);
-  assert.equal(l.saved.length, 1);
+test("the same image is never listed twice in Saved or a collection", () => {
+  let l = saveImages(saveImages(emptyLibrary(), [a]), [a, b]);
+  assert.deepEqual(ids(l.saved), [b.id, a.id]);
   l = createCollection(l, "Paris", null, [a]);
   l = addToCollection(l, l.collections[0].id, [a, b]);
   assert.deepEqual(l.collections[0].imageIds, [a.id, b.id]);
@@ -91,6 +89,35 @@ test("reordering moves one image and stops at the ends", () => {
   const id = l.collections[0].id;
   assert.deepEqual(reorderCollection(l, id, c.id, -1).collections[0].imageIds, [a.id, c.id, b.id]);
   assert.deepEqual(reorderCollection(l, id, a.id, -1).collections[0].imageIds, [a.id, b.id, c.id]);
+});
+
+test("an image can be put before any other, or last", () => {
+  const l = createCollection(emptyLibrary(), "Paris", null, [a, b, c]);
+  const id = l.collections[0].id, order = (x: Library) => x.collections[0].imageIds;
+  assert.deepEqual(order(placeInCollection(l, id, c.id, a.id)), [c.id, a.id, b.id]);
+  assert.deepEqual(order(placeInCollection(l, id, a.id, null)), [b.id, c.id, a.id]);
+  assert.deepEqual(order(placeInCollection(l, id, a.id, a.id)), [a.id, b.id, c.id]);
+});
+
+test("undoing an unsave puts the image back in its old place", () => {
+  let l: Library = emptyLibrary();
+  l = { ...saveImages(l, [a, b, c]), saved: [c, b, a].map((i, n) => ({ imageId: i.id, addedAt: `2026-12-0${3 - n}` })) };
+  const entry = l.saved.filter((e) => e.imageId === b.id);
+  const back = restoreSaved(unsaveImages(l, [b.id]), entry, [b]);
+  assert.deepEqual(back.saved, l.saved);
+  assert.deepEqual(restoreSaved(back, entry, [b]).saved, l.saved);
+});
+
+test("collections and boards move to another workspace unless the name is taken there", () => {
+  let l = createGroup(everywhere(), "Travel");
+  l = createWorkspace({ ...l, collections: l.collections.map((x) => ({ ...x, groupId: l.groups[0].id })) }, "Two");
+  const two = l.activeId, [paris, korea] = l.collections;
+  l = moveCollection(moveBoard(l, l.boards[0].id, two), paris.id, two);
+  assert.equal(l.boards[0].workspaceId, two);
+  assert.deepEqual([l.collections[0].workspaceId, l.collections[0].groupId], [two, null]);
+  l = createCollection(l, "Korea");
+  assert.throws(() => moveCollection(l, korea.id, two), /already have/);
+  assert.throws(() => moveBoard(l, l.boards[0].id, "nowhere"), /no longer exists/);
 });
 
 test("the same name can be used in different workspaces", () => {
@@ -143,7 +170,7 @@ test("workspaces saved by the first version are kept", () => {
 });
 
 test("data saved under the old product name carries over and is left in place", () => {
-  const before = JSON.stringify({ version: 3, data: everywhere() });
+  const before = JSON.stringify({ version: 4, data: everywhere() });
   const storage = fakeStorage({ [OLD_STORAGE_KEY]: before });
   assert.equal(read(load(storage)).library.collections.length, 2);
   update(storage, (l) => createWorkspace(l, "New"));
@@ -154,7 +181,7 @@ test("data saved under the old product name carries over and is left in place", 
 
 test("boards saved before the editor existed are kept", () => {
   const l = everywhere();
-  const { yearbooks: _y, memories: _m, ...rest } = l;
+  const { yearbooks: _y, memories: _m, achievements: _a, ...rest } = l;
   const old = {
     ...rest,
     boards: l.boards.map(({ background: _b, ...board }) => ({
@@ -168,6 +195,32 @@ test("boards saved before the editor existed are kept", () => {
   assert.deepEqual(library.memories, []);
 });
 
+test("the Basket's images move to Saved, and older yearbooks gain their new parts", () => {
+  const l = createYearbook(everywhere(), 2026);
+  const { achievements: _a, ...rest } = l;
+  const old = {
+    ...rest,
+    images: { [a.id]: a, [b.id]: b, [c.id]: c },
+    saved: [{ imageId: a.id, addedAt: "2026-12-02" }],
+    basket: [{ imageId: b.id, addedAt: "2026-12-03" }, { imageId: a.id, addedAt: "2026-12-01" }],
+    collections: l.collections.map(({ description: _d, ...x }) => x),
+    yearbooks: l.yearbooks.map(({ id, year, title, closing, createdAt }) => ({ id, year, title, closing, createdAt })),
+    memories: [
+      { id: "m1", yearbookId: l.yearbooks[0].id, date: "2026-03-01", title: "Lake", note: "Calm", category: "Place", imageId: c.id, boardId: null, highlight: true, createdAt: "x" },
+      { id: "m2", yearbookId: l.yearbooks[0].id, date: "2026-03-02", title: "Rain", note: "", category: "Everyday", imageId: null, boardId: null, highlight: false, createdAt: "x" },
+    ],
+  };
+  const storage = fakeStorage({ [STORAGE_KEY]: JSON.stringify({ version: 3, data: old }) });
+  const { library, damaged } = read(load(storage));
+  assert.equal(damaged, false);
+  assert.deepEqual(ids(library.saved), [b.id, a.id]);
+  assert.ok(!("basket" in library));
+  assert.deepEqual(library.memories.map((m) => m.imageIds), [[c.id], []]);
+  assert.deepEqual(library.yearbooks[0].review.map((r) => [r.title, r.text, r.imageId]), [["Lake", "Calm", c.id]]);
+  update(storage, (x) => createWorkspace(x, "New"));
+  assert.deepEqual(ids(read(load(storage)).library.saved), [b.id, a.id]);
+});
+
 test("the editor's work survives a reload, including a picture brought back by undo", () => {
   const storage = fakeStorage();
   update(storage, everywhere);
@@ -179,7 +232,9 @@ test("the editor's work survives a reload, including a picture brought back by u
     { ...placed, id: "n", type: "note", text: "hi", color: "#fff" },
     { ...placed, id: "s", type: "shape", shape: "ellipse", color: "#fff" },
     { ...placed, id: "k", type: "sticker", sticker: "bow", color: "#fff" },
-    { ...placed, id: "i", type: "image", imageId: c.id },
+    { ...placed, id: "i", type: "image", imageId: c.id, frame: "polaroid", fit: "fit", crop: { x: 0, y: 1, zoom: 2 }, name: "Mine" },
+    { ...placed, id: "m", type: "material", material: "torn", color: "#fff" },
+    { ...placed, id: "r", type: "shape", shape: "rectangle", color: "#fff", border: { color: "#000", width: 4 }, radius: 20 },
   ] as typeof board.elements;
   const background = { color: "#eee", pattern: "dots" } as const;
   update(storage, (l) => updateBoard(l, board.id, { elements: [], background }, []));
@@ -190,7 +245,7 @@ test("the editor's work survives a reload, including a picture brought back by u
 });
 
 const memory = (yearbookId: string, date: string, more: Partial<MemoryDetails> = {}): MemoryDetails => ({
-  yearbookId, date, title: "Day out", note: "", category: "Place", imageId: null, boardId: null, highlight: false, ...more,
+  yearbookId, date, title: "Day out", note: "", category: "Place", tags: [], location: "", boardId: null, elementId: null, highlight: false, ...more,
 });
 
 test("memories need a title and a real date in the right year, and come back in order", () => {
@@ -198,13 +253,13 @@ test("memories need a title and a real date in the right year, and come back in 
   const id = l.yearbooks[0].id;
   assert.throws(() => createYearbook(l, 2026), /already have/);
   assert.throws(() => createYearbook(l, 20.5), /Choose a year/);
-  assert.throws(() => saveMemory(l, null, memory(id, "2026-02-30"), null), /Choose a date/);
-  assert.throws(() => saveMemory(l, null, memory(id, "2025-02-03"), null), /in 2026/);
-  assert.throws(() => saveMemory(l, null, memory(id, "2026-02-03", { title: " " }), null), /title/);
-  for (const date of ["2026-12-24", "2026-01-05", "2026-06-10"]) l = saveMemory(l, null, memory(id, date), null);
+  assert.throws(() => saveMemory(l, null, memory(id, "2026-02-30"), []), /Choose a date/);
+  assert.throws(() => saveMemory(l, null, memory(id, "2025-02-03"), []), /in 2026/);
+  assert.throws(() => saveMemory(l, null, memory(id, "2026-02-03", { title: " " }), []), /title/);
+  for (const date of ["2026-12-24", "2026-01-05", "2026-06-10"]) l = saveMemory(l, null, memory(id, date), []);
   assert.deepEqual(memoriesOf(l, id).map((m) => m.date), ["2026-01-05", "2026-06-10", "2026-12-24"]);
   const first = memoriesOf(l, id)[0];
-  l = saveMemory(l, first.id, memory(id, "2026-08-01"), null);
+  l = saveMemory(l, first.id, memory(id, "2026-08-01"), []);
   assert.deepEqual(memoriesOf(l, id).map((m) => m.date), ["2026-06-10", "2026-08-01", "2026-12-24"]);
   assert.equal(deleteYearbook(l, id).memories.length, 0);
 });
@@ -214,27 +269,73 @@ test("a memory keeps its photo, and survives its board being deleted", () => {
   update(storage, (l) => createYearbook(createBoard(l, "Paris", 1000, 1000), 2026));
   let l = read(storage.getItem(STORAGE_KEY)).library;
   const details = memory(l.yearbooks[0].id, "2026-05-01", { boardId: l.boards[0].id });
-  update(storage, (x) => saveMemory(x, null, details, b));
+  update(storage, (x) => saveMemory(x, null, details, [b, c]));
   update(storage, (x) => deleteBoard(x, x.boards[0].id));
   l = read(storage.getItem(STORAGE_KEY)).library;
   assert.equal(l.memories[0].boardId, null);
-  assert.equal(l.images[l.memories[0].imageId!].title, b.title);
-  assert.throws(() => boardFromHighlights(l, l.yearbooks[0].id), /highlight/);
+  assert.deepEqual(l.memories[0].imageIds, [b.id, c.id]);
+  assert.throws(() => boardFromReview(l, l.yearbooks[0].id), /photo/);
   l = toggleHighlight(l, l.memories[0].id);
-  l = boardFromHighlights(boardFromHighlights(l, l.yearbooks[0].id), l.yearbooks[0].id);
+  l = boardFromReview(boardFromReview(l, l.yearbooks[0].id), l.yearbooks[0].id);
   assert.deepEqual(l.boards.map((x) => x.name), ["My 2026 in review", "My 2026 in review 2"]);
   assert.equal(l.boards[0].elements.length, 1);
 });
 
+test("a month's rows may be partly blank, and can be edited, reordered and deleted", () => {
+  const storage = fakeStorage();
+  let l = createYearbook(emptyLibrary(), 2026);
+  const book = l.yearbooks[0].id;
+  const row = (title: string, more = {}) => ({ category: "", title, note: "", date: "", memoryId: null, ...more });
+  assert.throws(() => saveAchievement(l, book, 0, null, row(" "), null), /Write something/);
+  assert.throws(() => saveAchievement(l, book, 0, null, row("x", { date: "2025-01-01" }), null), /in 2026/);
+  l = saveAchievement(l, book, 0, null, row("Learned to swim"), a);
+  l = saveAchievement(l, book, 1, null, row("February"), null);
+  l = saveAchievement(l, book, 0, null, row("", { category: "Small wins" }), null);
+  const titles = (x: Library) => achievementsOf(x, book, 0).map((r) => r.title || r.category);
+  const [first, second] = achievementsOf(l, book, 0);
+  l = moveAchievement(l, second.id, -1);
+  assert.deepEqual(titles(l), ["Small wins", "Learned to swim"]);
+  assert.deepEqual(titles(moveAchievement(l, second.id, -1)), titles(l));
+  l = saveAchievement(l, book, 0, first.id, row("Swam 1 km"), a);
+  update(storage, () => l);
+  assert.deepEqual(titles(read(load(storage)).library), ["Small wins", "Swam 1 km"]);
+  assert.deepEqual(Object.keys(read(load(storage)).library.images), [a.id]);
+  assert.equal(deleteYearbook(l, book).achievements.length, 0);
+});
+
+test("chapters are only kept for months someone changed", () => {
+  let l = createYearbook(emptyLibrary(), 2026);
+  const book = l.yearbooks[0].id;
+  assert.equal(chapterOf(l.yearbooks[0], 4).title, "");
+  l = editChapter(editChapter(l, book, 4, () => ({ title: "Little moments" })), book, 4, () => ({ reflection: "Slow." }));
+  assert.equal(l.yearbooks[0].chapters.length, 1);
+  assert.deepEqual([chapterOf(l.yearbooks[0], 4).title, chapterOf(l.yearbooks[0], 4).reflection], ["Little moments", "Slow."]);
+});
+
+test("a star fills Year in Review, and editing the review leaves the memory alone", () => {
+  let l = createYearbook(emptyLibrary(), 2026);
+  const book = l.yearbooks[0].id;
+  for (const title of ["One", "Two"]) l = saveMemory(l, null, memory(book, "2026-02-03", { title, highlight: true }), [a]);
+  const review = (x: Library) => x.yearbooks[0].review;
+  assert.deepEqual(review(l).map((r) => r.title), ["One", "Two"]);
+  l = moveReviewItem(l, book, review(l)[1].id, -1);
+  l = editReviewItem(l, book, review(l)[0].id, { title: "The second" });
+  assert.deepEqual(review(l).map((r) => r.title), ["The second", "One"]);
+  assert.deepEqual(l.memories.map((m) => m.title), ["One", "Two"]);
+  assert.equal(removeReviewItem(l, book, review(l)[0].id).memories[1].highlight, false);
+  assert.deepEqual(review(deleteMemory(l, l.memories[0].id)).map((r) => r.title), ["The second"]);
+  assert.deepEqual(tagsFrom(" Paris, paris ,#food,, "), ["Paris", "food"]);
+});
+
 test("links to missing images are dropped", () => {
   const l = { ...everywhere(), images: {} };
-  const fixed = parse(JSON.stringify({ version: 3, data: l }));
+  const fixed = parse(JSON.stringify({ version: 4, data: l }));
   assert.ok(fixed);
-  assert.equal(fixed.saved.length + fixed.basket.length + fixed.boards[0].elements.length + fixed.collections[0].imageIds.length, 0);
+  assert.equal(fixed.saved.length + fixed.boards[0].elements.length + fixed.collections[0].imageIds.length, 0);
 });
 
 test("damaged data is reported, then backed up before being replaced", () => {
-  const badBoard = JSON.stringify({ version: 3, data: { ...emptyLibrary(), boards: [{ id: "b" }] } });
+  const badBoard = JSON.stringify({ version: 4, data: { ...emptyLibrary(), boards: [{ id: "b" }] } });
   for (const bad of ["{oops", "null", '{"version":99}', '{"version":1,"data":{"workspaces":[]}}', badBoard]) {
     assert.equal(parse(bad), null);
     const storage = fakeStorage({ [STORAGE_KEY]: bad });

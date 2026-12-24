@@ -15,13 +15,38 @@ export function pageAfterLogin(next: string | null): string {
   const home = "https://vow.invalid";
   if (!next?.startsWith("/") || !URL.canParse(next, home)) return "/discover";
   const url = new URL(next, home);
-  if (url.origin !== home || url.pathname === "/login") return "/discover";
+  if (url.origin !== home || ["/login", "/signup", "/forgot-password"].includes(url.pathname)) return "/discover";
   return url.pathname + url.search;
 }
 
 export function checkNewPassword(password: string): string {
   if (password.length < MIN_PASSWORD) throw new UserError(`Use at least ${MIN_PASSWORD} characters for your password.`);
   return password;
+}
+
+export type SignInMode = "sign-in" | "sign-up" | "reset";
+export type AccountFormErrors = Partial<Record<"name" | "email" | "password" | "confirm", string>>;
+
+/** What needs fixing before a form is sent, in the order the boxes appear. */
+export function checkAccountForm(mode: SignInMode, form: { name: string; email: string; password: string; confirm: string }): AccountFormErrors {
+  const errors: AccountFormErrors = {};
+  const check = (field: keyof AccountFormErrors, test: () => unknown) => {
+    try {
+      test();
+    } catch (error) {
+      errors[field] = (error as Error).message;
+    }
+  };
+  if (mode === "sign-up") check("name", () => cleanDisplayName(form.name));
+  const email = form.email.trim();
+  if (!email) errors.email = "Type your email address.";
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "That doesn’t look like an email address. It should be like name@example.com.";
+  if (mode === "sign-in" && !form.password) errors.password = "Type your password.";
+  if (mode === "sign-up") {
+    check("password", () => checkNewPassword(form.password));
+    if (!errors.password && form.confirm !== form.password) errors.confirm = "The two passwords don’t match.";
+  }
+  return errors;
 }
 
 const MESSAGES: Record<string, string> = {

@@ -15,9 +15,8 @@ export function ConnectSection() {
       </Reveal>
       <Reveal delay={0.15}>
         <h2 id="connect-title">Find where your visions meet</h2>
-        <p>In a VOW Room, you and a friend will each choose what to show. Nothing is revealed until you’ve both said yes.</p>
-        <p className="quiet">Rooms aren’t built yet.</p>
-        <Link href="/rooms" className="text-link">See the plan for Rooms</Link>
+        <p>In a VOW Room, you and one other person each choose what to show. Nothing is revealed until you’ve both said yes.</p>
+        <Link href="/rooms" className="text-link">Open a Room</Link>
       </Reveal>
     </section>
   );

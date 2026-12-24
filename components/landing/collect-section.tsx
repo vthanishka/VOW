@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Reveal } from "@/components/landing/reveal";
 
 const places = [
-  ["/basket", "Basket", "For right now. Drop things in while you browse and sort them out later."],
-  ["/saved", "Saved", "For good. The images you always want to find again."],
-  ["/collections", "Collections", "For a theme. Paris, a first apartment, the colour green."],
+  ["/saved", "Saved", "Anything that caught your eye. One press, and it’s here when you want it again."],
+  ["/collections", "Collections", "Folders for a theme. Paris, a first apartment, the colour green."],
+  ["/boards", "Boards", "Where it all comes together. Move things around until it looks like your life."],
 ] as const;
 
 export function CollectSection() {

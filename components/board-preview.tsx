@@ -1,40 +1,75 @@
 "use client";
 
 import { useId } from "react";
+import { Parts } from "@/components/parts";
+import { cropBox, cutOutline, photoBox } from "@/lib/frames";
+import { materialParts, paperParts } from "@/lib/materials";
 import { stickerPath } from "@/lib/stickers";
 import type { Board, BoardElement, ImageAsset, Library } from "@/lib/types";
 import { useImageUrl } from "@/lib/uploads";
 
-function PreviewImage({ image, element: e }: { image: ImageAsset; element: BoardElement }) {
+function PreviewImage({ image, element: e }: { image: ImageAsset; element: Extract<BoardElement, { type: "image" }> }) {
   const url = useImageUrl(image.thumbUrl);
-  if (!url) return <rect x={e.x} y={e.y} width={e.width} height={e.height} fill={image.color} />;
-  return <image href={url} x={e.x} y={e.y} width={e.width} height={e.height} preserveAspectRatio="xMidYMid slice" />;
+  const id = useId();
+  const box = photoBox(e.frame, e.width, e.height);
+  const cut = cutOutline(e.frame, e.width, e.height);
+  const crop = cropBox(image, box, e.crop);
+  const whole = e.fit === "fit";
+  return (
+    <>
+      {(e.frame === "print" || e.frame === "polaroid") && <rect width={e.width} height={e.height} fill="#fffdfa" />}
+      {cut && <clipPath id={id}><path d={cut} /></clipPath>}
+      <g clipPath={cut ? `url(#${id})` : undefined}>
+        {!url && <rect {...box} fill={image.color} />}
+        {url && (
+          <svg {...box} viewBox={whole ? `0 0 ${image.width} ${image.height}` : `${crop.x} ${crop.y} ${crop.width} ${crop.height}`} preserveAspectRatio={whole ? "xMidYMid meet" : "none"}>
+            <image href={url} width={image.width} height={image.height} preserveAspectRatio="none" />
+          </svg>
+        )}
+      </g>
+      {e.frame === "thin" && <ThinLine {...e} />}
+    </>
+  );
 }
+const ThinLine = ({ width, height }: { width: number; height: number }) => {
+  const line = Math.max(2, Math.min(width, height) * 0.008);
+  return <rect x={line / 2} y={line / 2} width={width - line} height={height - line} fill="none" stroke="#493024" strokeWidth={line} />;
+};
 
 function PreviewElement({ element: e, images }: { element: BoardElement; images: Library["images"] }) {
   switch (e.type) {
     case "image":
       return images[e.imageId] ? <PreviewImage image={images[e.imageId]} element={e} /> : null;
-    case "shape":
+    case "shape": {
+      const line = e.border && e.border.width > 0 ? { stroke: e.border.color, strokeWidth: e.border.width } : {};
+      const inset = e.border?.width ? e.border.width / 2 : 0;
       return e.shape === "ellipse"
-        ? <ellipse cx={e.x + e.width / 2} cy={e.y + e.height / 2} rx={e.width / 2} ry={e.height / 2} fill={e.color} />
-        : <rect x={e.x} y={e.y} width={e.width} height={e.height} fill={e.color} />;
+        ? <ellipse cx={e.width / 2} cy={e.height / 2} rx={Math.max(0, e.width / 2 - inset)} ry={Math.max(0, e.height / 2 - inset)} fill={e.color} {...line} />
+        : <rect x={inset} y={inset} width={Math.max(0, e.width - inset * 2)} height={Math.max(0, e.height - inset * 2)} rx={e.radius} fill={e.color} {...line} />;
+    }
     case "sticker":
-      return <path d={stickerPath(e.sticker)} fill={e.color} transform={`translate(${e.x} ${e.y}) scale(${e.width / 100} ${e.height / 100})`} />;
+      return <path d={stickerPath(e.sticker)} fill={e.color} transform={`scale(${e.width / 100} ${e.height / 100})`} />;
+    case "material":
+      return <Parts parts={materialParts(e.material, e.width, e.height, e.color)} />;
     case "note":
     case "text": {
       const text = e.type === "text";
       return (
-        <foreignObject x={e.x} y={e.y} width={e.width} height={e.height}>
-          <div style={{
-            height: "100%", overflow: "hidden", whiteSpace: "pre-wrap", overflowWrap: "break-word",
-            background: text ? undefined : e.color,
-            padding: text ? 0 : NOTE_PADDING,
-            color: text ? e.color : NOTE_INK,
-            font: text ? `${e.italic ? "italic " : ""}${e.fontSize}px/${LINE_HEIGHT} var(--${e.font})` : `${NOTE_SIZE}px/${LINE_HEIGHT} var(--sans)`,
-            textAlign: text ? e.align : "left",
-          }}>{e.text}</div>
-        </foreignObject>
+        <>
+          {!text && <rect width={e.width} height={e.height} fill={e.color} />}
+          {!text && <Parts parts={paperParts(e.paper ?? "plain", e.width, e.height, 26)} />}
+          <foreignObject width={e.width} height={e.height}>
+            <div style={{
+              height: "100%", overflow: "hidden", whiteSpace: "pre-wrap", overflowWrap: "break-word",
+              padding: text ? 0 : NOTE_PADDING,
+              color: text ? e.color : NOTE_INK,
+              font: text
+                ? `${e.italic ? "italic " : ""}${e.weight ?? 400} ${e.fontSize}px/${e.lineHeight ?? LINE_HEIGHT} var(--${e.font})`
+                : `${NOTE_SIZE}px/${LINE_HEIGHT} var(--${e.font ?? "sans"})`,
+              textAlign: text ? e.align : "left",
+            }}>{e.text}</div>
+          </foreignObject>
+        </>
       );
     }
   }
@@ -45,26 +80,25 @@ export const NOTE_PADDING = 22;
 export const NOTE_SIZE = 28;
 export const NOTE_INK = "#292520";
 export const LINE_HEIGHT = 1.2;
-export const DOT_GAP = 32;
-export const DOT_COLOR = "#b9a18f";
+
+/** One item at its own size, for lists and Rooms. */
+export function ElementPicture({ element: e, images }: { element: BoardElement; images: Library["images"] }) {
+  return (
+    <svg viewBox={`0 0 ${e.width} ${e.height}`} className="element-picture" aria-hidden opacity={e.opacity}>
+      <PreviewElement element={e} images={images} />
+    </svg>
+  );
+}
 
 /** Draws a board at any size. SVG scales the board's own units for us. */
 export function BoardPreview({ board, images }: { board: Board; images: Library["images"] }) {
-  const dots = useId();
   return (
     <svg viewBox={`0 0 ${board.width} ${board.height}`} role="img" aria-label={`Preview of ${board.name}`} className="board-preview">
       <svg width={board.width} height={board.height}>
         <rect width="100%" height="100%" fill={board.background.color} />
-        {board.background.pattern === "dots" && (
-          <>
-            <pattern id={dots} width={DOT_GAP} height={DOT_GAP} patternUnits="userSpaceOnUse">
-              <circle cx={DOT_GAP / 2} cy={DOT_GAP / 2} r="2.5" fill={DOT_COLOR} />
-            </pattern>
-            <rect width="100%" height="100%" fill={`url(#${dots})`} />
-          </>
-        )}
+        <Parts parts={paperParts(board.background.pattern, board.width, board.height)} />
         {board.elements.filter((e) => !e.hidden).map((e) => (
-          <g key={e.id} opacity={e.opacity} transform={`rotate(${e.rotation} ${e.x + e.width / 2} ${e.y + e.height / 2})`}>
+          <g key={e.id} opacity={e.opacity} transform={`rotate(${e.rotation} ${e.x + e.width / 2} ${e.y + e.height / 2}) translate(${e.x} ${e.y})`}>
             <PreviewElement element={e} images={images} />
           </g>
         ))}

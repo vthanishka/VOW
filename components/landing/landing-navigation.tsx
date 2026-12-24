@@ -7,6 +7,7 @@ export const landingLinks = [
   ["/boards", "Create"],
   ["/collections", "Collections"],
   ["/yearbook", "Yearbook"],
+  ["/rooms", "Rooms"],
 ] as const;
 
 export function LandingNavigation() {

@@ -11,7 +11,6 @@ export function LandingFooter() {
       <p className="footer-tagline">A Space to Manifest</p>
       <nav aria-label="Footer">
         {landingLinks.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
-        <Link href="/rooms">Rooms</Link>
         <ReplayIntro />
       </nav>
       <p className="quiet">© 2026 VOW. Photos on this page from Unsplash.</p>

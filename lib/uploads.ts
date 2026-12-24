@@ -89,6 +89,22 @@ function addressOf(url: string): Promise<string | null> {
   return address;
 }
 
+/** A small copy of one of your photos, as text, for sharing in a Room. */
+export async function smallCopy(url: string): Promise<string> {
+  const stored = await files<StoredFile | undefined>("readonly", (store) => store.get(url)).catch(() => undefined);
+  if (!stored) throw new UserError("One of your photos is missing from this browser. Take it out and try again.");
+  const bitmap = await createImageBitmap(stored.blob);
+  const canvas = document.createElement("canvas");
+  for (let side = 1000; ; side *= 0.7) {
+    const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const copy = canvas.toDataURL("image/webp", 0.78);
+    if (copy.length < 280_000 || side < 200) return copy;
+  }
+}
+
 /** Turns an image's saved address into one the page can show. Undefined while loading, null if missing. */
 export function useImageUrl(url: string): string | null | undefined {
   const uploaded = url.startsWith(PREFIX);

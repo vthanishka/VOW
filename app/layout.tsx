@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Bodoni_Moda, Instrument_Sans } from "next/font/google";
+import { Bodoni_Moda, Caveat, Instrument_Sans } from "next/font/google";
 import "./globals.css";
 
 const serif = Bodoni_Moda({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-serif" });
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
+// Handwriting for the Yearbook and boards. Loaded only where it's used.
+const hand = Caveat({ subsets: ["latin"], variable: "--font-hand", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "VOW — A Space to Manifest", template: "%s · VOW" },
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable}`}>
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${hand.variable}`}>
       <body>{children}</body>
     </html>
   );

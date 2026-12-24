@@ -3,49 +3,53 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
+import { Bookmark, BookOpen, Check, ChevronDown, Compass, Folders, LayoutDashboard, Users } from "lucide-react";
 import { LoginLink } from "@/components/account/login-link";
 import { BrandLogo } from "@/components/brand-logo";
+import { Menu } from "@/components/menu";
 import { removeUnusedUploads } from "@/lib/uploads";
-import { useLibrary } from "@/lib/use-library";
+import { changeLibrary, useLibrary } from "@/lib/use-library";
+import { switchWorkspace } from "@/lib/workspaces";
 
 const links = [
-  ["/", "Home"],
-  ["/discover", "Discover"],
-  ["/basket", "Basket"],
-  ["/saved", "Saved"],
-  ["/collections", "Collections"],
-  ["/boards", "Boards"],
-  ["/rooms", "Rooms"],
-  ["/yearbook", "Yearbook"],
+  ["/discover", "Discover", Compass],
+  ["/saved", "Saved", Bookmark],
+  ["/collections", "Collections", Folders],
+  ["/boards", "Boards", LayoutDashboard],
+  ["/rooms", "Rooms", Users],
+  ["/yearbook", "Yearbook", BookOpen],
 ] as const;
 
+/** Links along the top on wide screens, and along the bottom on phones. */
 export function AppNav() {
   const pathname = usePathname();
   useEffect(() => void removeUnusedUploads(), []);
   const snapshot = useLibrary();
   const library = snapshot.status === "ready" ? snapshot.library : null;
   const active = library?.workspaces.find((w) => w.id === library.activeId)?.name;
-  const inBasket = library?.basket.length ?? 0;
-  const current = (href: string) =>
-    pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "page" : undefined;
+  const current = (href: string) => (pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined);
 
   return (
     <header className="app-header">
       <BrandLogo />
-      <nav aria-label="Main">
+      <nav aria-label="Main" className="main-nav">
         <ul>
-          {links.map(([href, label]) => (
-            <li key={href}>
-              <Link href={href} aria-current={current(href)}>
-                {label}{href === "/basket" && inBasket > 0 && ` (${inBasket})`}
-              </Link>
-            </li>
+          <li className="home-link"><Link href="/">Home</Link></li>
+          {links.map(([href, label, Icon]) => (
+            <li key={href}><Link href={href} aria-current={current(href)}><Icon size={20} strokeWidth={1.5} aria-hidden />{label}</Link></li>
           ))}
         </ul>
       </nav>
-      <Link href="/workspaces" className="workspace-link" aria-current={current("/workspaces")}>
-        <span className="muted">Workspace:</span> <span className="item-name">{active ?? "…"}</span>
-      </Link>
+      <Menu label={`Workspace: ${active ?? "…"}`} className="workspace-menu"
+        button={<><span className="muted">Workspace</span> <span className="item-name">{active ?? "…"}</span> <ChevronDown size={14} aria-hidden /></>}>
+        {library?.workspaces.map((w) => (
+          <button key={w.id} type="button" aria-current={w.id === library.activeId || undefined} onClick={() => changeLibrary((l) => switchWorkspace(l, w.id))}>
+            <Check size={14} aria-hidden style={{ visibility: w.id === library.activeId ? "visible" : "hidden" }} /> {w.name}
+          </button>
+        ))}
+        {library && <Link href={`/workspaces/${library.activeId}`}>Open this workspace</Link>}
+        <Link href="/workspaces">Manage workspaces</Link>
+      </Menu>
       <LoginLink className="account-link" current={current("/account")} />
     </header>
   );

@@ -4,24 +4,27 @@
 
 ---
 
-## Current decisions (23 December 2026)
+## Current decisions (24 December 2026)
 
-These answers from the project owner override anything below that disagrees.
+These answers from the project owner override anything below that disagrees. `VOW_MASTER_BUILD_PROMPT.md` is the source of truth for everything they do not cover.
 
 - **Purpose:** a portfolio project, not a commercial launch.
 - **Name:** the product was renamed from Visync to VOW, "A Space to Manifest". Browser data saved under the old key `visync:workspaces` is still read and must never be deleted.
-- **Devices:** laptop only, except the ribbon intro and landing page, which must work on phones and tablets too.
+- **Devices:** every page works on laptops, tablets and phones.
 - **Images:** Pexels is the planned source for Phase 2, in a Pinterest-style layout. The owner will judge real search results before it is final. Keep the provider interface so the source can change. People can also upload photos in the board editor and Yearbook; these are kept in the browser's database (IndexedDB).
 - **Why not Pinterest:** in its published API description (v5.32.0), `/search/pins` covers only the connected account's pins. `/search/partner/pins` returns the top 10 pins and is a beta "not available to all apps". Its developer guidelines also say not to store information from the API.
-- **Saved and Basket:** shared across all workspaces. Collections and boards belong to one workspace.
+- **Saved:** shared across all workspaces. Collections and boards belong to one workspace. There is no Basket; anything in an old one moves to Saved.
 - **Board size:** the user picks a preset or enters a custom size. The canvas is not infinite.
 - **Intro:** plays on every open or refresh of the home page, at the owner's request, but not when moving around inside the site. One ribbon with two visible ends writes VOW without extra loops, then the word flies up and becomes the site's logo. There is no Enter button; "Skip intro" stays.
 - **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The inside pages follow the same look: square edges, serif headings and dotted paper.
-- **Storage:** the browser, except accounts and Rooms, which use Firebase (chosen by the owner, replacing Supabase). People log in with email and a password. Everything past the home page asks people to log in once Firebase is connected (chosen by the owner); until then it stays open. Boards, photos and the Yearbook still live in the browser, not in the account.
+- **Storage:** the browser, except accounts and Rooms, which use Firebase (chosen by the owner, replacing Supabase). People log in with email and a password. Home and Discover are open to everyone. Keeping things needs an account once Firebase is connected; until then VOW stays open. Boards, photos and the Yearbook still live in the browser, not in the account.
+- **Order:** ribbon intro, then home, then login.
+- **Login page:** the owner's illustration of the girl fills the left side. It was turned upright and is otherwise untouched; only her eyes move, as layers cut from the same picture. No Google button, because Google sign-in isn't set up.
+- **Rooms:** two people. An invite link works once, lasts 7 days and can be cancelled. Neither person can read or count the other's pieces until both confirm, and `firestore.rules` enforces that. Suggestions only compare shared words and photos. No calls and no compatibility scores.
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
 
-**Progress:** Phases 1 to 5 (including the board editor, built with Konva) and the Yearbook are built. Pexels search still needs testing with a real key; until then Discover searches 199 CC0 starter photos and says so. Discover opens with the owner's 50 ideas in 10 themes (`lib/images/ideas.ts`), and searches offer related ones. A "trending" area waits until there is real search data. Sign-in is built. Rooms are next: create and invite, chat, mutual reveal, then a shared board. Moving boards or collections between workspaces isn't built.
+**Progress:** every section is built: home, Discover, Saved, Collections, Workspaces, the board editor, Yearbook, login and Rooms. Accounts and Rooms were tested against Firebase's local emulators and still need the owner's own Firebase project. Pexels search still needs testing with a real key; until then Discover searches 199 CC0 starter photos and says so. Not built: keeping boards, photos and the Yearbook in the account instead of the browser. A "trending" area waits until there is real search data.
 
 ---
 

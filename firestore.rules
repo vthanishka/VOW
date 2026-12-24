@@ -1,0 +1,136 @@
+rules_version = '2';
+// Who can see and change what in VOW Rooms. Publish these in the Firebase
+// console: Firestore Database > Rules > paste > Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function roomPath(roomId) { return /databases/$(database)/documents/rooms/$(roomId); }
+    function invitePath(token) { return /databases/$(database)/documents/invites/$(token); }
+    function shortText(value, limit) { return value is string && value.size() <= limit; }
+
+    match /rooms/{roomId} {
+      function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function isMember() { return me() in resource.data.memberIds; }
+
+      allow read: if signedIn() && isMember();
+
+      // A room starts with its maker alone, and nothing confirmed.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'memberIds', 'names', 'submitted', 'leftName', 'createdAt'])
+        && shortText(request.resource.data.name, 60)
+        && request.resource.data.memberIds == [me()]
+        && request.resource.data.names.keys().hasOnly([me()])
+        && shortText(request.resource.data.names[me()], 40)
+        && request.resource.data.submitted == {}
+        && request.resource.data.leftName == '';
+
+      allow update: if signedIn() && (renames() || confirms() || joins() || leaves());
+
+      function renames() {
+        return isMember() && changed().hasOnly(['name']) && shortText(request.resource.data.name, 60);
+      }
+      // Confirming, or taking it back, is only ever for yourself, and only once both people are here.
+      function confirms() {
+        return isMember() && changed().hasOnly(['submitted']) && resource.data.memberIds.size() == 2
+          && request.resource.data.submitted.diff(resource.data.submitted).affectedKeys().hasOnly([me()])
+          && request.resource.data.submitted.get(me(), true) == true;
+      }
+      // Joining uses up the invitation in the same step, so a link works once.
+      function joins() {
+        let token = request.resource.data.joinedWith;
+        let invite = get(invitePath(token)).data;
+        return !isMember() && changed().hasOnly(['memberIds', 'names', 'joinedWith', 'leftName'])
+          && resource.data.memberIds.size() == 1
+          && request.resource.data.memberIds == resource.data.memberIds.concat([me()])
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
+          && shortText(request.resource.data.names[me()], 40)
+          && request.resource.data.leftName == ''
+          && invite.roomId == roomId && invite.expiresAt > request.time
+          && !existsAfter(invitePath(token));
+      }
+      // Leaving resets both confirmations: what someone chose was for this person, not the next.
+      function leaves() {
+        return isMember() && resource.data.memberIds.size() == 2
+          && changed().hasOnly(['memberIds', 'names', 'submitted', 'leftName'])
+          && request.resource.data.memberIds == resource.data.memberIds.removeAll([me()])
+          && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
+          && !(me() in request.resource.data.names)
+          && request.resource.data.submitted == {}
+          && shortText(request.resource.data.leftName, 40);
+      }
+
+      // Only the last person in a room can delete it.
+      allow delete: if signedIn() && resource.data.memberIds == [me()];
+
+      function room() { return get(roomPath(roomId)).data; }
+      function inRoom() { return signedIn() && me() in room().memberIds; }
+      function revealed() {
+        return room().memberIds.size() == 2
+          && room().submitted.get(room().memberIds[0], false) && room().submitted.get(room().memberIds[1], false);
+      }
+
+      // What each person shares. Nobody else can read it, or even count it, until both have confirmed.
+      match /pieces/{pieceId} {
+        allow read: if inRoom() && (resource.data.ownerId == me() || revealed());
+        allow create: if inRoom() && !(me() in room().submitted)
+          && request.resource.data.keys().hasOnly(['ownerId', 'content', 'meaning', 'createdAt'])
+          && request.resource.data.ownerId == me()
+          && shortText(request.resource.data.content, 700000)
+          && shortText(request.resource.data.meaning, 400);
+        allow update: if inRoom() && resource.data.ownerId == me()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['meaning'])
+          && shortText(request.resource.data.meaning, 400);
+        allow delete: if signedIn() && resource.data.ownerId == me();
+      }
+
+      match /links/{linkId} {
+        function link() { return request.resource.data; }
+        function wellFormed() {
+          return link().keys().hasOnly(['kind', 'pieceIds', 'note', 'answers'])
+            && link().kind in ['connection', 'contrast'] && shortText(link().note, 300)
+            && link().pieceIds is list && link().pieceIds.size() == 2 && link().answers is map;
+        }
+        allow read: if inRoom() && revealed();
+        allow create: if inRoom() && revealed() && wellFormed() && link().answers.keys().hasOnly([me()]);
+        // Answer for yourself, or reword it, which asks the other person again.
+        allow update: if inRoom() && revealed() && wellFormed() && link().pieceIds == resource.data.pieceIds && (
+          (link().diff(resource.data).affectedKeys().hasOnly(['answers'])
+            && link().answers.diff(resource.data.answers).affectedKeys().hasOnly([me()]))
+          || (link().answers.keys().hasOnly([me()]) && link().answers[me()] == true));
+        allow delete: if inRoom();
+      }
+
+      match /sheet/{itemId} {
+        function item() { return request.resource.data; }
+        function wellFormed() {
+          return item().keys().hasOnly(['authorId', 'pieceId', 'text', 'color', 'x', 'y', 'width', 'rotation', 'z'])
+            && shortText(item().pieceId, 200) && shortText(item().text, 300) && shortText(item().color, 9)
+            && item().x is number && item().y is number && item().width is number && item().rotation is number && item().z is number;
+        }
+        allow read: if inRoom() && (resource.data.authorId == me() || revealed());
+        allow create: if inRoom() && revealed() && wellFormed() && item().authorId == me();
+        // Either person can arrange the sheet. Only its writer can change a note's words.
+        allow update: if inRoom() && revealed() && wellFormed() && item().authorId == resource.data.authorId && item().pieceId == resource.data.pieceId
+          && (resource.data.authorId == me() || item().diff(resource.data).affectedKeys().hasOnly(['x', 'y', 'width', 'rotation', 'z']));
+        allow delete: if signedIn() && (resource.data.authorId == me() || inRoom() && (!revealed() || resource.data.pieceId != ''));
+      }
+    }
+
+    // The invitation link's secret is the document's own name. It can't be listed by anyone but its maker.
+    match /invites/{token} {
+      allow get: if signedIn();
+      allow list: if signedIn() && resource.data.fromId == me();
+      allow create: if signedIn() && token.size() >= 32
+        && request.resource.data.keys().hasOnly(['roomId', 'roomName', 'fromId', 'fromName', 'expiresAt'])
+        && request.resource.data.fromId == me()
+        && get(roomPath(request.resource.data.roomId)).data.memberIds == [me()]
+        && shortText(request.resource.data.roomName, 60) && shortText(request.resource.data.fromName, 40)
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt < request.time + duration.value(8, 'd');
+      allow delete: if signedIn() && (resource.data.fromId == me()
+        || (getAfter(roomPath(resource.data.roomId)).data.get('joinedWith', '') == token
+          && me() in getAfter(roomPath(resource.data.roomId)).data.memberIds));
+    }
+  }
+}

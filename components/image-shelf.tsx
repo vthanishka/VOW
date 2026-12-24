@@ -1,39 +1,40 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type DragEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { AddToDialog } from "@/components/add-to-dialog";
-import { Empty, Notice } from "@/components/library-gate";
-import { Credit, Picture, titleOf } from "@/components/picture";
+import { useImageTools } from "@/components/image-tools";
+import { Empty } from "@/components/library-gate";
+import { ImageCard } from "@/components/masonry";
+import { Cover, Credit, titleOf } from "@/components/picture";
 import { count } from "@/lib/names";
 import type { ImageAsset, Library } from "@/lib/types";
-import { useNotice, type Change } from "@/lib/use-library";
 
-/** The grid shared by Saved, Basket and a collection: find, select, then act on many at once. */
-export function ImageShelf({ library, images, place, remove, removeWhenAdding, copy, reorder, empty }: {
+const DRAG_TYPE = "application/x-vow-order";
+
+/** The grid shared by Saved and a collection: find, select, then act on many at once. */
+export function ImageShelf({ library, images, place, remove, move, view = "grid", empty }: {
   library: Library;
   images: ImageAsset[];
-  /** Where these images are, such as "Basket". */
+  /** Where these images are, such as "Saved". */
   place: string;
-  remove: (library: Library, ids: string[]) => Library;
-  /** Whether "also remove from here" starts ticked when adding elsewhere. */
-  removeWhenAdding: boolean;
-  /** Buttons that also put the images in Saved or Basket. */
-  copy: { label: string; to: string; change: (library: Library, images: ImageAsset[]) => Library }[];
-  reorder?: (library: Library, imageId: string, by: number) => Library;
+  /** Removes images from a collection. Saved has its own way, with Undo. */
+  remove?: (library: Library, ids: string[]) => Library;
+  /** Changes the order: an image goes just before another, or last. */
+  move?: (library: Library, imageId: string, beforeId: string | null) => Library;
+  view?: "grid" | "list";
   empty: ReactNode;
 }) {
   const [selectedIds, setSelectedIds] = useState<ReadonlySet<string>>(new Set());
   const [filter, setFilter] = useState("");
-  const [adding, setAdding] = useState(false);
-  const { notice, say, run } = useNotice();
+  const [over, setOver] = useState<string | null>(null);
+  const tools = useImageTools(library);
 
   const words = filter.toLowerCase().trim();
   const visible = images.filter((i) => `${titleOf(i)} ${i.creator ?? ""}`.toLowerCase().includes(words));
   // Only what's on screen counts, so hidden images are never changed by surprise.
   const selected = visible.filter((i) => selectedIds.has(i.id));
-  const ids = selected.map((i) => i.id);
   const nothing = selected.length === 0;
+  const sortable = move && !words;
 
   function toggle(id: string) {
     const next = new Set(selectedIds);
@@ -41,58 +42,82 @@ export function ImageShelf({ library, images, place, remove, removeWhenAdding, c
     setSelectedIds(next);
   }
   const clear = () => setSelectedIds(new Set());
-  function act(change: Change, message: string) {
-    run(change, message);
+  function removeSelected() {
+    const what = count(selected.length, "image"), ids = selected.map((i) => i.id);
+    if (remove) tools.run((l) => remove(l, ids), `Removed ${what} from ${place}. ${ids.length === 1 ? "It’s" : "They’re"} still anywhere else you put ${ids.length === 1 ? "it" : "them"}.`);
+    else tools.unsave(selected, what);
     clear();
   }
 
-  if (images.length === 0) {
-    return <><Notice notice={notice} /><Empty title={`${place} is empty`}>{empty}</Empty></>;
-  }
+  const dragProps = (image: ImageAsset) => sortable ? {
+    draggable: true,
+    "data-over": over === image.id || undefined,
+    onDragStart: (e: DragEvent) => { e.dataTransfer.setData(DRAG_TYPE, image.id); e.dataTransfer.effectAllowed = "move"; },
+    onDragOver: (e: DragEvent) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) { e.preventDefault(); setOver(image.id); } },
+    onDragLeave: () => setOver(null),
+    onDrop: (e: DragEvent) => {
+      const id = e.dataTransfer.getData(DRAG_TYPE);
+      setOver(null);
+      if (!id || id === image.id) return;
+      e.preventDefault();
+      tools.run((l) => move(l, id, image.id), "Changed the order.");
+    },
+  } : {};
+
+  const orderButtons = (image: ImageAsset) => {
+    if (!sortable) return null;
+    const title = titleOf(image), index = images.indexOf(image);
+    return (
+      <span className="order-buttons">
+        <button type="button" aria-label={`Move ${title} earlier`} title="Move earlier" disabled={index === 0} onClick={() => tools.run((l) => move(l, image.id, images[index - 1].id), `Moved “${title}” earlier.`)}><ArrowLeft size={14} aria-hidden /></button>
+        <button type="button" aria-label={`Move ${title} later`} title="Move later" disabled={index === images.length - 1} onClick={() => tools.run((l) => move(l, image.id, images[index + 2]?.id ?? null), `Moved “${title}” later.`)}><ArrowRight size={14} aria-hidden /></button>
+      </span>
+    );
+  };
+
+  if (images.length === 0) return <>{tools.ui}<Empty title={`${place} is empty`}>{empty}</Empty></>;
 
   return (
     <>
       <div className="toolbar">
         <input type="search" aria-label={`Find in ${place}`} placeholder={`Find in ${place}`} value={filter} onChange={(e) => setFilter(e.target.value)} />
         <button type="button" disabled={visible.length === 0} onClick={() => setSelectedIds(new Set(visible.map((i) => i.id)))}>Select all</button>
-        <button type="button" disabled={nothing} onClick={clear}>Clear selection</button>
-        <span className="selected-count">{selected.length} selected</span>
-        <button type="button" className="primary" disabled={nothing} onClick={() => setAdding(true)}>Add to collection or board…</button>
-        {copy.map((c) => (
-          <button key={c.label} type="button" disabled={nothing} onClick={() => act((l) => c.change(l, selected), `Added ${count(ids.length, "image")} to ${c.to}.`)}>{c.label}</button>
-        ))}
-        <button type="button" disabled={nothing} onClick={() => act((l) => remove(l, ids), `Removed ${count(ids.length, "image")} from ${place}.`)}>Remove</button>
+        {!nothing && (
+          <>
+            <button type="button" onClick={clear}>Clear selection</button>
+            <span className="selected-count">{selected.length} selected</span>
+            <button type="button" className="primary" onClick={() => tools.add("collection", selected, clear)}>Add to a collection</button>
+            <button type="button" className="primary" onClick={() => tools.add("board", selected, clear)}>Add to a board</button>
+            <button type="button" onClick={removeSelected}>{remove ? "Remove from collection" : "Unsave"}</button>
+          </>
+        )}
       </div>
-      <Notice notice={notice} />
       {visible.length === 0 && <p>Nothing here matches “{filter}”.</p>}
 
-      <ul className="shelf">
-        {visible.map((image) => {
-          const title = titleOf(image);
-          const index = images.indexOf(image);
-          return (
-            <li key={image.id} className="card">
-              <label>
-                <Picture image={image} />
-                <span className="check"><input type="checkbox" checked={selectedIds.has(image.id)} onChange={() => toggle(image.id)} /> {title}</span>
-              </label>
-              <Credit image={image} />
-              {reorder && !words && (
-                <div className="card-actions">
-                  <button type="button" aria-label={`Move ${title} earlier`} disabled={index === 0} onClick={() => run((l) => reorder(l, image.id, -1), `Moved “${title}” earlier.`)}><ArrowLeft size={14} aria-hidden /></button>
-                  <button type="button" aria-label={`Move ${title} later`} disabled={index === images.length - 1} onClick={() => run((l) => reorder(l, image.id, 1), `Moved “${title}” later.`)}><ArrowRight size={14} aria-hidden /></button>
-                </div>
-              )}
+      {view === "grid" ? (
+        <ul className="shelf" data-selecting={!nothing || undefined}>
+          {visible.map((image) => (
+            <li key={image.id} data-selected={selectedIds.has(image.id) || undefined} {...dragProps(image)}>
+              <input type="checkbox" className="select-box" aria-label={`Select ${titleOf(image)}`} checked={selectedIds.has(image.id)} onChange={() => toggle(image.id)} />
+              <ImageCard image={image} actions={tools.card(image)} onOpen={() => tools.open(image)} />
+              <span className="shelf-title">{titleOf(image)}</span>
+              {orderButtons(image)}
             </li>
-          );
-        })}
-      </ul>
-
-      {adding && (
-        <AddToDialog library={library} images={selected} onClose={() => setAdding(false)}
-          takeOut={{ label: `Also remove from ${place}`, checked: removeWhenAdding, change: (l) => remove(l, ids) }}
-          onDone={(message) => { say(message); clear(); }} />
+          ))}
+        </ul>
+      ) : (
+        <ul className="file-list">
+          {visible.map((image) => (
+            <li key={image.id} data-selected={selectedIds.has(image.id) || undefined} {...dragProps(image)}>
+              <input type="checkbox" aria-label={`Select ${titleOf(image)}`} checked={selectedIds.has(image.id)} onChange={() => toggle(image.id)} />
+              <button type="button" className="file-name" onClick={() => tools.open(image)}><span className="file-thumb"><Cover image={image} /></span><span className="item-name">{titleOf(image)}</span></button>
+              <Credit image={image} />
+              {orderButtons(image)}
+            </li>
+          ))}
+        </ul>
       )}
+      {tools.ui}
     </>
   );
 }

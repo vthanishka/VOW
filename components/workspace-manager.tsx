@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
@@ -34,7 +35,7 @@ export function WorkspaceManager() {
           <ul className="rows workspace-list">
             {library.workspaces.map((w) => (
               <li key={w.id}>
-                <span className="item-name">{w.name}</span>
+                <Link href={`/workspaces/${w.id}`} className="item-name">{w.name}</Link>
                 <span className="muted">{contentsOf(library, w.id)}</span>
                 {w.id === library.activeId ? (
                   <span className="badge">Active</span>
@@ -70,7 +71,7 @@ export function WorkspaceManager() {
             <FormDialog title={`Delete “${dialog.workspace.name}”?`} submitLabel="Delete workspace" danger onClose={close}
               change={(l) => deleteWorkspace(l, dialog.workspace.id)}
               onDone={() => say(`Deleted “${dialog.workspace.name}”.`)}>
-              <p>This also deletes its {contentsOf(library, dialog.workspace.id)}. Your Saved images and Basket stay. This can’t be undone.</p>
+              <p>This also deletes its {contentsOf(library, dialog.workspace.id)}. Your Saved images stay. This can’t be undone.</p>
             </FormDialog>
           )}
         </>

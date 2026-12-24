@@ -71,11 +71,20 @@ export function duplicateBoard(library: Library, id: string): Library {
   return { ...library, boards: [...library.boards, copy] };
 }
 
+/** Moves a board to another workspace. */
+export function moveBoard(library: Library, id: string, workspaceId: string): Library {
+  const board = requireBoard(library, id);
+  if (!library.workspaces.some((w) => w.id === workspaceId)) throw new UserError("That workspace no longer exists.");
+  const name = cleanName(board.name, "board", siblings(library, workspaceId, id));
+  const updatedAt = new Date().toISOString();
+  return { ...library, boards: library.boards.map((b) => (b.id === id ? { ...b, name, workspaceId, updatedAt } : b)) };
+}
+
 export function deleteBoard(library: Library, id: string): Library {
   return {
     ...library,
     boards: library.boards.filter((b) => b.id !== id),
-    memories: library.memories.map((m) => (m.boardId === id ? { ...m, boardId: null } : m)),
+    memories: library.memories.map((m) => (m.boardId === id ? { ...m, boardId: null, elementId: null } : m)),
   };
 }
 

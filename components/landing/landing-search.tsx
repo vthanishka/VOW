@@ -1,11 +1,19 @@
-import Form from "next/form";
-import { ArrowRight } from "lucide-react";
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { SearchBox } from "@/components/search-box";
+import { FIRST_IDEAS } from "@/lib/images/ideas";
 
 export function LandingSearch() {
+  const router = useRouter();
   return (
-    <Form action="/discover" role="search" className="landing-search">
-      <input type="search" name="q" aria-label="Search for inspiration" placeholder="Search places, aesthetics, dreams and little things..." maxLength={100} />
-      <button type="submit" aria-label="Search"><ArrowRight size={20} strokeWidth={1.5} aria-hidden /></button>
-    </Form>
+    <>
+      <SearchBox className="landing-search" placeholder="Search a place, style or dream" onSearch={(q) => router.push(q ? `/discover?q=${encodeURIComponent(q)}` : "/discover")} />
+      <p className="topics">
+        <span>Popular</span>
+        {FIRST_IDEAS.slice(0, 5).map((idea) => <Link key={idea} href={`/discover?q=${encodeURIComponent(idea)}`}>{idea}</Link>)}
+      </p>
+    </>
   );
 }

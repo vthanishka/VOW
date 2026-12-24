@@ -7,7 +7,6 @@ export default function Page() {
   return (
     <>
       <h1>Saved</h1>
-      <p className="lead">Your permanent library of images. Shared across all your workspaces.</p>
       <SavedShelf />
     </>
   );

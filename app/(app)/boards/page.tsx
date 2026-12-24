@@ -7,7 +7,7 @@ export default function Page() {
   return (
     <>
       <h1>Boards</h1>
-      <p className="lead">Your vision boards. These belong to the workspace you’re in.</p>
+      <p className="lead">Your vision boards in the workspace you’re in.</p>
       <Boards />
     </>
   );

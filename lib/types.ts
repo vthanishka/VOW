@@ -33,6 +33,7 @@ export type Collection = {
   workspaceId: string;
   groupId: string | null;
   name: string;
+  description: string;
   createdAt: string;
   updatedAt: string;
   /** In display order. */
@@ -53,26 +54,51 @@ type Placed = {
   opacity: number;
   locked: boolean;
   hidden: boolean;
+  /** The name someone gave it in Layers. */
+  name?: string;
 };
 
+export type FontName = "serif" | "sans" | "hand";
+export type FrameName = "none" | "print" | "polaroid" | "thin" | "arch" | "oval";
+export type PaperName = "plain" | "dots" | "lined" | "grid" | "speckled";
+
+/** Optional settings were added after the first boards were saved. Leaving one out means its default. */
 export type BoardElement = Placed &
   (
-    | { type: "image"; imageId: string }
+    | {
+        type: "image";
+        imageId: string;
+        frame?: FrameName;
+        /** "fill" trims the photo to its box. "fit" shows all of it. */
+        fit?: "fill" | "fit";
+        /** Which part of a trimmed photo shows. x and y go from 0 to 1, zoom from 1. */
+        crop?: { x: number; y: number; zoom: number };
+      }
     | {
         type: "text";
         text: string;
-        font: "serif" | "sans";
+        font: FontName;
         fontSize: number;
         italic: boolean;
+        weight?: 400 | 600 | 700;
+        lineHeight?: number;
         align: "left" | "center" | "right";
         color: string;
       }
-    | { type: "note"; text: string; color: string }
-    | { type: "shape"; shape: "rectangle" | "ellipse"; color: string }
+    | { type: "note"; text: string; color: string; paper?: PaperName; font?: FontName }
+    | {
+        type: "shape";
+        shape: "rectangle" | "ellipse";
+        color: string;
+        border?: { color: string; width: number };
+        /** Rounded corners, for rectangles. */
+        radius?: number;
+      }
     | { type: "sticker"; sticker: string; color: string }
+    | { type: "material"; material: string; color: string }
   );
 
-export type BoardBackground = { color: string; pattern: "plain" | "dots" };
+export type BoardBackground = { color: string; pattern: PaperName };
 
 export type Board = {
   id: string;
@@ -87,7 +113,54 @@ export type Board = {
   elements: BoardElement[];
 };
 
-export type Yearbook = { id: string; year: number; title: string; closing: string; createdAt: string };
+/** One month of a Yearbook. Months only exist once someone writes in them. */
+export type Chapter = {
+  month: number;
+  title: string;
+  subtitle: string;
+  reflection: string;
+  paper: PaperName;
+  /** Positions are percentages of the page, so they suit any screen. */
+  stickers: { id: string; sticker: string; color: string; x: number; y: number; rotation: number }[];
+};
+
+/** One entry in Year in Review. The words are its own, so editing them never changes the memory. */
+export type ReviewItem = {
+  id: string;
+  section: string;
+  title: string;
+  text: string;
+  memoryId: string | null;
+  imageId: string | null;
+};
+
+export type Yearbook = {
+  id: string;
+  year: number;
+  title: string;
+  subtitle: string;
+  coverId: string | null;
+  closing: string;
+  chapters: Chapter[];
+  review: ReviewItem[];
+  createdAt: string;
+};
+
+/** A row of a month's record. Everything but the category may be blank. Rows are kept in display order. */
+export type Achievement = {
+  id: string;
+  yearbookId: string;
+  month: number;
+  category: string;
+  title: string;
+  note: string;
+  /** Like "2026-12-24", or "" for no date. */
+  date: string;
+  imageId: string | null;
+  memoryId: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
 
 export type Memory = {
   id: string;
@@ -97,24 +170,28 @@ export type Memory = {
   title: string;
   note: string;
   category: string;
-  imageId: string | null;
+  tags: string[];
+  location: string;
+  imageIds: string[];
   /** A board this memory grew out of, if the user says so. */
   boardId: string | null;
-  /** Shown in Year in Review. */
+  /** One item on that board. */
+  elementId: string | null;
+  /** Starred by its owner. */
   highlight: boolean;
   createdAt: string;
 };
 
-/** Everything VOW saves. Saved and Basket are shared by all workspaces. */
+/** Everything VOW saves. Saved is shared by all workspaces. */
 export type Library = {
   workspaces: Workspace[];
   activeId: string;
   images: Record<string, ImageAsset>;
   saved: ImageEntry[];
-  basket: ImageEntry[];
   groups: CollectionGroup[];
   collections: Collection[];
   boards: Board[];
   yearbooks: Yearbook[];
   memories: Memory[];
+  achievements: Achievement[];
 };

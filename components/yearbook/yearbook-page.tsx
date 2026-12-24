@@ -1,24 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { FormDialog } from "@/components/dialog";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
-import { Credit, Picture } from "@/components/picture";
-import { count, MAX_NAME_LENGTH } from "@/lib/names";
-import type { Library, Memory, Yearbook } from "@/lib/types";
+import { PhotoField } from "@/components/photo-field";
+import { count, MAX_NAME_LENGTH, UserError } from "@/lib/names";
+import type { ImageAsset, Library, Memory, Yearbook } from "@/lib/types";
 import { useNotice } from "@/lib/use-library";
-import { boardFromHighlights, deleteMemory, deleteYearbook, editYearbook, memoriesOf, monthOf, MONTHS, toggleHighlight } from "@/lib/yearbooks";
+import { deleteMemory, deleteYearbook, editYearbook, memoriesOf, setCover } from "@/lib/yearbooks";
+import { BookCover } from "./book-cover";
+import { ChapterSpread } from "./chapter";
 import { MemoryDialog } from "./memory-dialog";
+import { Review } from "./review";
+import { Timeline } from "./timeline";
 import "./yearbook.css";
 
-type View = "months" | "timeline" | "review";
-type OpenDialog = { type: "add" | "title" | "delete-book" } | { type: "edit" | "delete"; memory: Memory };
-
-const dayOf = (memory: Memory) =>
-  new Date(`${memory.date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+type OpenDialog = { type: "add" | "cover" | "delete-book" } | { type: "edit" | "delete"; memory: Memory };
 
 export function YearbookPage({ year }: { year: string }) {
   return (
@@ -33,92 +32,53 @@ export function YearbookPage({ year }: { year: string }) {
 }
 
 function Book({ library, yearbook }: { library: Library; yearbook: Yearbook }) {
-  const [view, setView] = useState<View>("months");
+  const params = useSearchParams();
+  const view = ["timeline", "review"].find((v) => v === params.get("view")) ?? "months";
+  const now = new Date();
+  const asked = Number(params.get("month"));
+  // Opens at the month in the address, then this month, then January.
+  const month = asked >= 1 && asked <= 12 && Number.isInteger(asked) ? asked - 1 : now.getFullYear() === yearbook.year ? now.getMonth() : 0;
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const { notice, say, run } = useNotice();
   const router = useRouter();
   const memories = memoriesOf(library, yearbook.id);
   const close = () => setDialog(null);
-
-  const actions = (memory: Memory) => (
-    <div className="card-actions">
-      <button type="button" aria-label={`Highlight ${memory.title}`} title="Highlight of the year" aria-pressed={memory.highlight}
-        onClick={() => run((l) => toggleHighlight(l, memory.id), memory.highlight ? `“${memory.title}” is no longer a highlight.` : `“${memory.title}” is a highlight.`)}><Star size={14} aria-hidden /></button>
-      <button type="button" aria-label={`Edit ${memory.title}`} title="Edit" onClick={() => setDialog({ type: "edit", memory })}><Pencil size={14} aria-hidden /></button>
-      <button type="button" aria-label={`Delete ${memory.title}`} title="Delete" onClick={() => setDialog({ type: "delete", memory })}><Trash2 size={14} aria-hidden /></button>
-    </div>
-  );
+  const base = `/yearbook/${yearbook.year}`;
+  const editMemory = (memory: Memory) => setDialog({ type: "edit", memory });
 
   return (
     <>
       <header className="book-heading">
-        <span className="big-year" aria-hidden>{yearbook.year}</span>
+        <BookCover library={library} yearbook={yearbook} />
         <div>
           <Link href="/yearbook" className="back-link">All yearbooks</Link>
           <h1>{yearbook.title}</h1>
+          {yearbook.subtitle && <p className="book-subtitle">{yearbook.subtitle}</p>}
+          <p className="muted">{count(memories.length, "memory", "memories")}</p>
           <div className="button-row">
-            <button type="button" className="primary" onClick={() => setDialog({ type: "add" })}><Plus size={16} aria-hidden /> Add a memory</button>
-            <button type="button" onClick={() => setDialog({ type: "title" })}>Rename</button>
+            <button type="button" onClick={() => setDialog({ type: "cover" })}>Edit the cover</button>
             <button type="button" onClick={() => setDialog({ type: "delete-book" })}>Delete</button>
           </div>
         </div>
       </header>
-      <div className="view-tabs" role="group" aria-label="View">
-        {([["months", "Month by month"], ["timeline", "Timeline"], ["review", "Year in Review"]] as const).map(([id, label]) => (
-          <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>{label}</button>
-        ))}
-      </div>
-      <Notice notice={notice} />
+      <nav className="view-tabs" aria-label="Parts of this yearbook">
+        <Link href={`${base}?month=${month + 1}`} scroll={false} aria-current={view === "months" ? "page" : undefined}>Monthly chapters</Link>
+        <Link href={`${base}?view=timeline`} scroll={false} aria-current={view === "timeline" ? "page" : undefined}>Timeline</Link>
+        <Link href={`${base}?view=review`} scroll={false} aria-current={view === "review" ? "page" : undefined}>Year in Review</Link>
+      </nav>
+      <div className="toast"><Notice notice={notice} /></div>
 
-      {memories.length === 0 && view !== "review" && <Empty title="The first page is blank">Add a trip, a birthday, or an ordinary day you’d like to keep.</Empty>}
-
-      {view === "months" && MONTHS.map((month, i) => {
-        const inMonth = memories.filter((m) => monthOf(m) === i);
-        if (!inMonth.length) return null;
-        return (
-          <section key={month} className="chapter" aria-labelledby={`month-${i}`}>
-            <h2 id={`month-${i}`}>{month}</h2>
-            <ul>
-              {inMonth.map((m) => (
-                <li key={m.id} className="memory">
-                  {m.imageId && <div className="memory-photo"><Picture image={library.images[m.imageId]} /></div>}
-                  <p className="memory-meta">{dayOf(m)} · {m.category}</p>
-                  <h3>{m.title}</h3>
-                  {m.note && <p className="memory-note">{m.note}</p>}
-                  <BoardLink library={library} memory={m} />
-                  {m.imageId && <Credit image={library.images[m.imageId]} />}
-                  {actions(m)}
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-
-      {view === "timeline" && memories.length > 0 && (
-        <ol className="timeline">
-          {memories.map((m) => (
-            <li key={m.id} data-highlight={m.highlight || undefined}>
-              <time dateTime={m.date}>{dayOf(m)}</time>
-              <div>
-                <h2>{m.title}</h2>
-                {m.note && <p className="memory-note">{m.note}</p>}
-                <BoardLink library={library} memory={m} />
-              </div>
-              {m.imageId && <div className="timeline-photo"><Picture image={library.images[m.imageId]} /></div>}
-            </li>
-          ))}
-        </ol>
+      {view === "months" && (
+        <ChapterSpread library={library} yearbook={yearbook} month={month} run={run} say={say}
+          onAdd={() => setDialog({ type: "add" })} onEdit={editMemory} onDelete={(memory) => setDialog({ type: "delete", memory })} />
       )}
-
-      {view === "review" && (
-        <Review library={library} yearbook={yearbook} memories={memories}
-          onSave={(closing) => run((l) => editYearbook(l, yearbook.id, { closing }), "Saved your closing words.")}
-          onBoard={() => run((l) => boardFromHighlights(l, yearbook.id), "Made a board from your highlights. You’ll find it in Boards.")} />
-      )}
+      {view === "timeline" && <Timeline library={library} yearbook={yearbook} onEdit={editMemory} />}
+      {view === "review" && <Review library={library} yearbook={yearbook} run={run} say={say} />}
 
       {(dialog?.type === "add" || dialog?.type === "edit") && (
-        <MemoryDialog library={library} yearbook={yearbook} memory={dialog.type === "edit" ? dialog.memory : null} onClose={close} onDone={say} />
+        <MemoryDialog library={library} month={month} memory={dialog.type === "edit" ? dialog.memory : null} onClose={close} onDone={say}
+          // The timeline can show other years, and a memory stays in its own.
+          yearbook={dialog.type === "edit" ? library.yearbooks.find((y) => y.id === dialog.memory.yearbookId)! : yearbook} />
       )}
       {dialog?.type === "delete" && (
         <FormDialog title={`Delete “${dialog.memory.title}”?`} submitLabel="Delete memory" danger onClose={close}
@@ -126,58 +86,32 @@ function Book({ library, yearbook }: { library: Library; yearbook: Yearbook }) {
           <p>This can’t be undone.</p>
         </FormDialog>
       )}
-      {dialog?.type === "title" && (
-        <FormDialog title="Rename yearbook" submitLabel="Save" onClose={close}
-          change={(l, form) => editYearbook(l, yearbook.id, { title: String(form.get("title")).trim() })} onDone={() => say("Renamed your yearbook.")}>
-          <label htmlFor="title">Title</label>
-          <input id="title" name="title" autoFocus autoComplete="off" maxLength={MAX_NAME_LENGTH} defaultValue={yearbook.title} />
-        </FormDialog>
-      )}
+      {dialog?.type === "cover" && <CoverDialog library={library} yearbook={yearbook} onClose={close} onDone={() => say("Saved your cover.")} />}
       {dialog?.type === "delete-book" && (
         <FormDialog title={`Delete “${yearbook.title}”?`} submitLabel="Delete yearbook" danger onClose={close}
           change={(l) => deleteYearbook(l, yearbook.id)} onDone={() => router.push("/yearbook")}>
-          <p>This deletes the yearbook and its {count(memories.length, "memory", "memories")}. This can’t be undone.</p>
+          <p>This deletes the yearbook, its {count(memories.length, "memory", "memories")} and its monthly records. This can’t be undone.</p>
         </FormDialog>
       )}
     </>
   );
 }
 
-function BoardLink({ library, memory }: { library: Library; memory: Memory }) {
-  const board = library.boards.find((b) => b.id === memory.boardId);
-  return board ? <p className="memory-board">It started with <Link href={`/boards/${board.id}`}>{board.name}</Link></p> : null;
-}
-
-function Review({ library, yearbook, memories, onSave, onBoard }: {
-  library: Library; yearbook: Yearbook; memories: Memory[]; onSave: (closing: string) => void; onBoard: () => void;
-}) {
-  const highlights = memories.filter((m) => m.highlight);
-  const months = new Set(memories.map(monthOf)).size;
+function CoverDialog({ library, yearbook, onClose, onDone }: { library: Library; yearbook: Yearbook; onClose: () => void; onDone: () => void }) {
+  const [images, setImages] = useState<ImageAsset[]>(yearbook.coverId ? [library.images[yearbook.coverId]] : []);
+  const [adding, setAdding] = useState(false);
   return (
-    <div className="review">
-      <section className="review-page">
-        <h2>{yearbook.year}, as you kept it</h2>
-        {memories.length > 0 && <p>{count(memories.length, "memory", "memories")} from {count(months, "month")}, in your own words.</p>}
-        {highlights.length === 0 ? <p>Press the star on a memory to bring it here.</p> : (
-          <>
-            <ul>
-              {highlights.map((m) => (
-                <li key={m.id}>
-                  {m.imageId && <Picture image={library.images[m.imageId]} />}
-                  <strong>{m.title}</strong>
-                  <span>{dayOf(m)}</span>
-                </li>
-              ))}
-            </ul>
-            {highlights.some((m) => m.imageId) && <button type="button" className="light" onClick={onBoard}>Make a board from these</button>}
-          </>
-        )}
-      </section>
-      <form className="closing" onSubmit={(event) => { event.preventDefault(); onSave(String(new FormData(event.currentTarget).get("closing")).trim()); }}>
-        <label htmlFor="closing">Closing words</label>
-        <textarea id="closing" name="closing" rows={5} maxLength={4000} defaultValue={yearbook.closing} placeholder="What do you want to remember about this year?" />
-        <button type="submit" className="primary">Save closing words</button>
-      </form>
-    </div>
+    <FormDialog title="Edit the cover" submitLabel="Save" onClose={onClose} onDone={onDone}
+      change={(l, form) => {
+        if (adding) throw new UserError("Your photo is still being added. Try again in a moment.");
+        const text = (name: string) => String(form.get(name)).trim();
+        return setCover(editYearbook(l, yearbook.id, { title: text("title"), subtitle: text("subtitle") }), yearbook.id, images[0] ?? null);
+      }}>
+      <div className="fields">
+        <label>Title <input name="title" autoFocus autoComplete="off" maxLength={MAX_NAME_LENGTH} defaultValue={yearbook.title} /></label>
+        <label>A line underneath <input name="subtitle" autoComplete="off" maxLength={120} defaultValue={yearbook.subtitle} /></label>
+        <PhotoField library={library} images={images} onChange={setImages} onBusy={setAdding} />
+      </div>
+    </FormDialog>
   );
 }

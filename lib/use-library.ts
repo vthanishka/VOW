@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { UserError } from "./names.ts";
 import { load, read, update } from "./repository.ts";
 import type { Library } from "./types.ts";
@@ -63,9 +63,9 @@ export function changeLibrary(change: Change): string | null {
 
 /** Runs changes and keeps the message to show afterwards. */
 export function useNotice() {
-  const [notice, setNotice] = useState({ text: "", error: false });
-  const say = useCallback((text: string) => setNotice({ text, error: false }), []);
-  const run = useCallback((change: Change, success: string) => {
+  const [notice, setNotice] = useState<{ text: ReactNode; error: boolean }>({ text: "", error: false });
+  const say = useCallback((text: ReactNode) => setNotice({ text, error: false }), []);
+  const run = useCallback((change: Change, success: ReactNode) => {
     const problem = changeLibrary(change);
     setNotice({ text: problem ?? success, error: problem !== null });
   }, []);

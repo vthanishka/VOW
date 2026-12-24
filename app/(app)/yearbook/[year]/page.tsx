@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { YearbookPage } from "@/components/yearbook/yearbook-page";
 
 type Props = { params: Promise<{ year: string }> };
@@ -8,5 +9,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function Page({ params }: Props) {
-  return <YearbookPage year={(await params).year} />;
+  return <Suspense fallback={<p role="status">Loading…</p>}><YearbookPage year={(await params).year} /></Suspense>;
 }

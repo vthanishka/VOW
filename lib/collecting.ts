@@ -2,7 +2,7 @@ import { cleanName, UserError } from "./names.ts";
 import type { Collection, ImageAsset, ImageEntry, Library } from "./types.ts";
 
 /**
- * Rules for Saved, Basket and Collections. Each place keeps its own list of
+ * Rules for Saved and Collections. Each place keeps its own list of
  * image ids, so removing an image from one never removes it from another.
  */
 
@@ -28,12 +28,11 @@ export function unsaveImages(library: Library, ids: string[]): Library {
   return { ...library, saved: without(library.saved, ids) };
 }
 
-export function addToBasket(library: Library, images: ImageAsset[]): Library {
-  return { ...library, images: rememberImages(library, images), basket: addEntries(library.basket, images) };
-}
-
-export function removeFromBasket(library: Library, ids: string[]): Library {
-  return { ...library, basket: without(library.basket, ids) };
+/** Puts images back exactly where they were, for Undo. */
+export function restoreSaved(library: Library, entries: ImageEntry[], images: ImageAsset[]): Library {
+  const present = new Set(library.saved.map((e) => e.imageId));
+  const saved = [...library.saved, ...entries.filter((e) => !present.has(e.imageId))].sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+  return { ...library, images: rememberImages(library, images), saved };
 }
 
 const inWorkspace = <T extends { workspaceId: string }>(items: T[], workspaceId: string) =>
@@ -79,6 +78,7 @@ export function createCollection(
     workspaceId,
     groupId,
     name,
+    description: "",
     createdAt: now,
     updatedAt: now,
     imageIds: [...new Set(images.map((i) => i.id))],
@@ -98,6 +98,20 @@ function editCollection(library: Library, id: string, edit: (c: Collection) => P
 export function renameCollection(library: Library, id: string, input: string): Library {
   return editCollection(library, id, (c) => ({
     name: cleanName(input, "collection", inWorkspace(library.collections, c.workspaceId).filter((o) => o.id !== id)),
+  }));
+}
+
+export function describeCollection(library: Library, id: string, description: string): Library {
+  return editCollection(library, id, () => ({ description: description.trim().slice(0, 500) }));
+}
+
+/** Moves a collection to another workspace, where it starts without a group. */
+export function moveCollection(library: Library, id: string, workspaceId: string): Library {
+  if (!library.workspaces.some((w) => w.id === workspaceId)) throw new UserError("That workspace no longer exists.");
+  return editCollection(library, id, (c) => ({
+    workspaceId,
+    groupId: null,
+    name: cleanName(c.name, "collection", inWorkspace(library.collections, workspaceId).filter((o) => o.id !== id)),
   }));
 }
 
@@ -123,6 +137,17 @@ export function addToCollection(library: Library, id: string, images: ImageAsset
 
 export function removeFromCollection(library: Library, id: string, ids: string[]): Library {
   return editCollection(library, id, (c) => ({ imageIds: c.imageIds.filter((i) => !ids.includes(i)) }));
+}
+
+/** Puts one image just before another, or last. */
+export function placeInCollection(library: Library, id: string, imageId: string, beforeId: string | null): Library {
+  return editCollection(library, id, (c) => {
+    if (imageId === beforeId || !c.imageIds.includes(imageId)) return {};
+    const imageIds = c.imageIds.filter((i) => i !== imageId);
+    const at = beforeId === null ? -1 : imageIds.indexOf(beforeId);
+    imageIds.splice(at < 0 ? imageIds.length : at, 0, imageId);
+    return { imageIds };
+  });
 }
 
 /** Moves an image one or more places earlier (negative) or later (positive). */

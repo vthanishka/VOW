@@ -3,6 +3,7 @@
 import { EmailAuthProvider, reauthenticateWithCredential, signOut, updatePassword, updateProfile } from "firebase/auth";
 import { useState, type FormEvent } from "react";
 import { AccountGate, type SignedIn } from "@/components/account/account-gate";
+import { PasswordField } from "@/components/account/password-field";
 import { Notice } from "@/components/library-gate";
 import { accountMessage, checkNewPassword, cleanDisplayName, MAX_DISPLAY_NAME, MIN_PASSWORD } from "@/lib/accounts";
 import { getAccounts } from "@/lib/firebase";
@@ -68,8 +69,8 @@ function Details({ account }: { account: SignedIn }) {
           <h2>Change password</h2>
           {/* Helps password managers update the right account. */}
           <input type="email" autoComplete="username" value={account.email} readOnly hidden />
-          <label>Current password <input name="current" type="password" autoComplete="current-password" required /></label>
-          <label>New password, at least {MIN_PASSWORD} characters <input name="password" type="password" autoComplete="new-password" required /></label>
+          <PasswordField label="Current password" name="current" autoComplete="current-password" />
+          <PasswordField label="New password" autoComplete="new-password" help={`At least ${MIN_PASSWORD} characters.`} />
           <button type="submit" disabled={working}>Change password</button>
         </form>
       </div>

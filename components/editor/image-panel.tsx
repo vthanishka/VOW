@@ -2,23 +2,25 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Search, Upload } from "lucide-react";
-import { IMAGE_DRAG_TYPE } from "@/components/editor/drag";
+import { dragged, IMAGE_DRAG_TYPE } from "@/components/editor/drag";
 import { Cover, Credit, titleOf } from "@/components/picture";
 import { UserError } from "@/lib/names";
 import type { ImageAsset, Library } from "@/lib/types";
 import { saveUpload } from "@/lib/uploads";
 
 /** Pictures to put on the board: click one to add it, or drag it where you want it. */
-export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
+export function ImagePanel({ library, workspaceId, source, onSource, found, onFound, onAdd }: {
   library: Library;
   workspaceId: string;
+  /** "search", "saved" or a collection's id. */
+  source: string;
+  onSource: (source: string) => void;
   /** Search results, kept by the editor so dropped ones can be recognised. */
   found: ImageAsset[];
   onFound: (images: ImageAsset[]) => void;
   onAdd: (image: ImageAsset) => void;
 }) {
   const collections = library.collections.filter((c) => c.workspaceId === workspaceId);
-  const [source, setSource] = useState(library.basket.length ? "basket" : library.saved.length ? "saved" : "search");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [search, setSearch] = useState({ query: "", page: 1 });
@@ -80,9 +82,8 @@ export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
   }
 
   const ids =
-    source === "basket" ? library.basket.map((e) => e.imageId)
-      : source === "saved" ? library.saved.map((e) => e.imageId)
-        : collections.find((c) => c.id === source)?.imageIds ?? [];
+    source === "saved" ? library.saved.map((e) => e.imageId)
+      : collections.find((c) => c.id === source)?.imageIds ?? [];
   const images = searching ? found : ids.map((id) => library.images[id]);
 
   return (
@@ -92,9 +93,8 @@ export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
         <input type="file" accept="image/*" multiple className="visually-hidden" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
       </label>
       <label className="panel-select">From
-        <select value={source} onChange={(e) => { setSource(e.target.value); setMessage(""); }}>
-          <option value="search">Search</option>
-          <option value="basket">Basket ({library.basket.length})</option>
+        <select value={source} onChange={(e) => { onSource(e.target.value); setMessage(""); }}>
+          <option value="search">Discover</option>
           <option value="saved">Saved ({library.saved.length})</option>
           {collections.map((c) => <option key={c.id} value={c.id}>{c.name} ({c.imageIds.length})</option>)}
         </select>
@@ -113,7 +113,8 @@ export function ImagePanel({ library, workspaceId, found, onFound, onAdd }: {
         {images.map((image) => (
           <li key={image.id}>
             <button type="button" aria-label={`Add ${titleOf(image)}`} title="Click to add, or drag onto the board" draggable
-              onDragStart={(e) => { e.dataTransfer.setData(IMAGE_DRAG_TYPE, image.id); e.dataTransfer.effectAllowed = "copy"; }}
+              onDragStart={(e) => { e.dataTransfer.setData(IMAGE_DRAG_TYPE, image.id); e.dataTransfer.effectAllowed = "copy"; dragged.image = image; }}
+              onDragEnd={() => { dragged.image = null; }}
               onClick={() => onAdd(image)}>
               <Cover image={image} />
             </button>

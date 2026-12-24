@@ -1,147 +1,215 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ChangeEvent } from "react";
-import { FolderPlus, Pencil, Plus, Trash2 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useState, type DragEvent } from "react";
+import { Folder, FolderPlus, MoreHorizontal, Plus } from "lucide-react";
+import { DeleteCollection, RenameCollection } from "@/components/collection-dialogs";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
-import { Cover } from "@/components/picture";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
-import { createCollection, createGroup, deleteCollection, deleteGroup, renameCollection, renameGroup, setCollectionGroup } from "@/lib/collecting";
+import { Menu } from "@/components/menu";
+import { Cover } from "@/components/picture";
+import { useView, ViewToggle } from "@/components/view-toggle";
+import { createCollection, createGroup, deleteGroup, moveCollection, renameGroup, setCollectionGroup } from "@/lib/collecting";
+import { dayLabel } from "@/lib/dates";
 import { count } from "@/lib/names";
-import type { Collection, CollectionGroup } from "@/lib/types";
+import { isOneOf, useRemembered } from "@/lib/remember";
+import { sorted, SORTS, type Sort } from "@/lib/sorting";
+import type { Collection, CollectionGroup, ImageAsset, Library } from "@/lib/types";
 import { useNotice } from "@/lib/use-library";
+import "./collections.css";
 
 type OpenDialog =
-  | { type: "new-group" }
-  | { type: "new-collection"; groupId: string }
+  | { type: "new-group" | "new-collection" }
   | { type: "rename-group" | "delete-group"; group: CollectionGroup }
   | { type: "rename" | "delete"; collection: Collection };
 
-/** Give onChange to act straight away, or leave it out to read the choice from a form. */
-function GroupSelect({ groups, value, label, onChange }: { groups: CollectionGroup[]; value: string; label: string; onChange?: (id: string) => void }) {
-  const choice = onChange ? { value, onChange: (e: ChangeEvent<HTMLSelectElement>) => onChange(e.target.value) } : { defaultValue: value };
+const DRAG_TYPE = "application/x-vow-collection";
+
+/** A folder with a few of its pictures peeking out. */
+function FolderPicture({ images }: { images: ImageAsset[] }) {
   return (
-    <select name="group" aria-label={label} {...choice}>
-      <option value="">No group</option>
-      {groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-    </select>
+    <span className="folder" aria-hidden>
+      <span className="folder-back" />
+      {images.slice(0, 3).map((image) => <span key={image.id} className="folder-print"><Cover image={image} /></span>)}
+      <span className="folder-front" />
+    </span>
   );
 }
 
 export function Collections() {
+  return <LibraryGate>{(library) => <Finder library={library} />}</LibraryGate>;
+}
+
+function Finder({ library }: { library: Library }) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
+  const [filter, setFilter] = useState("");
+  const [view, setView] = useView("vow:view:collections");
+  const [sort, setSort] = useRemembered<Sort>("vow:sort:collections", "name", isOneOf("name", "edited", "created"));
+  const [over, setOver] = useState<string | null>(null);
   const { notice, say, run } = useNotice();
   const close = () => setDialog(null);
 
+  const here = (item: { workspaceId: string }) => item.workspaceId === library.activeId;
+  const allGroups = library.groups.filter(here).sort((a, b) => a.name.localeCompare(b.name));
+  const all = sorted(library.collections.filter(here), sort);
+  const openId = useSearchParams().get("group");
+  const open = allGroups.find((g) => g.id === openId);
+
+  const words = filter.trim().toLowerCase();
+  const matches = (item: { name: string }) => item.name.toLowerCase().includes(words);
+  // Searching looks everywhere below where you are.
+  const groups = open ? [] : allGroups.filter(matches);
+  const collections = all.filter((c) => matches(c) && (words && !open ? true : c.groupId === (open?.id ?? null)));
+  const inside = (group: CollectionGroup) => all.filter((c) => c.groupId === group.id);
+  const picturesOf = (items: Collection[]) => items.flatMap((c) => c.imageIds.slice(0, 1).map((id) => library.images[id]));
+
+  const drag = (c: Collection) => ({
+    draggable: true,
+    onDragStart: (e: DragEvent) => { e.dataTransfer.setData(DRAG_TYPE, c.id); e.dataTransfer.effectAllowed = "move"; },
+  });
+  const dropInto = (groupId: string | null, name: string) => ({
+    "data-over": over === (groupId ?? "top") || undefined,
+    onDragOver: (e: DragEvent) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) { e.preventDefault(); setOver(groupId ?? "top"); } },
+    onDragLeave: () => setOver(null),
+    onDrop: (e: DragEvent) => {
+      const id = e.dataTransfer.getData(DRAG_TYPE);
+      setOver(null);
+      if (!id) return;
+      e.preventDefault();
+      run((l) => setCollectionGroup(l, id, groupId), `Moved “${all.find((c) => c.id === id)?.name}” to ${name}.`);
+    },
+  });
+
+  const groupMenu = (g: CollectionGroup) => (
+    <Menu label={`More for ${g.name}`} button={<MoreHorizontal size={18} aria-hidden />}>
+      <button type="button" onClick={() => setDialog({ type: "rename-group", group: g })}>Rename</button>
+      <button type="button" onClick={() => setDialog({ type: "delete-group", group: g })}>Delete…</button>
+    </Menu>
+  );
+  const collectionMenu = (c: Collection) => (
+    <Menu label={`More for ${c.name}`} button={<MoreHorizontal size={18} aria-hidden />}>
+      <button type="button" onClick={() => setDialog({ type: "rename", collection: c })}>Rename</button>
+      {allGroups.filter((g) => g.id !== c.groupId).map((g) => (
+        <button key={g.id} type="button" onClick={() => run((l) => setCollectionGroup(l, c.id, g.id), `Moved “${c.name}” to ${g.name}.`)}>Move to {g.name}</button>
+      ))}
+      {c.groupId && <button type="button" onClick={() => run((l) => setCollectionGroup(l, c.id, null), `Moved “${c.name}” out of its group.`)}>Take out of group</button>}
+      {library.workspaces.filter((w) => w.id !== c.workspaceId).map((w) => (
+        <button key={w.id} type="button" onClick={() => run((l) => moveCollection(l, c.id, w.id), `Moved “${c.name}” to the workspace “${w.name}”.`)}>Move to workspace {w.name}</button>
+      ))}
+      <button type="button" onClick={() => setDialog({ type: "delete", collection: c })}>Delete…</button>
+    </Menu>
+  );
+
   return (
-    <LibraryGate>
-      {(library) => {
-        const here = (item: { workspaceId: string }) => item.workspaceId === library.activeId;
-        const groups = library.groups.filter(here);
-        const collections = library.collections.filter(here);
+    <>
+      <nav aria-label="Breadcrumb" className="breadcrumbs" hidden={!open}>
+        <Link href="/collections" {...dropInto(null, "Collections")}>Collections</Link>
+        <span aria-current="page">{open?.name}</span>
+      </nav>
+      <h1>{open?.name ?? "Collections"}</h1>
+      <p className="lead">{open ? count(inside(open).length, "collection") : "Folders for the images you want to keep together. They belong to the workspace you’re in."}</p>
 
-        const cards = (items: Collection[]) => (
-          <ul className="tiles">
-            {items.map((c) => {
-              const cover = library.images[c.imageIds[0]];
-              return (
-                <li key={c.id}>
-                  <Link href={`/collections/${c.id}`}>
-                    <span className="cover">{cover ? <Cover image={cover} /> : "No images yet"}</span>
-                    <strong className="item-name">{c.name}</strong>
-                    <span className="muted">{count(c.imageIds.length, "image")}</span>
-                  </Link>
-                  <div className="card-actions">
-                    {groups.length > 0 && (
-                      <GroupSelect groups={groups} label={`Group for ${c.name}`} value={c.groupId ?? ""} onChange={(id) => run((l) => setCollectionGroup(l, c.id, id || null), `Moved “${c.name}”.`)} />
-                    )}
-                    <button type="button" aria-label={`Rename ${c.name}`} title="Rename" onClick={() => setDialog({ type: "rename", collection: c })}><Pencil size={14} aria-hidden /></button>
-                    <button type="button" aria-label={`Delete ${c.name}`} title="Delete" onClick={() => setDialog({ type: "delete", collection: c })}><Trash2 size={14} aria-hidden /></button>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        );
-        const ungrouped = collections.filter((c) => !c.groupId);
+      <div className="toolbar finder-bar">
+        <button type="button" className="primary" onClick={() => setDialog({ type: "new-collection" })}><Plus size={16} aria-hidden /> New collection</button>
+        {open ? groupMenu(open) : <button type="button" onClick={() => setDialog({ type: "new-group" })}><FolderPlus size={16} aria-hidden /> New group</button>}
+        <span className="title-tools">
+          <input type="search" aria-label="Find a collection" placeholder="Find a collection" value={filter} onChange={(e) => setFilter(e.target.value)} />
+          <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+          <ViewToggle view={view} onChange={setView} />
+        </span>
+      </div>
+      <Notice notice={notice} />
 
-        return (
-          <>
-            <div className="button-row">
-              <button type="button" className="primary" onClick={() => setDialog({ type: "new-collection", groupId: "" })}><Plus size={16} aria-hidden /> New collection</button>
-              <button type="button" onClick={() => setDialog({ type: "new-group" })}><FolderPlus size={16} aria-hidden /> New group</button>
-            </div>
-            <Notice notice={notice} />
+      {!words && groups.length + collections.length === 0 && (open
+        ? <Empty title="Nothing in this group yet">Make a collection here, or go back and drag one in.</Empty>
+        : <Empty title="No collections in this workspace yet">A collection holds images on one theme, like “Paris”. A group holds related collections, like “Travel”. Find your first images on <Link href="/discover">Discover</Link>.</Empty>)}
+      {words && groups.length + collections.length === 0 && <p>Nothing matches “{filter}”.</p>}
 
-            {groups.length + collections.length === 0 && (
-              <Empty title="No collections in this workspace yet">A collection holds images on one theme, like “Paris”. A group holds related collections, like “Travel”.</Empty>
-            )}
-            {groups.map((g) => {
-              const inside = collections.filter((c) => c.groupId === g.id);
-              return (
-                <section key={g.id} aria-label={`Group ${g.name}`} className="group">
-                  <div className="group-heading">
-                    <h2 className="item-name">{g.name}</h2>
-                    <button type="button" aria-label={`Add collection to ${g.name}`} onClick={() => setDialog({ type: "new-collection", groupId: g.id })}><Plus size={14} aria-hidden /> Collection</button>
-                    <button type="button" aria-label={`Rename group ${g.name}`} title="Rename group" onClick={() => setDialog({ type: "rename-group", group: g })}><Pencil size={14} aria-hidden /></button>
-                    <button type="button" aria-label={`Delete group ${g.name}`} title="Delete group" onClick={() => setDialog({ type: "delete-group", group: g })}><Trash2 size={14} aria-hidden /></button>
-                  </div>
-                  {inside.length ? cards(inside) : <p className="muted">No collections in this group yet.</p>}
-                </section>
-              );
-            })}
-            {ungrouped.length > 0 && (
-              <section aria-label="Collections without a group" className="group">
-                {groups.length > 0 && <h2>No group</h2>}
-                {cards(ungrouped)}
-              </section>
-            )}
+      {view === "grid" ? (
+        <ul className="folders">
+          {groups.map((g) => (
+            <li key={g.id} {...dropInto(g.id, g.name)}>
+              <Link href={`/collections?group=${g.id}`}>
+                <FolderPicture images={picturesOf(inside(g))} />
+                <strong className="item-name">{g.name}</strong>
+                <span className="muted">{count(inside(g).length, "collection")}</span>
+              </Link>
+              {groupMenu(g)}
+            </li>
+          ))}
+          {collections.map((c) => (
+            <li key={c.id} {...drag(c)}>
+              <Link href={`/collections/${c.id}`} draggable={false}>
+                <span className="collection-cover">
+                  {c.imageIds.slice(0, 4).map((id) => <Cover key={id} image={library.images[id]} />)}
+                  {!c.imageIds.length && "No images yet"}
+                </span>
+                <strong className="item-name">{c.name}</strong>
+                <span className="muted">{count(c.imageIds.length, "image")}</span>
+              </Link>
+              {collectionMenu(c)}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <table className="file-table">
+          <thead><tr><th scope="col">Name</th><th scope="col">Inside</th><th scope="col">Last changed</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
+          <tbody>
+            {groups.map((g) => (
+              <tr key={g.id} {...dropInto(g.id, g.name)}>
+                <td><Link href={`/collections?group=${g.id}`}><Folder size={22} fill="var(--taupe)" strokeWidth={1} aria-hidden /> {g.name}</Link></td>
+                <td>{count(inside(g).length, "collection")}</td><td />
+                <td>{groupMenu(g)}</td>
+              </tr>
+            ))}
+            {collections.map((c) => (
+              <tr key={c.id} {...drag(c)}>
+                <td><Link href={`/collections/${c.id}`} draggable={false}><span className="file-thumb">{c.imageIds[0] && <Cover image={library.images[c.imageIds[0]]} />}</span> {c.name}</Link></td>
+                <td>{count(c.imageIds.length, "image")}</td><td>{dayLabel(c.updatedAt)}</td>
+                <td>{collectionMenu(c)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
 
-            {dialog?.type === "new-group" && (
-              <FormDialog title="New group" submitLabel="Create" onClose={close}
-                change={(l, form) => createGroup(l, nameFrom(form))} onDone={(form) => say(`Created group “${nameFrom(form)}”.`)}>
-                <NameField />
-              </FormDialog>
-            )}
-            {dialog?.type === "rename-group" && (
-              <FormDialog title="Rename group" submitLabel="Save" onClose={close}
-                change={(l, form) => renameGroup(l, dialog.group.id, nameFrom(form))} onDone={(form) => say(`Renamed to “${nameFrom(form)}”.`)}>
-                <NameField defaultValue={dialog.group.name} />
-              </FormDialog>
-            )}
-            {dialog?.type === "delete-group" && (
-              <FormDialog title={`Delete group “${dialog.group.name}”?`} submitLabel="Delete group" danger onClose={close}
-                change={(l, form) => deleteGroup(l, dialog.group.id, form.get("contents") === "delete" ? "delete" : "keep")}
-                onDone={() => say(`Deleted group “${dialog.group.name}”.`)}>
-                <fieldset>
-                  <legend>What should happen to the {count(collections.filter((c) => c.groupId === dialog.group.id).length, "collection")} inside?</legend>
-                  <label className="check"><input type="radio" name="contents" value="keep" defaultChecked /> Keep them, without a group</label>
-                  <label className="check"><input type="radio" name="contents" value="delete" /> Delete them too. This can’t be undone.</label>
-                </fieldset>
-              </FormDialog>
-            )}
-            {dialog?.type === "new-collection" && (
-              <FormDialog title="New collection" submitLabel="Create" onClose={close}
-                change={(l, form) => createCollection(l, nameFrom(form), String(form.get("group") ?? "") || null)} onDone={(form) => say(`Created “${nameFrom(form)}”.`)}>
-                <NameField />
-                {groups.length > 0 && <p><span aria-hidden>Group </span><GroupSelect groups={groups} label="Group" value={dialog.groupId} /></p>}
-              </FormDialog>
-            )}
-            {dialog?.type === "rename" && (
-              <FormDialog title="Rename collection" submitLabel="Save" onClose={close}
-                change={(l, form) => renameCollection(l, dialog.collection.id, nameFrom(form))} onDone={(form) => say(`Renamed to “${nameFrom(form)}”.`)}>
-                <NameField defaultValue={dialog.collection.name} />
-              </FormDialog>
-            )}
-            {dialog?.type === "delete" && (
-              <FormDialog title={`Delete “${dialog.collection.name}”?`} submitLabel="Delete collection" danger onClose={close}
-                change={(l) => deleteCollection(l, dialog.collection.id)} onDone={() => say(`Deleted “${dialog.collection.name}”.`)}>
-                <p>Its images stay in Saved, Basket, boards and any other collections they’re in. This can’t be undone.</p>
-              </FormDialog>
-            )}
-          </>
-        );
-      }}
-    </LibraryGate>
+      {dialog?.type === "new-group" && (
+        <FormDialog title="New group" submitLabel="Create" onClose={close}
+          change={(l, form) => createGroup(l, nameFrom(form))} onDone={(form) => say(`Created group “${nameFrom(form)}”.`)}>
+          <NameField />
+        </FormDialog>
+      )}
+      {dialog?.type === "rename-group" && (
+        <FormDialog title="Rename group" submitLabel="Save" onClose={close}
+          change={(l, form) => renameGroup(l, dialog.group.id, nameFrom(form))} onDone={(form) => say(`Renamed to “${nameFrom(form)}”.`)}>
+          <NameField defaultValue={dialog.group.name} />
+        </FormDialog>
+      )}
+      {dialog?.type === "delete-group" && (
+        <FormDialog title={`Delete group “${dialog.group.name}”?`} submitLabel="Delete group" danger onClose={close}
+          change={(l, form) => deleteGroup(l, dialog.group.id, form.get("contents") === "delete" ? "delete" : "keep")}
+          onDone={() => say(`Deleted group “${dialog.group.name}”.`)}>
+          <fieldset>
+            <legend>What should happen to the {count(inside(dialog.group).length, "collection")} inside?</legend>
+            <label className="check"><input type="radio" name="contents" value="keep" defaultChecked /> Keep them, without a group</label>
+            <label className="check"><input type="radio" name="contents" value="delete" /> Delete them too. This can’t be undone.</label>
+          </fieldset>
+        </FormDialog>
+      )}
+      {dialog?.type === "new-collection" && (
+        <FormDialog title={open ? `New collection in ${open.name}` : "New collection"} submitLabel="Create" onClose={close}
+          change={(l, form) => createCollection(l, nameFrom(form), open?.id ?? (String(form.get("group") ?? "") || null))} onDone={(form) => say(`Created “${nameFrom(form)}”.`)}>
+          <NameField />
+          {!open && allGroups.length > 0 && (
+            <label>Group{" "}
+              <select name="group"><option value="">No group</option>{allGroups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select>
+            </label>
+          )}
+        </FormDialog>
+      )}
+      {dialog?.type === "rename" && <RenameCollection collection={dialog.collection} onClose={close} onDone={say} />}
+      {dialog?.type === "delete" && <DeleteCollection collection={dialog.collection} onClose={close} onDone={say} />}
+    </>
   );
 }

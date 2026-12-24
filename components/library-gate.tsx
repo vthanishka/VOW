@@ -21,7 +21,7 @@ export function LibraryGate({ children }: { children: (library: Library) => Reac
   );
 }
 
-export function Notice({ notice }: { notice: { text: string; error: boolean } }) {
+export function Notice({ notice }: { notice: { text: ReactNode; error: boolean } }) {
   return <p role="status" className={notice.error ? "status error" : "status"}>{notice.text}</p>;
 }
 

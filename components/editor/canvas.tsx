@@ -1,12 +1,16 @@
 "use client";
 
 import Konva from "konva";
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode, type Ref } from "react";
+import {
+  useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode, type Ref, type TouchEvent,
+} from "react";
 import { flushSync } from "react-dom";
 import { Ellipse, Group, Image as KonvaImage, Layer, Line, Path, Rect, Shape, Stage, Text, Transformer } from "react-konva";
-import { DOT_COLOR, DOT_GAP, LINE_HEIGHT, NOTE_INK, NOTE_PADDING, NOTE_SIZE } from "@/components/board-preview";
-import { IMAGE_DRAG_TYPE } from "@/components/editor/drag";
-import { fitText, fontFamily } from "@/components/editor/text";
+import { LINE_HEIGHT, NOTE_INK, NOTE_PADDING, NOTE_SIZE } from "@/components/board-preview";
+import { dragged, IMAGE_DRAG_TYPE } from "@/components/editor/drag";
+import { fitText, fontFamily, fontStyle } from "@/components/editor/text";
+import { cropBox, cutOutline, fitBox, photoBox } from "@/lib/frames";
+import { materialParts, paperParts, type Part } from "@/lib/materials";
 import { stickerPath } from "@/lib/stickers";
 import type { BoardBackground, BoardElement, ImageAsset } from "@/lib/types";
 import { useImageUrl } from "@/lib/uploads";
@@ -14,10 +18,11 @@ import { useImageUrl } from "@/lib/uploads";
 export type CanvasControls = {
   zoomBy(factor: number): void;
   fit(): void;
-  /** A PNG of just the board, at its full size. */
-  picture(): Promise<Blob | null>;
+  /** A picture of just the board, at its full size. */
+  picture(type?: "image/png" | "image/jpeg"): Promise<Blob | null>;
 };
 
+type Point = { x: number; y: number };
 const MIN_SIDE = 12;
 const SNAP = 7;
 
@@ -40,34 +45,77 @@ function useLoadedImage(address: string) {
   return { image: done?.image ?? null, missing: url === null || done?.image === null };
 }
 
-function Photo({ asset, width, height }: { asset: ImageAsset | undefined; width: number; height: number }) {
-  const { image, missing } = useLoadedImage(asset?.fullUrl ?? "");
-  if (!image) {
-    return (
-      <>
-        <Rect width={width} height={height} fill={asset?.color ?? "#ead8c9"} />
-        {missing && <Text text="This image couldn’t load" width={width} height={height} align="center" verticalAlign="middle" fontSize={20} fill={NOTE_INK} />}
-      </>
-    );
-  }
-  // Fill the frame and trim the overflow, so changing a photo's shape crops it.
-  const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight) || 1;
-  const crop = { width: width / scale, height: height / scale };
+/** Tape, paper and patterns. The browser draws these paths much faster than one shape per mark. */
+function PartsShape({ parts }: { parts: Part[] }) {
+  const paths = useMemo(() => parts.map((part) => ({ ...part, path: new Path2D(part.d) })), [parts]);
   return (
-    <KonvaImage image={image} width={width} height={height}
-      crop={{ ...crop, x: (image.naturalWidth - crop.width) / 2, y: (image.naturalHeight - crop.height) / 2 }} />
+    <Shape listening={false} sceneFunc={(context) => {
+      const c = context._context;
+      for (const p of paths) {
+        c.save();
+        c.globalAlpha *= p.opacity ?? 1;
+        if (p.fill) { c.fillStyle = p.fill; c.fill(p.path); }
+        if (p.stroke) { c.strokeStyle = p.stroke; c.lineWidth = p.strokeWidth ?? 1; c.stroke(p.path); }
+        c.restore();
+      }
+    }} />
+  );
+}
+
+function Photo({ asset, element: e }: { asset: ImageAsset | undefined; element: Extract<BoardElement, { type: "image" }> }) {
+  const { image, missing } = useLoadedImage(asset?.fullUrl ?? "");
+  const { width, height } = e;
+  const box = photoBox(e.frame, width, height);
+  const cut = cutOutline(e.frame, width, height);
+  const paper = e.frame === "print" || e.frame === "polaroid";
+  const line = Math.max(2, Math.min(width, height) * 0.008);
+  const natural = image && { width: image.naturalWidth, height: image.naturalHeight };
+  return (
+    <>
+      <Rect width={width} height={height} fill={paper ? "#fffdfa" : undefined}
+        {...(paper && { shadowColor: "#493024", shadowOpacity: 0.28, shadowBlur: 16, shadowOffsetY: 6 })} />
+      <Group clipFunc={cut ? () => { const path = new Path2D(cut); return [path]; } : undefined}>
+        {!natural && <Rect {...box} fill={asset?.color ?? "#ead8c9"} />}
+        {missing && <Text text="This image couldn’t load" {...box} align="center" verticalAlign="middle" fontSize={20} fill={NOTE_INK} />}
+        {natural && (e.fit === "fit"
+          ? <KonvaImage image={image} {...fitBox(natural, box)} />
+          : <KonvaImage image={image} {...box} crop={cropBox(natural, box, e.crop)} />)}
+      </Group>
+      {e.frame === "thin" && <Rect x={line / 2} y={line / 2} width={width - line} height={height - line} stroke="#493024" strokeWidth={line} />}
+    </>
+  );
+}
+
+function Material({ element: e }: { element: Extract<BoardElement, { type: "material" }> }) {
+  const parts = useMemo(() => materialParts(e.material, e.width, e.height, e.color), [e.material, e.width, e.height, e.color]);
+  return <><Rect width={e.width} height={e.height} fill="transparent" /><PartsShape parts={parts} /></>;
+}
+
+function Note({ element: e, editing }: { element: Extract<BoardElement, { type: "note" }>; editing: boolean }) {
+  const parts = useMemo(() => paperParts(e.paper ?? "plain", e.width, e.height, 26), [e.paper, e.width, e.height]);
+  return (
+    <>
+      <Rect width={e.width} height={e.height} fill={e.color} shadowColor="#493024" shadowOpacity={0.22} shadowBlur={18} shadowOffsetY={8} />
+      <PartsShape parts={parts} />
+      <Text visible={!editing} text={e.text} width={e.width} height={e.height} padding={NOTE_PADDING} fontSize={NOTE_SIZE}
+        lineHeight={LINE_HEIGHT} fontFamily={fontFamily(e.font ?? "sans")} fill={NOTE_INK} />
+    </>
   );
 }
 
 function Content({ element: e, images, editing }: { element: BoardElement; images: Record<string, ImageAsset>; editing: boolean }) {
   const { width, height } = e;
   switch (e.type) {
-    case "image":
-      return <Photo asset={images[e.imageId]} width={width} height={height} />;
-    case "shape":
+    case "image": return <Photo asset={images[e.imageId]} element={e} />;
+    case "material": return <Material element={e} />;
+    case "note": return <Note element={e} editing={editing} />;
+    case "shape": {
+      const line = e.border?.width ? { stroke: e.border.color, strokeWidth: e.border.width } : {};
+      const inset = (e.border?.width ?? 0) / 2;
       return e.shape === "ellipse"
-        ? <Ellipse x={width / 2} y={height / 2} radiusX={width / 2} radiusY={height / 2} fill={e.color} />
-        : <Rect width={width} height={height} fill={e.color} />;
+        ? <Ellipse x={width / 2} y={height / 2} radiusX={Math.max(0, width / 2 - inset)} radiusY={Math.max(0, height / 2 - inset)} fill={e.color} {...line} />
+        : <Rect x={inset} y={inset} width={Math.max(0, width - inset * 2)} height={Math.max(0, height - inset * 2)} cornerRadius={Math.min(e.radius ?? 0, width / 2, height / 2)} fill={e.color} {...line} />;
+    }
     case "sticker":
       return (
         <>
@@ -75,20 +123,12 @@ function Content({ element: e, images, editing }: { element: BoardElement; image
           <Path data={stickerPath(e.sticker)} scaleX={width / 100} scaleY={height / 100} fill={e.color} />
         </>
       );
-    case "note":
-      return (
-        <>
-          <Rect width={width} height={height} fill={e.color} shadowColor="#493024" shadowOpacity={0.22} shadowBlur={18} shadowOffsetY={8} />
-          <Text visible={!editing} text={e.text} width={width} height={height} padding={NOTE_PADDING} fontSize={NOTE_SIZE}
-            lineHeight={LINE_HEIGHT} fontFamily={fontFamily("sans")} fill={NOTE_INK} />
-        </>
-      );
     case "text":
       return (
         <>
           <Rect width={width} height={height} fill="transparent" />
-          <Text visible={!editing} text={e.text} width={width} fontSize={e.fontSize} lineHeight={LINE_HEIGHT} align={e.align}
-            fontFamily={fontFamily(e.font)} fontStyle={e.italic ? "italic" : "normal"} fill={e.color} />
+          <Text visible={!editing} text={e.text} width={width} fontSize={e.fontSize} lineHeight={e.lineHeight ?? LINE_HEIGHT} align={e.align}
+            fontFamily={fontFamily(e.font)} fontStyle={fontStyle(e)} fill={e.color} />
         </>
       );
   }
@@ -116,7 +156,38 @@ function Settle({ active, width, height, onMove, children }: {
   return <Group ref={ref} x={width / 2} y={height / 2} offsetX={width / 2} offsetY={height / 2}>{children}</Group>;
 }
 
-export default function Canvas({ ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio }: {
+/** The green cutting mat under the board, with its grid and rulers. Never part of the exported picture. */
+function CuttingMat({ width, height }: { width: number; height: number }) {
+  const small = Math.max(20, Math.round(Math.min(width, height) / 40 / 10) * 10), big = small * 5;
+  const edge = big * 1.5;
+  // The mat's lines start at the board's corner, so the numbers measure the board.
+  const across = Math.ceil(width / big + 0.6), down = Math.ceil(height / big + 0.6);
+  const left = -big, top = -big, right = across * big, bottom = down * big;
+  const lines = (step: number) => {
+    let d = "";
+    for (let x = left; x <= right; x += step) d += `M${x} ${top}V${bottom}`;
+    for (let y = top; y <= bottom; y += step) d += `M${left} ${y}H${right}`;
+    return d;
+  };
+  const parts = useMemo((): Part[] => [
+    { d: lines(small), stroke: "#dbe8d6", strokeWidth: small / 26, opacity: 0.16 },
+    { d: lines(big), stroke: "#e6efdf", strokeWidth: small / 14, opacity: 0.42 },
+  ], [width, height]);
+  const numbers = { fontSize: small * 0.62, fill: "#e6efdf", opacity: 0.75, fontFamily: fontFamily("sans"), listening: false } as const;
+  return (
+    <>
+      <Rect x={left - edge * 0.45} y={top - edge * 0.45} width={right - left + edge * 0.9} height={bottom - top + edge * 0.9} cornerRadius={small}
+        fill="#4f7a63" shadowColor="#2b2018" shadowOpacity={0.4} shadowBlur={40} shadowOffsetY={14} />
+      <PartsShape parts={parts} />
+      {Array.from({ length: across + 2 }, (_, i) => <Text key={`x${i}`} text={String(i * 5 - 5)} x={left + i * big - big / 2} y={bottom + small * 0.25} width={big} align="center" {...numbers} />)}
+      {Array.from({ length: down + 2 }, (_, i) => <Text key={`y${i}`} text={String(i * 5 - 5)} x={left - small * 1.4} y={top + i * big - small * 0.3} width={small * 1.2} align="right" {...numbers} />)}
+    </>
+  );
+}
+
+export default function Canvas({
+  ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio, hand, snap, grid,
+}: {
   ref: Ref<CanvasControls>;
   board: { width: number; height: number; name: string };
   elements: BoardElement[];
@@ -125,9 +196,13 @@ export default function Canvas({ ref, board, elements, background, images, selec
   selected: string[];
   onSelect: (ids: string[]) => void;
   editElements: (ids: string[], change: (e: BoardElement) => BoardElement, step?: string | null) => void;
-  onDropImage: (id: string, at: { x: number; y: number }) => void;
-  onDropFiles: (files: File[], at: { x: number; y: number }) => void;
+  onDropImage: (id: string, at: Point) => void;
+  onDropFiles: (files: File[], at: Point) => void;
   lockRatio: boolean;
+  /** Dragging moves the view instead of the items. */
+  hand: boolean;
+  snap: boolean;
+  grid: boolean;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<Konva.Layer>(null);
@@ -136,13 +211,17 @@ export default function Canvas({ ref, board, elements, background, images, selec
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const touched = useRef(false);
   const gesture = useRef(0);
+  const pinch = useRef<{ distance: number; at: Point } | null>(null);
   const firstIds = useRef(new Set(elements.map((e) => e.id)));
   const [editing, setEditing] = useState<string | null>(null);
-  const [dropping, setDropping] = useState(false);
-  const [guides, setGuides] = useState({ x: false, y: false });
+  const [ghost, setGhost] = useState<Point | null>(null);
+  const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
+  const [space, setSpace] = useState(false);
+  const panning = hand || space;
 
   const fitIn = useCallback((width: number, height: number) => {
-    const scale = Math.max(0.05, Math.min((width - 80) / board.width, (height - 80) / board.height));
+    const margin = Math.min(80, width * 0.12);
+    const scale = Math.max(0.05, Math.min((width - margin) / board.width, (height - margin) / board.height));
     setView({ scale, x: (width - board.width * scale) / 2, y: (height - board.height * scale) / 2 });
   }, [board.width, board.height]);
 
@@ -159,14 +238,44 @@ export default function Canvas({ ref, board, elements, background, images, selec
     return () => observer.disconnect();
   }, [fitIn]);
 
-  const zoomAt = useCallback((factor: number, at: { x: number; y: number }) => {
+  // Holding the space bar turns the pointer into a hand.
+  useEffect(() => {
+    const down = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || (event.target as HTMLElement).closest("input, textarea, select, button, a, summary, dialog")) return;
+      event.preventDefault();
+      setSpace(true);
+    };
+    const up = (event: KeyboardEvent) => event.code === "Space" && setSpace(false);
+    const leave = () => setSpace(false);
+    addEventListener("keydown", down);
+    addEventListener("keyup", up);
+    addEventListener("blur", leave);
+    return () => {
+      removeEventListener("keydown", down);
+      removeEventListener("keyup", up);
+      removeEventListener("blur", leave);
+    };
+  }, []);
+
+  const zoomAt = useCallback((factor: number, at: Point, move: Point = { x: 0, y: 0 }) => {
     touched.current = true;
     setView((v) => {
       const scale = Math.max(0.05, Math.min(6, v.scale * factor));
       const by = scale / v.scale;
-      return { scale, x: at.x - (at.x - v.x) * by, y: at.y - (at.y - v.y) * by };
+      return { scale, x: at.x - (at.x - v.x) * by + move.x, y: at.y - (at.y - v.y) * by + move.y };
     });
   }, []);
+
+  /** Two fingers zoom and move the view. */
+  function onTouchMove(event: TouchEvent) {
+    if (event.touches.length !== 2) return;
+    const rect = boxRef.current!.getBoundingClientRect();
+    const [a, b] = Array.from(event.touches).map((t) => ({ x: t.clientX - rect.left, y: t.clientY - rect.top }));
+    const now = { distance: Math.hypot(a.x - b.x, a.y - b.y), at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };
+    const before = pinch.current;
+    pinch.current = now;
+    if (before && before.distance > 0) zoomAt(now.distance / before.distance, now.at, { x: now.at.x - before.at.x, y: now.at.y - before.at.y });
+  }
 
   useImperativeHandle(ref, () => ({
     zoomBy: (factor) => zoomAt(factor, { x: box.width / 2, y: box.height / 2 }),
@@ -174,7 +283,7 @@ export default function Canvas({ ref, board, elements, background, images, selec
       touched.current = false;
       fitIn(box.width, box.height);
     },
-    async picture() {
+    async picture(type = "image/png") {
       const layer = layerRef.current;
       const stage = layer?.getStage();
       if (!layer || !stage) return null;
@@ -187,7 +296,7 @@ export default function Canvas({ ref, board, elements, background, images, selec
       } finally {
         stage.setAttrs(before);
       }
-      return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      return new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
     },
   }), [box, view, board.width, board.height, fitIn, zoomAt]);
 
@@ -226,41 +335,65 @@ export default function Canvas({ ref, board, elements, background, images, selec
     flushSync(() => editElements([element.id], () => ({ ...next, ...at }), `resize-${gesture.current}`));
   }
 
-  function dragged(element: BoardElement, node: Konva.Node, alone: boolean) {
-    if (!alone) return;
-    const reach = SNAP / view.scale;
-    const x = Math.abs(node.x() - board.width / 2) < reach, y = Math.abs(node.y() - board.height / 2) < reach;
-    if (x) node.x(board.width / 2);
-    if (y) node.y(board.height / 2);
-    if (x !== guides.x || y !== guides.y) setGuides({ x, y });
+  /** Lines an item up with the board and with other items when it comes close. */
+  function moved(element: BoardElement, node: Konva.Node, alone: boolean, free: boolean) {
+    const next: { x: number | null; y: number | null } = { x: null, y: null };
+    if (alone && snap && !free) {
+      const reach = SNAP / view.scale;
+      const others = elements.filter((e) => e.id !== element.id && !e.hidden && e.rotation % 180 === 0);
+      const upright = element.rotation % 180 === 0;
+      for (const axis of ["x", "y"] as const) {
+        const side = axis === "x" ? "width" : "height";
+        const targets = [0, board[side] / 2, board[side], ...others.flatMap((e) => [e[axis], e[axis] + e[side] / 2, e[axis] + e[side]])];
+        const half = element[side] / 2, centre = node[axis]();
+        let best = reach;
+        for (const edge of upright ? [0, -half, half] : [0]) {
+          for (const target of targets) {
+            const off = target - (centre + edge);
+            if (Math.abs(off) >= best) continue;
+            best = Math.abs(off);
+            node[axis](centre + off);
+            next[axis] = target;
+          }
+        }
+      }
+    }
+    if (next.x !== guides.x || next.y !== guides.y) setGuides(next);
   }
 
+  const pointOf = (event: DragEvent) => {
+    const rect = boxRef.current!.getBoundingClientRect();
+    return { x: (event.clientX - rect.left - view.x) / view.scale, y: (event.clientY - rect.top - view.y) / view.scale };
+  };
   function drop(event: DragEvent) {
     event.preventDefault();
-    setDropping(false);
-    const id = event.dataTransfer.getData(IMAGE_DRAG_TYPE);
-    const rect = boxRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const at = { x: (event.clientX - rect.left - view.x) / view.scale, y: (event.clientY - rect.top - view.y) / view.scale };
+    setGhost(null);
+    const id = event.dataTransfer.getData(IMAGE_DRAG_TYPE), at = pointOf(event);
     if (id) onDropImage(id, at);
     else if (event.dataTransfer.files.length) onDropFiles([...event.dataTransfer.files], at);
   }
 
   const written = elements.find((e) => e.id === editing);
+  const paper = useMemo(() => paperParts(background.pattern, board.width, board.height), [background.pattern, board.width, board.height]);
+  const gridLines = useMemo(() => paperParts("grid", board.width, board.height, Math.max(20, Math.round(Math.min(board.width, board.height) / 200) * 10)), [board.width, board.height]);
+  const ghostImage = ghost && dragged.image;
+  const ghostScale = ghostImage ? Math.min((board.width * 0.42) / ghostImage.width, (board.height * 0.42) / ghostImage.height) * view.scale : 0;
 
   return (
-    <div ref={boxRef} className="canvas" data-dropping={dropping || undefined}
+    <div ref={boxRef} className="canvas" data-dropping={ghost ? true : undefined} data-panning={panning || undefined}
+      onTouchMove={onTouchMove} onTouchEnd={() => { pinch.current = null; }}
       onDragOver={(e) => {
         if (![IMAGE_DRAG_TYPE, "Files"].some((type) => e.dataTransfer.types.includes(type))) return;
         e.preventDefault();
         e.dataTransfer.dropEffect = "copy";
-        setDropping(true);
+        setGhost(pointOf(e));
       }}
-      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setDropping(false)}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setGhost(null)}
       onDrop={drop}>
       <div className="canvas-inner" role="application" aria-label={`Board canvas for ${board.name}. Use the Layers list to choose items with the keyboard.`}>
         <Stage width={box.width} height={box.height} x={view.x} y={view.y} scaleX={view.scale} scaleY={view.scale} draggable
           onDragStart={(e) => { if (e.target === e.target.getStage()) touched.current = true; }}
+          onDragMove={(e) => { if (pinch.current) e.target.stopDrag(); }}
           onDragEnd={(e) => {
             const stage = e.target.getStage();
             if (stage && e.target === stage) setView((v) => ({ ...v, x: stage.x(), y: stage.y() }));
@@ -278,61 +411,60 @@ export default function Canvas({ ref, board, elements, background, images, selec
           }}
           onPointerDown={(e) => {
             const onPage = e.target === e.target.getStage() || e.target.name() === "page";
-            if (onPage) onSelect([]);
+            if (onPage && !panning) onSelect([]);
           }}>
+          <Layer listening={false}><CuttingMat width={board.width} height={board.height} /></Layer>
           <Layer ref={layerRef}>
             <Rect name="page" width={board.width} height={board.height} fill={background.color}
-              shadowColor="#493024" shadowOpacity={0.3} shadowBlur={36} shadowOffsetY={12} />
-            {background.pattern === "dots" && (
-              <Shape listening={false} fill={DOT_COLOR} sceneFunc={(context, shape) => {
-                context.beginPath();
-                for (let y = DOT_GAP / 2; y < board.height; y += DOT_GAP) {
-                  for (let x = DOT_GAP / 2; x < board.width; x += DOT_GAP) {
-                    context.moveTo(x + 2.5, y);
-                    context.arc(x, y, 2.5, 0, Math.PI * 2, false);
-                  }
-                }
-                context.fillShape(shape);
-              }} />
-            )}
-            {elements.filter((e) => !e.hidden).map((e) => (
-              <Group key={e.id} id={e.id} x={e.x + e.width / 2} y={e.y + e.height / 2} offsetX={e.width / 2} offsetY={e.height / 2}
-                rotation={e.rotation} opacity={e.opacity} draggable={!e.locked}
-                onPointerDown={(event) => {
-                  if (event.evt.shiftKey) onSelect(selected.includes(e.id) ? selected.filter((id) => id !== e.id) : [...selected, e.id]);
-                  else if (!selected.includes(e.id)) onSelect([e.id]);
-                }}
-                onDblClick={() => (e.type === "text" || e.type === "note") && !e.locked && setEditing(e.id)}
-                onDblTap={() => (e.type === "text" || e.type === "note") && !e.locked && setEditing(e.id)}
-                onDragStart={() => { gesture.current++; }}
-                onDragMove={(event) => dragged(e, event.currentTarget, usable.length < 2)}
-                onDragEnd={(event) => {
-                  const node = event.currentTarget;
-                  const at = { x: node.x() - e.width / 2, y: node.y() - e.height / 2 };
-                  editElements([e.id], (old) => ({ ...old, ...at }), `drag-${gesture.current}`);
-                  setGuides({ x: false, y: false });
-                }}
-                onTransform={(event) => resized(e, event.currentTarget)}>
-                <Settle active={!firstIds.current.has(e.id)} width={e.width} height={e.height} onMove={refreshHandles}>
-                  <Content element={e} images={images} editing={e.id === editing} />
-                </Settle>
-              </Group>
-            ))}
+              shadowColor="#1f3227" shadowOpacity={0.45} shadowBlur={26} shadowOffsetY={10} />
+            <PartsShape parts={paper} />
+            <Group listening={!panning}>
+              {elements.filter((e) => !e.hidden).map((e) => (
+                <Group key={e.id} id={e.id} x={e.x + e.width / 2} y={e.y + e.height / 2} offsetX={e.width / 2} offsetY={e.height / 2}
+                  rotation={e.rotation} opacity={e.opacity} draggable={!e.locked}
+                  onPointerDown={(event) => {
+                    if (event.evt.shiftKey) onSelect(selected.includes(e.id) ? selected.filter((id) => id !== e.id) : [...selected, e.id]);
+                    else if (!selected.includes(e.id)) onSelect([e.id]);
+                  }}
+                  onDblClick={() => (e.type === "text" || e.type === "note") && !e.locked && setEditing(e.id)}
+                  onDblTap={() => (e.type === "text" || e.type === "note") && !e.locked && setEditing(e.id)}
+                  onDragStart={() => { gesture.current++; }}
+                  onDragMove={(event) => moved(e, event.currentTarget, usable.length < 2, event.evt.altKey)}
+                  onDragEnd={(event) => {
+                    const node = event.currentTarget;
+                    const at = { x: node.x() - e.width / 2, y: node.y() - e.height / 2 };
+                    editElements([e.id], (old) => ({ ...old, ...at }), `drag-${gesture.current}`);
+                    setGuides({ x: null, y: null });
+                  }}
+                  onTransform={(event) => resized(e, event.currentTarget)}>
+                  <Settle active={!firstIds.current.has(e.id)} width={e.width} height={e.height} onMove={refreshHandles}>
+                    <Content element={e} images={images} editing={e.id === editing} />
+                  </Settle>
+                </Group>
+              ))}
+            </Group>
           </Layer>
-          <Layer>
-            {guides.x && <Line points={[board.width / 2, 0, board.width / 2, board.height]} stroke="#a3271f" strokeWidth={1} strokeScaleEnabled={false} />}
-            {guides.y && <Line points={[0, board.height / 2, board.width, board.height / 2]} stroke="#a3271f" strokeWidth={1} strokeScaleEnabled={false} />}
+          <Layer listening={!panning}>
+            {grid && <PartsShape parts={gridLines} />}
+            {guides.x !== null && <Line points={[guides.x, 0, guides.x, board.height]} stroke="#a3271f" strokeWidth={1} strokeScaleEnabled={false} />}
+            {guides.y !== null && <Line points={[0, guides.y, board.width, guides.y]} stroke="#a3271f" strokeWidth={1} strokeScaleEnabled={false} />}
             {/* Items may hang over the edge while editing; this shows what will be exported. */}
             <Rect listening={false} width={board.width} height={board.height} stroke="#b9a18f" strokeWidth={1} strokeScaleEnabled={false} />
             <Transformer ref={handlesRef} onTransformStart={() => { gesture.current++; }}
               keepRatio={lockRatio || onlyText} flipEnabled={false} ignoreStroke
               enabledAnchors={onlyText ? ["top-left", "top-right", "bottom-left", "bottom-right", "middle-left", "middle-right"] : undefined}
               rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]} rotationSnapTolerance={4} rotateAnchorOffset={28}
-              anchorSize={11} anchorCornerRadius={6} anchorStroke="#493024" anchorFill="#fbf7f1" borderStroke="#754a35" borderStrokeWidth={1.5}
+              anchorSize={box.width < 700 ? 16 : 11} anchorCornerRadius={8} anchorStroke="#493024" anchorFill="#fbf7f1" borderStroke="#754a35" borderStrokeWidth={1.5}
               boundBoxFunc={(before, after) => (Math.abs(after.width) < 8 || Math.abs(after.height) < 8 ? before : after)} />
           </Layer>
         </Stage>
       </div>
+      {ghost && ghostImage && (
+        <span className="drop-ghost" aria-hidden style={{
+          left: view.x + ghost.x * view.scale, top: view.y + ghost.y * view.scale,
+          width: ghostImage.width * ghostScale, height: ghostImage.height * ghostScale, backgroundColor: ghostImage.color,
+        }} />
+      )}
       {written && (written.type === "text" || written.type === "note") && (
         <textarea key={written.id} className="canvas-text" aria-label="Edit text" autoFocus defaultValue={written.text}
           onFocus={(e) => e.currentTarget.select()}
@@ -353,10 +485,11 @@ export default function Canvas({ ref, board, elements, background, images, selec
             padding: written.type === "note" ? NOTE_PADDING : 0,
             color: written.type === "note" ? NOTE_INK : written.color,
             textAlign: written.type === "note" ? "left" : written.align,
-            fontFamily: fontFamily(written.type === "note" ? "sans" : written.font),
+            fontFamily: fontFamily(written.type === "note" ? written.font ?? "sans" : written.font),
             fontSize: written.type === "note" ? NOTE_SIZE : written.fontSize,
             fontStyle: written.type === "text" && written.italic ? "italic" : "normal",
-            lineHeight: LINE_HEIGHT,
+            fontWeight: written.type === "text" ? written.weight ?? 400 : 400,
+            lineHeight: written.type === "text" ? written.lineHeight ?? LINE_HEIGHT : LINE_HEIGHT,
           }} />
       )}
     </div>

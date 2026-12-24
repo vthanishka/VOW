@@ -1,5 +1,5 @@
 import { getApps, initializeApp } from "firebase/app";
-import { browserLocalPersistence, indexedDBLocalPersistence, initializeAuth, type Auth } from "firebase/auth";
+import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, type Auth } from "firebase/auth";
 
 /**
  * The connection to Firebase, used only by accounts and Rooms.
@@ -16,13 +16,19 @@ const config = {
 /** Whether the settings are filled in. */
 export const accountsConnected = Object.values(config).every(Boolean);
 
+/** For tests only: "1" uses Firebase's emulators on this computer instead of the real project. */
+export const usingEmulators = process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "1";
+export const firebaseApp = () => getApps()[0] ?? initializeApp(config);
+
 let auth: Auth | undefined;
 
 /** Null when the settings are missing, so the rest of VOW still works. Only call this in the browser. */
 export function getAccounts(): Auth | null {
   if (!accountsConnected) return null;
-  return (auth ??= initializeAuth(getApps()[0] ?? initializeApp(config), {
+  if (!auth) {
     // Keeps people logged in after they close the browser.
-    persistence: [indexedDBLocalPersistence, browserLocalPersistence],
-  }));
+    auth = initializeAuth(firebaseApp(), { persistence: [indexedDBLocalPersistence, browserLocalPersistence] });
+    if (usingEmulators) connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  }
+  return auth;
 }

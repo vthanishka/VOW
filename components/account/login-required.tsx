@@ -12,8 +12,8 @@ import { useAccount } from "@/lib/use-account";
 export function LoginRequired({ children }: { children: ReactNode }) {
   const { status } = useAccount();
   const router = useRouter();
-  // This page has its own login form.
-  const open = usePathname() === "/account" || !accountsConnected;
+  // Anyone may browse Discover.
+  const open = usePathname() === "/discover" || !accountsConnected;
   const mustLogIn = !open && status === "signed-out";
 
   useEffect(() => {
