@@ -8,8 +8,10 @@ import { forgetSearches, recentSearches, rememberSearch } from "@/lib/recent-sea
 const MAX_SHOWN = 7;
 
 /** The search on Home and Discover: suggestions, recent searches and a clear button. */
-export function SearchBox({ value = "", placeholder, onSearch, className = "" }: {
-  value?: string; placeholder: string; onSearch: (query: string) => void; className?: string;
+export function SearchBox({ value = "", placeholder, onSearch, onText, className = "" }: {
+  value?: string; placeholder: string; onSearch: (query: string) => void;
+  /** Hears every change as it's typed. */
+  onText?: (text: string) => void; className?: string;
 }) {
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(false);
@@ -19,6 +21,8 @@ export function SearchBox({ value = "", placeholder, onSearch, className = "" }:
   const listId = useId();
   // Keeps the box right when Back, Forward or a link changes the search.
   useEffect(() => setText(value), [value]);
+
+  useEffect(() => onText?.(text), [text, onText]);
 
   const words = text.trim().toLowerCase();
   const past = recent.filter((s) => s.toLowerCase().includes(words) && s.toLowerCase() !== words).slice(0, words ? 2 : 4);

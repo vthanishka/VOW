@@ -17,32 +17,23 @@ body:has(.editor) main { flex: 1; width: 100%; max-width: none; min-height: 0; p
 a.icon-button { display: inline-flex; align-items: center; color: inherit; }
 a.icon-button:hover { background: var(--surface); }
 
-/* The tools are charms on a chocolate ribbon, the same one as in the logo. */
+/* The tools are charms on a satin ribbon. */
 .ribbon-bar { position: absolute; bottom: 20px; left: 50%; z-index: 3; display: flex; align-items: center; padding: 7px 14px 5px; translate: -50% 0; filter: drop-shadow(0 14px 12px #1c2f5e66); }
-.ribbon-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 10px; outline: 1.5px dashed #ffe9dc59; outline-offset: -6px; background: linear-gradient(100deg, transparent 12%, #ffe3d02e 26%, transparent 40% 60%, #ffe3d026 76%, transparent 90%), linear-gradient(#865842, #65402f 24%, #704836 52%, #4d2e21); }
+.ribbon-bar::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 10px; outline: 1.5px dashed #ffe1ea59; outline-offset: -6px; background: linear-gradient(100deg, transparent 12%, #ffdfe82e 26%, transparent 40% 60%, #ffdfe826 76%, transparent 90%), linear-gradient(#a11a40, #7a1230 24%, #8a1636 52%, #560c22); }
 /* The two cut ends peek out from behind. */
-.ribbon-bar::after { content: ""; position: absolute; inset: 14px -30px -9px; z-index: -2; background: linear-gradient(90deg, #6d4533, #3a2117 44px calc(100% - 44px), #6d4533); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); }
+.ribbon-bar::after { content: ""; position: absolute; inset: 14px -30px -9px; z-index: -2; background: linear-gradient(90deg, #7a1230, #3d0a1a 44px calc(100% - 44px), #7a1230); clip-path: polygon(0 0, 100% 0, calc(100% - 16px) 50%, 100% 100%, 0 100%, 16px 50%); }
 .ribbon-bar button, .ribbon-bar button:hover:not(:disabled) { flex-direction: column; flex-shrink: 0; gap: 1px; min-width: 58px; min-height: 0; padding: 0 5px; border: 0; border-radius: 12px; background: none; color: #fff; }
 .ribbon-bar button:focus-visible { outline-color: #fff; outline-offset: 0; }
-.charm { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--charm, #fff); box-shadow: 0 3px 5px #2b150c80, inset 0 -3px 0 #0000001a; color: var(--cocoa); transition: translate .25s cubic-bezier(.3, 1.6, .5, 1), rotate .25s, background .2s; }
+.charm { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--charm, #fff); box-shadow: 0 3px 5px #2a060f80, inset 0 -3px 0 #0000001a; color: var(--cocoa); transition: translate .25s cubic-bezier(.3, 1.6, .5, 1), rotate .25s, background .2s; }
 .ribbon-bar button:hover .charm { translate: 0 -4px; rotate: -6deg; }
-.ribbon-bar button:is([aria-pressed="true"], [aria-expanded="true"]) .charm { translate: 0 -7px; background: var(--cherry); box-shadow: 0 0 0 3px #fff, 0 7px 8px #2b150c80; color: #fff; }
-.charm .pixel { position: static; width: 21px; height: 21px; }
-.tool-images { --charm: var(--sky); }
-.tool-text { --charm: var(--butter); }
-.tool-notes { --charm: var(--bubblegum); }
-.tool-stickers { --charm: #fff; }
-.tool-shapes { --charm: #bfe8c6; }
-.tool-frames { --charm: var(--sky); }
-.tool-materials { --charm: var(--butter); }
-.tool-background { --charm: var(--bubblegum); }
+.ribbon-bar button:is([aria-pressed="true"], [aria-expanded="true"]) .charm { translate: 0 -7px; background: var(--cherry); box-shadow: 0 0 0 3px #fff, 0 7px 8px #2a060f80; color: #fff; }
 .tool-name { font: 600 17px/1.1 var(--hand); white-space: nowrap; }
 .tool-gap { flex-shrink: 0; width: 14px; }
-/* Switches are little beads: plain when off, butter when on. */
+/* Switches are little beads: plain when off, blue when on. */
 .tool-switches { display: flex; flex-shrink: 0; }
 .ribbon-bar .tool-switches button { min-width: 48px; }
 .ribbon-bar .tool-switches .charm { width: 34px; height: 34px; margin: 4px; background: #ffffff26; box-shadow: inset 0 0 0 1.5px #ffffff73; color: #fff; }
-.ribbon-bar .tool-switches button[aria-pressed="true"] .charm { translate: 0 0; background: var(--butter); box-shadow: 0 3px 5px #2b150c80; color: var(--cocoa); }
+.ribbon-bar .tool-switches button[aria-pressed="true"] .charm { translate: 0 0; background: var(--sky); box-shadow: 0 3px 5px #2a060f80; color: var(--cocoa); }
 .ribbon-bar .narrow-only { display: none; }
 
 /* What a tool offers opens above its button. The images open at the side, out of the board's way. */
@@ -131,7 +122,7 @@ a.icon-button:hover { background: var(--surface); }
 .note-choices svg { display: block; width: 100%; }
 .frame-choices button, .material-choices button { flex-direction: column; justify-content: space-between; width: 100%; min-height: 118px; padding: 12px 6px 8px; border-color: transparent; font-size: 14px; }
 .material-choices svg { display: block; width: 90%; max-height: 74px; margin: auto; filter: drop-shadow(0 2px 3px #1c2f5e33); }
-.frame-sample { display: block; width: 52px; height: 64px; background: linear-gradient(#cfe0fb, #ffc4db 60%, #ffdf6b); }
+.frame-sample { display: block; width: 52px; height: 64px; background: linear-gradient(#cfe0fb, #8fa9d6); }
 .frame-sample.print { border: 5px solid #fff; box-shadow: 0 2px 6px #1c2f5e66; }
 .frame-sample.polaroid { border: solid #fff; border-width: 5px 5px 15px; box-shadow: 0 2px 6px #1c2f5e66; }
 .frame-sample.thin { outline: 2px solid var(--cocoa); outline-offset: 3px; }
@@ -165,7 +156,7 @@ a.icon-button:hover { background: var(--surface); }
   .download-menu > summary, .download-menu > summary:hover { width: 42px; padding: 0; font-size: 0; gap: 0; }
   .editor-stage { grid-row: 2; }
   /* A long ribbon that slides under a thumb. */
-  .ribbon-bar { right: 0; bottom: 0; left: 0; overflow-x: auto; padding: 8px 10px; background: linear-gradient(#865842, #65402f 24%, #704836 52%, #4d2e21); filter: none; scrollbar-width: none; translate: 0 0; }
+  .ribbon-bar { right: 0; bottom: 0; left: 0; overflow-x: auto; padding: 8px 10px; background: linear-gradient(#a11a40, #7a1230 24%, #8a1636 52%, #560c22); filter: none; scrollbar-width: none; translate: 0 0; }
   .ribbon-bar::before { display: none; }
   .ribbon-bar button, .ribbon-bar button:hover:not(:disabled) { min-width: 60px; }
   .ribbon-bar .tool-name { display: block; }

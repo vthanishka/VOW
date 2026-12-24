@@ -10,14 +10,14 @@
 .people li { display: grid; min-width: 180px; padding: 10px 16px; border: 2px solid var(--line); border-radius: var(--soft); background: var(--sheet); }
 .people li[data-ready] { border-color: var(--cherry); }
 .people li span { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 15px; }
-.invite { border-radius: var(--window); margin-bottom: 40px; padding: 28px; background: var(--sheet); }
+.invite { border-radius: var(--window); margin-bottom: 40px; padding: 28px; background: var(--surface); }
 .invite h2, .choose h2, .waiting h2 { margin-top: 0; }
 .invite-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .invite-row input { border-radius: var(--soft); flex: 1 1 280px; min-width: 0; padding: 8px 12px; border: 1px solid #64779f; background: #fff; color: inherit; font: inherit; }
 
 .element-picture { display: block; width: 100%; height: 100%; overflow: visible; }
 .choose-from { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
-.choose-from button, .choose-from button:hover:not(:disabled) { border-radius: var(--soft); display: block; width: 100%; aspect-ratio: 1; padding: 14px; border: 2px solid transparent; background: var(--sheet); }
+.choose-from button, .choose-from button:hover:not(:disabled) { border-radius: var(--soft); display: block; width: 100%; aspect-ratio: 1; padding: 14px; border: 2px solid transparent; background: var(--surface); }
 .choose-from button:hover:not(:disabled) { border-color: var(--edge); }
 .choose-from button[aria-pressed="true"], .choose-from button[aria-pressed="true"]:hover { border-color: var(--cocoa); background: var(--haze); }
 .meanings { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
@@ -38,7 +38,7 @@
 .piece .button-row { gap: 6px; margin-top: 6px; }
 .piece .button-row button { min-height: 36px; padding: 4px 10px; font-size: 14px; }
 
-.meeting { border-radius: var(--window); position: relative; height: 300px; margin: 12px 0 28px; overflow: hidden; background: var(--dots) var(--sky); }
+.meeting { border-radius: var(--window); position: relative; height: 300px; margin: 12px 0 28px; overflow: hidden; background: var(--sky); }
 .world { position: absolute; top: 50%; left: 50%; width: 330px; height: 236px; translate: -50% -50%; transform: translateX(-34vw); transition: transform 2.4s cubic-bezier(.4, 0, .1, 1); }
 .world:nth-child(2) { transform: translateX(34vw); }
 .meeting[data-met] .world { transform: translateX(-118px); }

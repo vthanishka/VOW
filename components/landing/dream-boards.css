@@ -1,0 +1,40 @@
+.dream-boards { max-width: 1500px; margin: 0 auto; padding: clamp(72px, 9vw, 150px) var(--gutter) clamp(40px, 5vw, 80px); }
+.landing .dream-boards h2 { font-size: clamp(38px, 5.4vw, 84px); }
+.dream-boards h2 em { color: var(--cherry); }
+.dream-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: clamp(20px, 2.6vw, 36px) 0; }
+.dream-tabs button { min-height: 50px; padding: 0 22px; border: 0; background: var(--haze); color: var(--cocoa); }
+.dream-tabs button:hover:not(:disabled) { background: var(--sky); }
+.dream-tabs button[aria-pressed="true"], .dream-tabs button[aria-pressed="true"]:hover:not(:disabled) { background: var(--cocoa); color: #fff; }
+.dream-tabs .solid-link { margin-left: auto; }
+
+/* Everything on the board is measured in the board's own width, so it's the same picture on every screen. */
+.dream-board { position: relative; aspect-ratio: 2.1; overflow: clip; border-radius: var(--window); container-type: inline-size; background: url("/desk/paper.webp") center / cover, var(--mist); background-blend-mode: multiply; }
+.dream-pieces { position: absolute; inset: 0; font-size: 1cqw; line-height: 1; }
+.dream-piece { position: absolute; transform: translate(-50%, -50%); }
+.dream-piece > div { rotate: var(--tilt); animation: land .62s cubic-bezier(.2, 1.25, .4, 1) calc(var(--i) * 95ms) backwards; transition: scale .35s cubic-bezier(.2, 1.5, .4, 1); }
+.dream-piece:hover { z-index: 20 !important; }
+.dream-piece:hover > div:not(.sheet) { scale: 1.06; }
+.dream-piece:has(.sheet) { z-index: 1; pointer-events: none; }
+[data-clearing] .dream-piece > div { animation: sweep .4s cubic-bezier(.6, 0, .9, .4) calc(var(--i) * 12ms) both; }
+@keyframes land { from { opacity: 0; transform: translateY(-14cqw) rotate(14deg) scale(1.35); } 45% { opacity: 1; } }
+@keyframes sweep { to { opacity: 0; transform: translateY(40cqw) rotate(24deg); } }
+.dream-piece img { display: block; object-fit: cover; }
+.cutout img { width: 100%; height: auto; filter: drop-shadow(0 .5em .55em #1a040b59); }
+.torn { filter: drop-shadow(0 .3em .5em #1a040b47); }
+.torn-paper { display: block; padding: .5em; background: #fff; }
+.torn-paper > span { position: relative; display: block; }
+.duo img { filter: grayscale(1) contrast(1.25) brightness(1.12); mix-blend-mode: multiply; }
+.instant { padding: 6% 6% 0; background: #fff; box-shadow: 0 .5em 1.1em -.4em #1a040b80; }
+.instant-photo { position: relative; display: block; aspect-ratio: 1; }
+.instant b { display: block; padding: .3em 0 .45em; color: var(--cocoa); font: 700 1.9em/1 var(--hand); text-align: center; }
+.instant::before { content: ""; position: absolute; z-index: 2; top: -.9em; left: 50%; width: 6em; height: 1.9em; translate: -50% 0; rotate: -4deg; background: #b4cdf6d9; clip-path: polygon(0 0, 3% 25%, 0 50%, 3% 75%, 0 100%, 100% 100%, 97% 75%, 100% 50%, 97% 25%, 100% 0); }
+.words { padding: .2em .45em .26em; white-space: nowrap; box-shadow: 0 .1em .25em -.05em #1a040b66; }
+.words-serif { background: #fff; color: var(--cherry); font: italic 400 5em/1 var(--serif); letter-spacing: -.02em; }
+.words-bold { background: var(--cocoa); color: #fff; font: 700 2.3em/1.1 var(--sans); }
+
+@media (max-width: 700px) {
+  .dream-board { aspect-ratio: 1.45; margin-inline: calc(var(--gutter) * -.5); }
+  .dream-tabs { gap: 6px; }
+  .dream-tabs button { min-height: 44px; padding: 0 15px; font-size: 15px; }
+  .dream-tabs .solid-link { margin-left: 0; }
+}

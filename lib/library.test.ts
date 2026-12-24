@@ -3,8 +3,9 @@ import { test } from "node:test";
 import { addToBoard, createBoard, deleteBoard, duplicateBoard, moveBoard, updateBoard } from "./boards.ts";
 import {
   addToCollection, createCollection, createGroup, deleteCollection, deleteGroup, moveCollection,
-  placeInCollection, removeFromCollection, reorderCollection, restoreSaved, saveImages, unsaveImages,
+  placeInCollection, recolourCollection, removeFromCollection, reorderCollection, restoreSaved, saveImages, unsaveImages,
 } from "./collecting.ts";
+import { FOLDER_COLORS, folderColor } from "./folders.ts";
 import { load, OLD_STORAGE_KEY, parse, read, STORAGE_KEY, update } from "./repository.ts";
 import type { ImageAsset, Library } from "./types.ts";
 import {
@@ -349,4 +350,17 @@ test("a refused change saves nothing", () => {
   const storage = fakeStorage();
   assert.throws(() => update(storage, (l) => createWorkspace(l, "")));
   assert.equal(storage.map.size, 0);
+});
+
+test("folder colours: new ones take turns, a chosen one is kept, and older collections still open", () => {
+  let l = emptyLibrary();
+  for (const name of ["One", "Two", "Three"]) l = createCollection(l, name);
+  assert.equal(new Set(l.collections.map(folderColor)).size, 3);
+  l = recolourCollection(l, l.collections[0].id, "burgundy");
+  assert.equal(folderColor(l.collections[0]), "burgundy");
+  const { color: _, ...older } = l.collections[1];
+  const opened = parse(JSON.stringify({ version: 4, data: { ...l, collections: [older] } }));
+  assert.ok(opened);
+  assert.equal(folderColor(opened.collections[0]), folderColor(older));
+  assert.ok(folderColor({ id: "x", color: "constructor" }) in FOLDER_COLORS);
 });

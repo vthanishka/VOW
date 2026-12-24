@@ -19,8 +19,8 @@
 .journal-top h1 { flex: 1; min-width: 0; margin: 0; font-size: 34px; overflow-wrap: anywhere; }
 .journal-top .icon-button { display: inline-flex; align-items: center; }
 .part-tabs { display: flex; gap: 4px; align-self: flex-end; }
-.part-tabs a { padding: 12px 20px 10px; border-radius: 14px 14px 0 0; background: var(--sheet); color: var(--cocoa); text-decoration: none; transition: background .25s; }
-.part-tabs a:hover { background: var(--butter); }
+.part-tabs a { padding: 12px 20px 10px; border-radius: 14px 14px 0 0; background: var(--haze); color: var(--cocoa); text-decoration: none; transition: background .25s; }
+.part-tabs a:hover { background: var(--sky); }
 .part-tabs a[aria-current] { background: var(--cherry); color: var(--sheet); }
 
 .journal { display: grid; grid-template-columns: minmax(0, 1fr) 58px; align-items: start; animation: open-journal .7s cubic-bezier(.2, .7, .2, 1) backwards; }
@@ -28,8 +28,6 @@
 .journal-cover { grid-area: 1 / 1; position: relative; z-index: 1; min-width: 0; padding: 14px; border-radius: 26px; background: linear-gradient(#ffffff1f, transparent 90px) var(--cherry); box-shadow: 0 34px 50px -30px #1c2f5ecc, inset 0 0 0 1px #ffffff1f; }
 .month-tabs { grid-area: 1 / 2; position: sticky; top: 12px; display: grid; gap: 4px; padding-top: 24px; }
 .month-tabs a { min-width: 0; padding: 9px 4px 9px 12px; border-radius: 0 14px 14px 0; background: var(--haze); color: var(--cocoa); font-size: 14px; text-align: center; text-decoration: none; translate: -8px 0; transition: translate .25s, background .25s; }
-.month-tabs a:nth-child(3n+2) { background: var(--butter); }
-.month-tabs a:nth-child(3n) { background: var(--bubblegum); }
 .month-tabs a:is(:hover, [aria-current]) { translate: 0 0; }
 .month-tabs a[aria-current] { background: var(--cherry); color: var(--sheet); }
 
@@ -59,7 +57,7 @@
 .collage > li:nth-child(3n) { rotate: 1.4deg; }
 @media (min-width: 701px) { .collage > li[data-highlight]:nth-child(even) { grid-column: 3 / span 4; } }
 .pasted-photo { border-radius: 16px; padding: 10px 10px 14px; background: #fff; box-shadow: 0 1px 3px #1c2f5e4d, 0 14px 26px -16px #1c2f5e80; }
-.pasted-note { border-radius: 16px; padding: 26px 18px 14px; background: #ffeb9c; box-shadow: 0 12px 20px -14px #1c2f5e80; }
+.pasted-note { border-radius: 16px; padding: 26px 18px 14px; background: var(--haze); box-shadow: 0 12px 20px -14px #1c2f5e80; }
 .collage > li.pasted-note:nth-child(even) { background: #ffd0e2; }
 .pasted-ticket { border-radius: 16px; padding: 24px 34px 14px 20px; background: radial-gradient(circle at 100% 50%, transparent 13px, #d3e2fc 13.5px); }
 .collage .tape { position: absolute; top: -13px; left: 50%; z-index: 1; width: 92px; translate: -50% 0; rotate: -3deg; }

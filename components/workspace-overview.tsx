@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { BoardList } from "@/components/board-list";
 import { Empty, LibraryGate } from "@/components/library-gate";
-import { Cover } from "@/components/picture";
+import { Folder } from "@/components/folder";
+import { folderColor } from "@/lib/folders";
 import { count } from "@/lib/names";
 import { sorted } from "@/lib/sorting";
 import type { Library } from "@/lib/types";
@@ -50,12 +51,9 @@ function Overview({ library, id }: { library: Library; id: string }) {
                 {collections.slice(0, 5).map((c) => (
                   <li key={c.id}>
                     <Link href={`/collections/${c.id}`}>
-                      <span className="collection-cover">
-                        {c.imageIds.slice(0, 4).map((i) => <Cover key={i} image={library.images[i]} />)}
-                        {!c.imageIds.length && "No images yet"}
-                      </span>
+                      <Folder color={folderColor(c)} images={c.imageIds.slice(0, 3).map((i) => library.images[i])} />
                       <strong className="item-name">{c.name}</strong>
-                      <span className="muted">{count(c.imageIds.length, "image")}</span>
+                      <span className="muted">{c.imageIds.length ? count(c.imageIds.length, "image") : "No images yet"}</span>
                     </Link>
                   </li>
                 ))}

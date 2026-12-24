@@ -453,8 +453,8 @@ export default function Canvas({
           </Layer>
           <Layer listening={!panning}>
             {grid && <PartsShape parts={gridLines} />}
-            {guides.x !== null && <Line points={[guides.x, 0, guides.x, board.height]} stroke="#c4122f" strokeWidth={1} strokeScaleEnabled={false} />}
-            {guides.y !== null && <Line points={[0, guides.y, board.width, guides.y]} stroke="#c4122f" strokeWidth={1} strokeScaleEnabled={false} />}
+            {guides.x !== null && <Line points={[guides.x, 0, guides.x, board.height]} stroke="#8e1230" strokeWidth={1} strokeScaleEnabled={false} />}
+            {guides.y !== null && <Line points={[0, guides.y, board.width, guides.y]} stroke="#8e1230" strokeWidth={1} strokeScaleEnabled={false} />}
             {/* Items may hang over the edge while editing; this shows what will be exported. */}
             <Rect listening={false} width={board.width} height={board.height} stroke="#8fa9d6" strokeWidth={1} strokeScaleEnabled={false} />
             <Transformer ref={handlesRef} onTransformStart={() => { gesture.current++; }}

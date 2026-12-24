@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState, type DragEvent } from "react";
-import { Folder, FolderPlus, MoreHorizontal, Plus } from "lucide-react";
-import { DeleteCollection, RenameCollection } from "@/components/collection-dialogs";
+import { Folder as FolderIcon, FolderPlus, MoreHorizontal, Plus } from "lucide-react";
+import { DeleteCollection, RecolourCollection, RenameCollection } from "@/components/collection-dialogs";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
+import { Folder } from "@/components/folder";
 import { ImageShelf } from "@/components/image-shelf";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
@@ -14,30 +15,20 @@ import { Cover } from "@/components/picture";
 import { useView, ViewToggle } from "@/components/view-toggle";
 import { createCollection, createGroup, deleteGroup, moveCollection, renameGroup, setCollectionGroup } from "@/lib/collecting";
 import { dayLabel } from "@/lib/dates";
+import { FOLDER_COLORS, folderColor } from "@/lib/folders";
 import { count } from "@/lib/names";
 import { isOneOf, useRemembered } from "@/lib/remember";
 import { sorted, SORTS, type Sort } from "@/lib/sorting";
-import type { Collection, CollectionGroup, ImageAsset, Library } from "@/lib/types";
+import type { Collection, CollectionGroup, Library } from "@/lib/types";
 import { useNotice } from "@/lib/use-library";
 import "./collections.css";
 
 type OpenDialog =
   | { type: "new-group" | "new-collection" }
   | { type: "rename-group" | "delete-group"; group: CollectionGroup }
-  | { type: "rename" | "delete"; collection: Collection };
+  | { type: "rename" | "recolour" | "delete"; collection: Collection };
 
 const DRAG_TYPE = "application/x-vow-collection";
-
-/** A folder with a few of its pictures peeking out. */
-function FolderPicture({ images }: { images: ImageAsset[] }) {
-  return (
-    <span className="folder" aria-hidden>
-      <span className="folder-back" />
-      {images.slice(0, 3).map((image) => <span key={image.id} className="folder-print"><Cover image={image} /></span>)}
-      <span className="folder-front" />
-    </span>
-  );
-}
 
 /** Everything you keep in one place: collections first, then every saved image. */
 export function Saved() {
@@ -65,7 +56,6 @@ function Finder({ library }: { library: Library }) {
   const groups = open ? [] : allGroups.filter(matches);
   const collections = all.filter((c) => matches(c) && (words && !open ? true : c.groupId === (open?.id ?? null)));
   const inside = (group: CollectionGroup) => all.filter((c) => c.groupId === group.id);
-  const picturesOf = (items: Collection[]) => items.flatMap((c) => c.imageIds.slice(0, 1).map((id) => library.images[id]));
 
   const drag = (c: Collection) => ({
     draggable: true,
@@ -93,6 +83,7 @@ function Finder({ library }: { library: Library }) {
   const collectionMenu = (c: Collection) => (
     <Menu label={`More for ${c.name}`} button={<MoreHorizontal size={18} aria-hidden />}>
       <button type="button" onClick={() => setDialog({ type: "rename", collection: c })}>Rename</button>
+      <button type="button" onClick={() => setDialog({ type: "recolour", collection: c })}>Folder colour</button>
       {allGroups.filter((g) => g.id !== c.groupId).map((g) => (
         <button key={g.id} type="button" onClick={() => run((l) => setCollectionGroup(l, c.id, g.id), `Moved “${c.name}” to ${g.name}.`)}>Move to {g.name}</button>
       ))}
@@ -138,7 +129,7 @@ function Finder({ library }: { library: Library }) {
           {groups.map((g) => (
             <li key={g.id} {...dropInto(g.id, g.name)}>
               <Link href={`/saved?group=${g.id}`}>
-                <FolderPicture images={picturesOf(inside(g))} />
+                <Folder color={folderColor(g)} inside={inside(g).map(folderColor)} />
                 <strong className="item-name">{g.name}</strong>
                 <span className="muted">{count(inside(g).length, "collection")}</span>
               </Link>
@@ -148,12 +139,9 @@ function Finder({ library }: { library: Library }) {
           {collections.map((c) => (
             <li key={c.id} {...drag(c)}>
               <Link href={`/collections/${c.id}`} draggable={false}>
-                <span className="collection-cover">
-                  {c.imageIds.slice(0, 4).map((id) => <Cover key={id} image={library.images[id]} />)}
-                  {!c.imageIds.length && "No images yet"}
-                </span>
+                <Folder color={folderColor(c)} images={c.imageIds.slice(0, 3).map((id) => library.images[id])} />
                 <strong className="item-name">{c.name}</strong>
-                <span className="muted">{count(c.imageIds.length, "image")}</span>
+                <span className="muted">{c.imageIds.length ? count(c.imageIds.length, "image") : "No images yet"}</span>
               </Link>
               {collectionMenu(c)}
             </li>
@@ -165,7 +153,7 @@ function Finder({ library }: { library: Library }) {
           <tbody>
             {groups.map((g) => (
               <tr key={g.id} {...dropInto(g.id, g.name)}>
-                <td><Link href={`/saved?group=${g.id}`}><Folder size={22} fill="var(--sky)" strokeWidth={1} aria-hidden /> {g.name}</Link></td>
+                <td><Link href={`/saved?group=${g.id}`}><FolderIcon size={22} fill={FOLDER_COLORS[folderColor(g)].front} strokeWidth={1} aria-hidden /> {g.name}</Link></td>
                 <td>{count(inside(g).length, "collection")}</td><td />
                 <td>{groupMenu(g)}</td>
               </tr>
@@ -225,6 +213,7 @@ function Finder({ library }: { library: Library }) {
         </FormDialog>
       )}
       {dialog?.type === "rename" && <RenameCollection collection={dialog.collection} onClose={close} onDone={say} />}
+      {dialog?.type === "recolour" && <RecolourCollection collection={dialog.collection} onClose={close} onDone={say} />}
       {dialog?.type === "delete" && <DeleteCollection collection={dialog.collection} onClose={close} onDone={say} />}
     </>
   );

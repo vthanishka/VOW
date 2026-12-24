@@ -38,6 +38,8 @@ export type Collection = {
   updatedAt: string;
   /** In display order. */
   imageIds: string[];
+  /** Its folder colour. Collections from before folders had colours get one from their id. */
+  color?: string;
 };
 
 /** Positions and sizes are in board units, so they don't depend on the screen. */

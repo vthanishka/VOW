@@ -74,7 +74,7 @@ const isLibrary = shape({
   saved: isEntries,
   groups: list(shape({ id, workspaceId: id, name: id })),
   collections: list(shape({
-    id, workspaceId: id, groupId: textOrNull, name: id, description: text, createdAt: text, updatedAt: text, imageIds: list(id),
+    id, workspaceId: id, groupId: textOrNull, name: id, description: text, createdAt: text, updatedAt: text, imageIds: list(id), color: optional(text),
   })),
   boards: list(shape({
     id, workspaceId: id, name: id, width: size, height: size, createdAt: text, updatedAt: text, elements: list(isElement),

@@ -1,20 +1,21 @@
 "use client";
 
+import { CUTS, PaperCut } from "@/components/paper-cut";
 import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 
 /** The eight handles, as directions from the middle: corners resize evenly, edges stretch one way. */
 const HANDLES = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] as const;
 const CURSORS = ["nwse-resize", "ns-resize", "nesw-resize", "ew-resize"];
-/** The paper colours a tap goes through. landing.css has their colours. */
-const PAPERS = ["butter", "white", "pink", "cherry", "blue", "mint"] as const;
+/** The papers a tap goes through. landing.css has their colours. */
+const PAPERS = ["white", "blue", "wine", "blush"] as const;
 const STILL = { x: 0, y: 0, sx: 1, sy: 1 };
 /** Moving less than this is a tap. */
 const TAP_SLOP = 5;
 const limit = (scale: number) => Math.min(2.4, Math.max(0.45, scale));
 
-/** A word on a strip of paper, in a transform box like in a design editor: drag it, pull a handle to resize it, or tap it to change its colour. */
-export function Movable({ children, paper, tilt, onTouched }: {
-  children: ReactNode; paper: (typeof PAPERS)[number]; tilt: number; onTouched: () => void;
+/** Words cut out of paper that can be moved like in a design editor: drag them, pull a handle to resize them, or tap them to change the paper. */
+export function Movable({ children, cut, paper = "white", tilt = 0, onTouched }: {
+  children: ReactNode; cut: keyof typeof CUTS; paper?: (typeof PAPERS)[number]; tilt?: number; onTouched: () => void;
 }) {
   const box = useRef<HTMLSpanElement>(null);
   const [place, setPlace] = useState(STILL);
@@ -72,10 +73,10 @@ export function Movable({ children, paper, tilt, onTouched }: {
   }
 
   return (
-    <span ref={box} className={`movable strip strip-${PAPERS[color]}`} data-busy={busy || undefined} data-moved={place !== STILL || undefined}
+    <span ref={box} className={`movable paper-${PAPERS[color]}`} data-busy={busy || undefined} data-moved={place !== STILL || undefined}
       style={{ transform: `translate(${place.x}px, ${place.y}px) rotate(${tilt}deg)`, "--sx": place.sx, "--sy": place.sy } as CSSProperties}
       onPointerDown={(e) => start(e, null)} onPointerMove={move} onPointerUp={() => stop(true)} onPointerCancel={() => stop(false)}>
-      <span className="movable-content">{children}</span>
+      <span className="movable-content"><PaperCut cut={cut} />{children}</span>
       <span className="transform-box" aria-hidden>
         {HANDLES.map(([x, y], i) => (
           <i key={i} style={{ left: `${50 + x * 50}%`, top: `${50 + y * 50}%`, cursor: CURSORS[i % 4] }} onPointerDown={(e) => start(e, [x, y])} />

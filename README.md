@@ -17,7 +17,7 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 
 ## What works
 
-- **Home:** a satin ribbon that forms the word VOW each time you open or refresh the home page, then flies up to become the logo. "Replay intro" is in the footer.
+- **Home:** the word VOW is drawn in a transform box, cut out with scissors and becomes the logo each time you open or refresh the page. Then a scrapbook desk: tap an object to open its page, move the two paper words, or type a dream and watch it being written in the journal. "Replay intro" is in the footer.
 - **Discover:** 50 vision-board ideas to start from, search with related suggestions, categories, shape and colour filters, and results that keep loading as you scroll
 - **Saved:** every image you keep, plus collections to sort them into, with optional groups such as "Travel"
 - **Workspaces and boards:** boards come in preset or custom sizes, and can be renamed, duplicated and deleted
@@ -64,11 +64,10 @@ npm run build
 ## Where things are
 
 - `app/`: the pages
-- `components/`: pieces of interface the pages share, with the home page in `landing/` and the intro in `ribbon/`
+- `components/`: pieces of interface the pages share, with the home page in `landing/` and the intro in `intro/`
 - `components/editor/`: the board editor, drawn with Konva
 - `components/account/` and `components/rooms/`: the login page, and Rooms
 - `components/yearbook/`: the Yearbook
-- `lib/ribbon/`: the ribbon's path and how it is drawn
 - `lib/`: data types, rules and saving
 - `firestore.rules`: who may read and change what in Rooms
 - `VOW_MASTER_BUILD_PROMPT.md`: the full plan

@@ -11,7 +11,7 @@
 .login-page {
   --pink: var(--haze); --rose: var(--edge); --brown: var(--cocoa); --soft-white: var(--sheet);
   display: grid; place-items: center; min-height: 100svh; padding: clamp(16px, 4vh, 48px) clamp(16px, 4vw, 64px); overflow-x: clip;
-  background: var(--dots) var(--sky); color: var(--brown);
+  background: var(--sky); color: var(--brown);
 }
 .login-sheet { overflow: clip; border-radius: 36px; display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); width: min(1320px, 100%); min-height: min(720px, 90svh); background: radial-gradient(ellipse 60% 75% at 30% 70%, #cfe0fd, transparent) var(--soft-white); box-shadow: 0 40px 70px -46px #1c2f5eb3; animation: open-sheet .7s cubic-bezier(.2, .8, .2, 1); }
 @keyframes open-sheet { from { opacity: 0; transform: translateY(46px) scale(.97); } }

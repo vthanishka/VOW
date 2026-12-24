@@ -1,3 +1,4 @@
+import { nextFolderColor, type FolderColor } from "./folders.ts";
 import { cleanName, UserError } from "./names.ts";
 import type { Collection, ImageAsset, ImageEntry, Library } from "./types.ts";
 
@@ -83,6 +84,7 @@ export function createCollection(
     createdAt: now,
     updatedAt: now,
     imageIds: [...new Set(images.map((i) => i.id))],
+    color: nextFolderColor(library, workspaceId),
   };
   return { ...saveImages(library, images), collections: [...library.collections, collection] };
 }
@@ -104,6 +106,10 @@ export function renameCollection(library: Library, id: string, input: string): L
 
 export function describeCollection(library: Library, id: string, description: string): Library {
   return editCollection(library, id, () => ({ description: description.trim().slice(0, 500) }));
+}
+
+export function recolourCollection(library: Library, id: string, color: FolderColor): Library {
+  return editCollection(library, id, () => ({ color }));
 }
 
 /** Moves a collection to another workspace, where it starts without a group. */

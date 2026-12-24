@@ -1,12 +1,10 @@
-import Image from "next/image";
 import Link from "next/link";
-import wordmark from "@/public/brand/vow-ribbon.webp";
 
-/** The ribbon word from the intro, which flies here when the intro ends. */
+/** VOW in a selection box, the way the intro leaves it. */
+export function VowMark() {
+  return <span className="vow-mark" aria-hidden>VOW<i /><i /><i /><i /></span>;
+}
+
 export function BrandLogo() {
-  return (
-    <Link href="/" className="brand" aria-label="VOW home">
-      <Image src={wordmark} alt="" priority sizes="140px" />
-    </Link>
-  );
+  return <Link href="/" className="brand" aria-label="VOW home"><VowMark /></Link>;
 }

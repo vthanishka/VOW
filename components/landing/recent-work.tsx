@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { BoardPreview } from "@/components/board-preview";
-import { Cover } from "@/components/picture";
+import { Folder } from "@/components/folder";
+import { folderColor } from "@/lib/folders";
 import { count } from "@/lib/names";
 import { sorted } from "@/lib/sorting";
 import { useLibrary } from "@/lib/use-library";
@@ -29,7 +30,7 @@ export function RecentWork() {
         ))}
         {collections.map((c) => (
           <li key={c.id}><Link href={`/collections/${c.id}`}>
-            <span className="recent-cover"><Cover image={library.images[c.imageIds[0]]} /></span>
+            <span className="recent-cover recent-folder"><Folder color={folderColor(c)} images={c.imageIds.slice(0, 3).map((id) => library.images[id])} /></span>
             <strong>{c.name}</strong><span>Collection, {count(c.imageIds.length, "image")}</span>
           </Link></li>
         ))}

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowUp, Copy, Download, Grid3x3, Hand, Images, Layers as LayersIcon, Magnet, Maximize, Minus,
-  PaintBucket, Pencil, Plus, Redo2, Scissors, Shapes, SlidersHorizontal, StickyNote, Trash2, Type, Undo2, Users, X,
+  ArrowDown, ArrowLeft, ArrowUp, Copy, Download, Grid3x3, Hand, Images, Layers as LayersIcon, Magnet, Maximize, Minus, MousePointer2,
+  PaintBucket, Pencil, Plus, Redo2, Scissors, Shapes, SlidersHorizontal, Star, StickyNote, Trash2, Type, Undo2, Users, X,
 } from "lucide-react";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import Canvas, { type CanvasControls } from "@/components/editor/canvas";
@@ -14,7 +14,6 @@ import { Inspector } from "@/components/editor/inspector";
 import { fitText, loadFonts } from "@/components/editor/text";
 import { useBoard } from "@/components/editor/use-board";
 import { Layers } from "@/components/editor/layers";
-import { PixelArt } from "@/components/landing/pixel-art";
 import { Menu } from "@/components/menu";
 import { Parts } from "@/components/parts";
 import { renameBoard } from "@/lib/boards";
@@ -41,7 +40,7 @@ const PANELS = [
   ["images", "Images", <Images key="i" size={20} aria-hidden />],
   ["text", "Text", <Type key="i" size={20} aria-hidden />],
   ["notes", "Notes", <StickyNote key="i" size={20} aria-hidden />],
-  ["stickers", "Stickers", <PixelArt key="i" picture="star" />],
+  ["stickers", "Stickers", <Star key="i" size={20} />],
   ["shapes", "Shapes", <Shapes key="i" size={20} aria-hidden />],
   ["frames", "Frames", <Polaroid key="i" />],
   ["materials", "Paper & tape", <Scissors key="i" size={20} aria-hidden />],
@@ -371,7 +370,7 @@ export default function BoardEditor({ board, library, startWith }: {
           )}
         </section>
         <div className="ribbon-bar" role="group" aria-label="Tools">
-          <button type="button" aria-label="Select and move" title="Select and move (V)" aria-pressed={!hand} onClick={() => setHand(false)}><span className="charm"><PixelArt picture="cursor" /></span><span className="tool-name" aria-hidden>Select</span></button>
+          <button type="button" aria-label="Select and move" title="Select and move (V)" aria-pressed={!hand} onClick={() => setHand(false)}><span className="charm"><MousePointer2 size={20} /></span><span className="tool-name" aria-hidden>Select</span></button>
           <button type="button" aria-label="Move around the board" title="Move around (H, or hold Space)" aria-pressed={hand} onClick={() => setHand(true)}><span className="charm"><Hand size={20} aria-hidden /></span><span className="tool-name" aria-hidden>Hand</span></button>
           <span className="tool-gap" aria-hidden />
           {PANELS.map(([id, label, icon]) => (
