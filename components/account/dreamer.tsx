@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 export type Gaze = "rest" | "form" | "away" | "dreaming" | "happy";
 
 const PICTURE = "/character/girl.webp";
+/** Only what lies outside the edges of her picture: the rest of her hair, her chin and the side of her glasses. */
+const AROUND = "/character/around.webp";
 const Whole = () => <image href={PICTURE} width={2048} height={1152} />;
 
 /**
@@ -70,7 +72,7 @@ export function Dreamer({ gaze }: { gaze: Gaze }) {
   }, [idle]);
 
   return (
-    <svg className="dreamer" viewBox="0 0 2048 1152" role="img" aria-label="An illustrated girl with big dark eyes and thick black glasses"
+    <svg className="dreamer" viewBox="-440 -820 3040 2420" role="img" aria-label="An illustrated girl with big dark eyes and thick black glasses"
       data-gaze={idle && drifting ? "dreaming" : gaze} data-blinking={blinking || undefined}>
       <defs>
         {EYES.map((e) => (
@@ -87,7 +89,10 @@ export function Dreamer({ gaze }: { gaze: Gaze }) {
           <stop offset="0" stopColor="#8a4526" stopOpacity=".5" /><stop offset=".45" stopColor="#b9683f" stopOpacity=".12" /><stop offset="1" stopColor="#b9683f" stopOpacity=".3" />
         </linearGradient>
       </defs>
-      <Whole />
+      <image href={AROUND} x={-440} y={-820} width={3040} height={2420} />
+      {/* A hair inside its edges, where the file has a few stray grey dots. */}
+      <clipPath id="drawing"><rect x={2} y={5} width={2040} height={1145} /></clipPath>
+      <g clipPath="url(#drawing)"><Whole /></g>
       {EYES.map((e) => {
         // Her own forehead, so the lids have the same paper grain as the rest of her.
         const skin = <svg x={e.x} y={e.y} width={e.width} height={e.height} viewBox="890 70 370 300" preserveAspectRatio="none"><Whole /></svg>;

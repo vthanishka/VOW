@@ -19,7 +19,8 @@ These answers from the project owner override anything below that disagrees. `VO
 - **Design:** the landing page and ribbon intro are VOW's look: warm ivory, chocolate satin, Bodoni Moda with Instrument Sans. Colours and fonts are variables in `app/globals.css`. The inside pages follow the same look: square edges, serif headings and dotted paper.
 - **Storage:** the browser, except accounts and Rooms, which use Firebase (chosen by the owner, replacing Supabase). People log in with email and a password. Home and Discover are open to everyone. Keeping things needs an account once Firebase is connected; until then VOW stays open. Boards, photos and the Yearbook still live in the browser, not in the account.
 - **Order:** ribbon intro, then home, then login.
-- **Login page:** the owner's illustration of the girl fills the left side. It was turned upright and is otherwise untouched; only her eyes move, as layers cut from the same picture. No Google button, because Google sign-in isn't set up.
+- **Login page:** one sheet of paper with the girl and the form on it, not a split screen. Her whole head shows and nothing sits on top of her: no quote or decorations. `public/character/girl.webp` is the owner’s drawing, turned upright and never altered; `around.webp` only continues her hair, chin and glasses outside its edges. Only her eyes move. No Google button, because Google sign-in isn’t set up.
+- **Colours:** the owner wants a new palette for the whole website once everything runs properly.
 - **Rooms:** two people. An invite link works once, lasts 7 days and can be cancelled. Neither person can read or count the other's pieces until both confirm, and `firestore.rules` enforces that. Suggestions only compare shared words and photos. No calls and no compatibility scores.
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.

@@ -7,33 +7,16 @@
 .password-field button, .password-field button:hover:not(:disabled) { position: absolute; right: 1px; bottom: 1px; min-height: 44px; padding: 0 14px; border: 0; background: none; color: var(--muted); }
 .password-field p { margin: 6px 0 0; font-size: 14px; }
 
-/* The login pages have their own softer colours. */
+/* The login pages have their own softer colours: one sheet of paper, with her and the form on it. */
 .login-page {
-  --vanilla: #f8f0e8; --powder: #c9dceb; --pink: #f2d5d9; --rose: #d9aeb5; --brown: #593b32; --lavender: #ded6e9; --beige: #e8d9c9; --soft-white: #fffdfc;
-  display: grid; grid-template-columns: 45fr 55fr; min-height: 100svh; background: var(--vanilla); color: var(--brown);
+  --vanilla: #f8f0e8; --pink: #f2d5d9; --rose: #d9aeb5; --brown: #593b32; --soft-white: #fffdfc;
+  display: grid; place-items: center; min-height: 100svh; padding: clamp(16px, 4vh, 48px) clamp(16px, 4vw, 64px); overflow-x: clip;
+  background: radial-gradient(circle, #d9aeb58c 1.5px, transparent 2px) 0 0 / 26px 26px, var(--pink); color: var(--brown);
 }
-.login-art { position: sticky; top: 0; display: flex; flex-direction: column; height: 100svh; min-height: 560px; overflow: hidden; background: linear-gradient(#e8d9c966 1px, transparent 1px) 0 0 / 100% 30px, linear-gradient(160deg, var(--pink), var(--beige) 70%); }
-.login-quote { position: relative; z-index: 2; max-width: 470px; margin: 0; padding: clamp(28px, 6vh, 64px) 24px 0 clamp(24px, 4vw, 60px); }
-.login-quote blockquote { margin: 0; font: italic 400 clamp(30px, 3.1vw, 46px)/1.12 var(--serif); text-wrap: balance; }
-.login-quote svg { width: 210px; margin-top: 10px; fill: none; stroke: var(--brown); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.login-quote path { stroke-dasharray: 340; animation: underline 1.6s .4s ease-out backwards; }
-@keyframes underline { from { stroke-dashoffset: 340; } }
-
-.login-scraps { position: relative; flex: 1; min-height: 0; }
-.scrap { position: absolute; width: clamp(96px, 10.5vw, 168px); padding: 8px 8px 26px; background: var(--soft-white); box-shadow: 0 14px 26px -14px #593b32a6; animation: float 7s ease-in-out infinite alternate; }
-.scrap img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
-.scrap-one { right: 27%; bottom: -46px; rotate: -7deg; }
-.scrap-two { right: 7%; bottom: -20px; rotate: 6deg; animation-duration: 9s; animation-delay: -4s; }
-.scrap-ribbon { position: absolute; bottom: -30px; left: -12%; width: 78%; height: auto; opacity: .92; transform-origin: 0 60%; animation: sway 8s ease-in-out infinite alternate; }
-.doodle { position: absolute; overflow: visible; animation: float 6s ease-in-out infinite alternate; }
-.doodle-bow { right: 15%; bottom: calc(clamp(96px, 10.5vw, 168px) + 14px); width: 72px; fill: url(#satin); filter: drop-shadow(0 4px 4px #593b3240); }
-.doodle-star { top: 8%; right: 9%; width: 26px; fill: var(--soft-white); animation-duration: 5s; }
-.doodle-star.small { top: 34%; right: 42%; width: 16px; fill: var(--brown); animation-delay: -3s; }
-@keyframes float { to { translate: 0 -9px; } }
-@keyframes sway { from { transform: rotate(-2deg); } to { transform: rotate(2deg) scaleY(1.05); } }
-
-/* She peeks over a torn paper edge at the bottom of the page. */
-.login-girl { position: relative; z-index: 1; flex-shrink: 0; padding-top: 9px; background: var(--soft-white); clip-path: polygon(0 7px, 4% 3px, 9% 6px, 15% 1px, 22% 5px, 28% 2px, 35% 7px, 42% 3px, 49% 6px, 55% 1px, 63% 5px, 70% 2px, 77% 7px, 84% 3px, 90% 6px, 96% 1px, 100% 5px, 100% 100%, 0 100%); }
+.login-sheet { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); width: min(1320px, 100%); min-height: min(720px, 90svh); background: radial-gradient(ellipse 60% 75% at 30% 70%, #f7dfe0, transparent) var(--soft-white); box-shadow: 0 40px 70px -46px #593b32b3; animation: open-sheet .7s cubic-bezier(.2, .8, .2, 1); }
+@keyframes open-sheet { from { opacity: 0; transform: translateY(46px) scale(.97); } }
+/* Her hair runs off the bottom of the sheet, so she sits in it. */
+.login-girl { position: sticky; bottom: 0; align-self: end; padding: 32px 0 0 clamp(12px, 2vw, 32px); }
 .dreamer { display: block; width: 100%; height: auto; }
 .dreamer .gazing { opacity: 0; transition: opacity 0s .7s; }
 .dreamer:not([data-gaze="rest"]) .gazing { opacity: 1; transition-delay: 0s; }
@@ -46,10 +29,9 @@
 .dreamer .cheek { transform: translateY(300px); transition: transform .45s cubic-bezier(.3, 1.3, .5, 1); }
 .dreamer[data-gaze="happy"] .cheek { transform: none; }
 
-.login-page > main { display: grid; overflow-x: clip; align-content: center; justify-items: center; gap: 18px; max-width: none; margin: 0; padding: 40px 24px; }
+.login-sheet > main { display: grid; grid-template-columns: minmax(0, 400px); align-content: center; justify-content: center; justify-items: start; gap: 18px; min-width: 0; max-width: none; margin: 0; padding: 32px clamp(20px, 4vw, 56px); }
 .login-page .brand { margin: 0; }
-.sign-in { position: relative; display: grid; gap: 16px; width: min(460px, 100%); padding: 40px 44px 32px; background: var(--soft-white); box-shadow: 0 26px 50px -34px #593b3299; animation: turn-page .5s cubic-bezier(.2, .7, .2, 1); }
-.sign-in::before { content: ""; position: absolute; top: -13px; left: 50%; width: 118px; height: 27px; translate: -50% 0; rotate: -2deg; background: repeating-linear-gradient(90deg, #d9aeb5cc 0 9px, #f2d5d9cc 9px 18px); }
+.sign-in { display: grid; gap: 16px; width: min(400px, 100%); animation: turn-page .5s cubic-bezier(.2, .7, .2, 1); }
 @keyframes turn-page { from { opacity: 0; transform: translateX(18px); } }
 .sign-in h1 { margin: 0; color: var(--brown); font-size: clamp(36px, 3.4vw, 46px); line-height: 1.08; text-wrap: balance; }
 .sign-in p { margin: 0; overflow-wrap: anywhere; }
@@ -67,32 +49,21 @@
 .sign-in-switch { text-align: center; }
 .sign-in-switch a { display: inline-block; padding: 8px 0; }
 .signed-in-note { font: italic 400 30px/1.3 var(--serif); }
-.login-note { width: min(460px, 100%); margin: 0; padding: 14px 18px; background: var(--pink); font-size: 15px; }
+.login-note { width: min(400px, 100%); margin: 0; padding: 14px 18px; background: var(--pink); font-size: 15px; }
 
-@media (max-width: 1000px) {
-  .sign-in { padding: 34px 26px 24px; }
-  .scrap-one { right: 38%; }
+/* Upright tablets and phones: she sits above the form, on the same sheet. */
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  .login-sheet { grid-template-columns: minmax(0, 1fr); align-content: start; width: min(620px, 100%); min-height: 0; }
+  .login-sheet { background: linear-gradient(#f8e6e6, #f7dfe0); }
+  .login-girl { position: relative; justify-self: center; width: min(430px, 88%); padding: 24px 0 0; }
+  /* She peeks out from behind the form. */
+  .login-sheet > main { position: relative; margin-top: -14px; padding: 28px 24px 36px; background: var(--soft-white); box-shadow: 0 -10px 22px -14px #593b3280; }
+  .login-sheet > main .brand { display: none; }
 }
-/* Tablets held upright have more height to fill. */
-@media (min-width: 701px) and (max-aspect-ratio: 1/1) {
-  .login-quote { padding-top: 20vh; }
-  .scrap { width: 21vw; }
-  .scrap-one { right: 48%; }
-  .doodle-bow { bottom: calc(21vw + 60px); width: 84px; }
-}
-/* Phones: she sits above the form, whole, so both eyes always show. */
-@media (max-width: 700px) {
-  .login-page { grid-template-columns: minmax(0, 1fr); align-content: start; }
-  .login-art { position: relative; height: auto; min-height: 0; }
-  .login-quote { max-width: none; padding: 20px 20px 16px; }
-  .login-quote blockquote { max-width: 10em; font-size: 26px; }
-  .login-quote svg { width: 150px; margin-top: 4px; }
-  .login-scraps { position: absolute; inset: 0; }
-  .scrap, .doodle-star.small { display: none; }
-  .scrap-ribbon { display: none; }
-  .doodle-bow { top: 16px; right: 20px; bottom: auto; width: 44px; }
-  .doodle-star { top: 74px; right: 84px; width: 18px; }
-  .login-page > main { align-content: start; padding: 24px 16px 40px; }
+@media (max-width: 480px) {
+  .login-page { padding: 0; place-items: stretch; }
+  .login-sheet { box-shadow: none; }
+  .login-girl { width: min(300px, 74%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .login-page *, .login-page *::before { animation: none !important; transition: none !important; }
