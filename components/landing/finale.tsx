@@ -1,139 +1,177 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, type CSSProperties, type PointerEvent, type ReactNode } from "react";
-import { MousePointer2 } from "lucide-react";
-import carnations from "@/public/photos/starter/faded-carnations.webp";
-import blossom from "@/public/photos/starter/blossom-on-a-blue-sky.webp";
-import crown from "@/public/photos/starter/crown-of-flowers.webp";
-import meadow from "@/public/photos/starter/dolomite-meadow.webp";
-import swim from "@/public/photos/starter/floating-in-clear-water.webp";
-import dress from "@/public/photos/starter/floral-maxi-dress-on-the-road.webp";
-import graduate from "@/public/photos/starter/graduation-day.webp";
-import stage from "@/public/photos/starter/hands-up-at-the-concert.webp";
-import dusk from "@/public/photos/starter/paris-at-dusk.webp";
-import peonies from "@/public/photos/starter/peonies-in-a-jug.webp";
-import violet from "@/public/photos/starter/seoul-in-violet.webp";
-import peak from "@/public/photos/starter/snowy-peak-still-water.webp";
-import tokyo from "@/public/photos/starter/neon-street-in-tokyo.webp";
-import lights from "@/public/photos/starter/red-concert-lights.webp";
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArrowRight } from "lucide-react";
 
-/** Each letter is a window onto two photos that take turns. */
-const LETTERS = [["V", dusk, tokyo], ["O", lights, carnations], ["W", violet, peak]] as const;
-const PRINTS = [crown, swim, dress, blossom, graduate, meadow, peonies, stage];
-/** The eight handles, as directions from the middle. */
-const HANDLES = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]] as const;
-const CURSORS = ["nwse-resize", "ns-resize", "nesw-resize", "ew-resize"];
-/** How far the mouse travels between one print and the next. */
-const STRIDE = 150;
-const FULL = { x: 0, y: 0, w: 1, h: 1 };
-type Box = typeof FULL;
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The most that still reads well behind the plane. */
+const LONGEST = 80;
+/** Space between the plane and the words it pulls. */
+const ROPE = 74;
+
+/** The routes, for a footer this big and an input at this height. */
+function routes(w: number, h: number, inputY: number) {
+  const p = (x: number, y: number) => `${(x * w).toFixed(1)} ${(y * h).toFixed(1)}`;
+  // On a tall phone screen the words climb less, so they stay easy to read.
+  const rise = Math.min(1, (0.8 * w) / h);
+  const low = inputY / h, park = p(0.875, 0.2);
+  return {
+    // In from the left, once around the words, and up to where it waits.
+    arrive: `M-90 ${(0.16 * h).toFixed(1)}C${p(0.12, 0.02)} ${p(0.2, 0.62)} ${p(0.44, 0.6)}S${p(0.72, 0.1)} ${p(0.56, 0.07)}S${p(0.43, 0.52)} ${p(0.62, 0.55)}S${p(0.8, 0.27)} ${park}`,
+    // From there back round to the input.
+    fetch: `M${park}C${p(0.97, 0.12)} ${p(0.94, -0.04)} ${p(0.76, 0.03)}S${p(0.12, 0.2)} ${p(0.1, low - 0.16)}S${p(0.2, low)} ${p(0.32, low)}`,
+    // Then away with the words, always from left to right so they can be read: off to the side,
+    away: `M${p(0.32, low)}C${p(0.55, low + 0.01 * rise)} ${p(0.75, low)} ${p(0.88, low - 0.07 * rise)}S${p(1, low - 0.13 * rise)} ${p(1.1, low - 0.17 * rise)}l${3 * w + 900} 0`,
+    // and once more across the whole sky.
+    across: `M-90 ${((0.4 + 0.2 * rise) * h).toFixed(1)}C${p(0.18, 0.4 + 0.28 * rise)} ${p(0.3, 0.4)} ${p(0.5, 0.4)}S${p(0.82, 0.4 + 0.06 * rise)} ${p(1.04, 0.4 - 0.2 * rise)}l${3 * w + 900} 0`,
+  };
+}
+
+const Plane = () => (
+  <g className="plane">
+    <path d="M52 0-46-31-24-3Z" fill="#fff" />
+    <path d="M52 0-24-3-30 21Z" fill="#9fb0d4" />
+    <path d="M52 0-15 5-30 21Z" fill="#c9d5ee" />
+    <path d="M52 0-15 5 2 31Z" fill="#eef3ff" />
+  </g>
+);
 
 /**
- * The end of the home page. Scrolling pulls VOW out by its corner until it fills the screen, the mouse
- * drops prints, and any handle can be pulled: the word stretches, then springs back.
+ * The end of the home page. Scrolling flies a paper plane around the question. Answer it, and the plane
+ * comes to pick the words up and pulls them across the sky. The words aren't kept anywhere.
  */
 export function Finale({ children }: { children: ReactNode }) {
   const footer = useRef<HTMLElement>(null);
-  const word = useRef<HTMLDivElement>(null);
-  const size = useRef<HTMLSpanElement>(null);
-  const prints = useRef<HTMLDivElement>(null);
-  const grown = useRef<Box>(FULL);
-  const pull = useRef<{ x: number; y: number; hx: number; hy: number } | null>(null);
-  const last = useRef({ x: 0, y: 0, next: 0 });
-
-  function show(box: Box) {
-    const el = word.current!;
-    for (const [name, value] of Object.entries(box)) el.style.setProperty(`--${name}`, value.toFixed(4));
-    size.current!.textContent = `${Math.round(el.offsetWidth * box.w)} × ${Math.round(el.offsetHeight * box.h)}`;
-  }
+  const [sent, setSent] = useState(false);
+  const [flying, setFlying] = useState(false);
+  const busy = useRef(false);
+  const fly = useRef<(words: string) => void>(() => {});
 
   useEffect(() => {
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const box = footer.current!.getBoundingClientRect();
-      if (box.top < innerHeight * 2) footer.current!.dataset.near = "";
-      if (pull.current || box.top > innerHeight) return;
-      // From the footer peeking in, until a little before the page ends.
-      const at = still() ? 1 : Math.max(0, Math.min(1, (innerHeight - box.top - innerHeight * 0.3) / (box.height - innerHeight * 0.34)));
-      const wide = 1 - (1 - at) ** 1.6, tall = at * at * (3 - 2 * at);
-      grown.current = at === 1 ? FULL : { x: 0, y: 0, w: 0.2 + 0.8 * wide, h: 0.14 + 0.86 * tall };
-      footer.current!.toggleAttribute("data-grown", at === 1);
-      show(grown.current);
+    const el = footer.current!, find = <T extends Element>(s: string) => el.querySelector<T>(s)!;
+    const planes = [...el.querySelectorAll<SVGGElement>(".plane-at")], lines = [...el.querySelectorAll<SVGTextPathElement>(".sky-words textPath")];
+    const path = { arrive: find<SVGPathElement>("#sky-arrive"), fetch: find<SVGPathElement>("#sky-fetch"), away: find<SVGPathElement>("#sky-away"), across: find<SVGPathElement>("#sky-across") };
+    const trail = find<SVGPathElement>(".sky-trail"), form = find<HTMLFormElement>(".vow-form");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let frame = 0, target = 0, at = 0, alive = true;
+
+    /** Puts the plane somewhere along a route, pointing where it's going. It passes behind the words on the way up. */
+    const place = (route: SVGPathElement, share: number, length = route.getTotalLength(), inFront = false) => {
+      const here = length * share, a = route.getPointAtLength(Math.max(0, here - 3)), b = route.getPointAtLength(Math.min(length, here + 3));
+      const angle = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI;
+      const size = Math.max(0.62, Math.min(1.25, el.clientWidth / 1250));
+      const behind = !inFront && (angle < -25 || angle > 155);
+      planes.forEach((plane, i) => {
+        plane.setAttribute("transform", `translate(${((a.x + b.x) / 2).toFixed(1)} ${((a.y + b.y) / 2).toFixed(1)}) rotate(${angle.toFixed(1)}) scale(${size.toFixed(2)})`);
+        plane.style.visibility = (i === 0) === behind ? "visible" : "hidden";
+      });
     };
-    const onScroll = () => { frame ||= requestAnimationFrame(measure); };
+    const arriving = (share: number) => {
+      place(path.arrive, share);
+      trail.style.strokeDashoffset = String(1 - Math.max(0, share - 0.035));
+    };
+    const step = () => {
+      frame = 0;
+      if (busy.current) return;
+      at += (target - at) * 0.1;
+      if (Math.abs(target - at) < 0.001) at = target;
+      arriving(at);
+      if (at !== target) frame = requestAnimationFrame(step);
+    };
+    const onScroll = () => {
+      const box = el.getBoundingClientRect();
+      if (box.top > innerHeight) return;
+      target = calm ? 1 : Math.max(0, Math.min(1, (innerHeight - box.top - innerHeight * 0.3) / (box.height - innerHeight * 0.32)));
+      frame ||= requestAnimationFrame(step);
+    };
+    const measure = () => {
+      const w = el.clientWidth, h = el.clientHeight, y = form.getBoundingClientRect().top - el.getBoundingClientRect().top + form.offsetHeight / 2;
+      el.querySelectorAll(".sky").forEach((sky) => sky.setAttribute("viewBox", `0 0 ${w} ${h}`));
+      for (const [name, d] of Object.entries(routes(w, h, y))) path[name as keyof typeof path].setAttribute("d", d);
+      trail.setAttribute("d", path.arrive.getAttribute("d")!);
+      if (!busy.current) arriving(at);
+      onScroll();
+    };
+    /** Runs one part of a flight. */
+    const during = (ms: number, show: (share: number) => void) => new Promise<void>((done) => {
+      const from = performance.now();
+      const tick = (now: number) => {
+        if (!alive) return;
+        const share = Math.min(1, Math.max(0, now - from) / ms);
+        show(share);
+        if (share < 1) requestAnimationFrame(tick); else done();
+      };
+      requestAnimationFrame(tick);
+    });
+
+    fly.current = async (vow) => {
+      if (calm) return setSent(true);
+      busy.current = true;
+      setFlying(true);
+      trail.style.opacity = "0";
+      await during(1150, (s) => place(path.fetch, s * s * (3 - 2 * s)));
+      lines.forEach((line) => { line.textContent = vow; });
+      const long = lines[0].getComputedTextLength();
+      setSent(true);
+      for (const name of ["away", "across"] as const) {
+        const route = path[name], length = route.getTotalLength();
+        // As far as it takes for the last word to be out of sight.
+        const seen = length - 3 * el.clientWidth - 900 + ROPE + long + 90;
+        lines.forEach((line) => line.setAttribute("href", `#sky-${name}`));
+        await during(900 + seen * 1.25, (s) => {
+          const gone = seen * (name === "away" ? s * s * (1.6 - 0.6 * s) : s);
+          place(route, gone / length, length, true);
+          lines.forEach((line) => line.setAttribute("startOffset", String(gone - ROPE - long)));
+        });
+      }
+      lines.forEach((line) => { line.textContent = ""; });
+      trail.style.strokeDashoffset = "1";
+      trail.style.opacity = "";
+      // And back again, for the next one.
+      await during(2600, (s) => arriving(1 - (1 - s) ** 2));
+      at = 1;
+      busy.current = false;
+      setFlying(false);
+      onScroll();
+    };
+
+    const sizes = new ResizeObserver(measure);
+    sizes.observe(el);
     measure();
     addEventListener("scroll", onScroll, { passive: true });
-    addEventListener("resize", onScroll);
-    return () => { cancelAnimationFrame(frame); removeEventListener("scroll", onScroll); removeEventListener("resize", onScroll); };
+    return () => { alive = false; cancelAnimationFrame(frame); sizes.disconnect(); removeEventListener("scroll", onScroll); };
   }, []);
 
-  function start(event: PointerEvent, hx: number, hy: number) {
-    if (event.button !== 0) return;
+  function send(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    word.current!.setPointerCapture(event.pointerId);
-    pull.current = { x: event.clientX, y: event.clientY, hx, hy };
-    word.current!.dataset.pulled = "";
-  }
-
-  function stretch(event: PointerEvent) {
-    const now = pull.current;
-    if (!now) return;
-    const from = grown.current, el = word.current!;
-    const reach = (moved: number, whole: number, scale: number) => Math.max(0.12 - scale, Math.min(0.12, moved / whole));
-    const dw = reach((event.clientX - now.x) * now.hx, el.offsetWidth, from.w), dh = reach((event.clientY - now.y) * now.hy, el.offsetHeight, from.h);
-    // The opposite side stays where it is.
-    show({ w: from.w + dw, h: from.h + dh, x: from.x - (now.hx < 0 ? dw : 0), y: from.y - (now.hy < 0 ? dh : 0) });
-  }
-
-  function letGo() {
-    if (!pull.current) return;
-    pull.current = null;
-    delete word.current!.dataset.pulled;
-    show(grown.current);
-  }
-
-  /** Drops the next print under the mouse. It lies there a moment, then falls away. */
-  function scatter(event: PointerEvent) {
-    if (pull.current || still() || (event.target as Element).closest("a, button")) return;
-    const box = footer.current!.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
-    const { current: was } = last;
-    if (event.type === "pointermove" && (event.pointerType !== "mouse" || Math.hypot(x - was.x, y - was.y) < STRIDE)) return;
-    const print = prints.current!.children[was.next % PRINTS.length] as HTMLElement;
-    const lean = Math.max(-16, Math.min(16, (x - was.x) / 9)) + (was.next % 2 ? 5 : -5);
-    last.current = { x, y, next: was.next + 1 };
-    print.style.left = `${x}px`;
-    print.style.top = `${y}px`;
-    print.style.zIndex = String(was.next);
-    print.getAnimations().forEach((a) => a.cancel());
-    print.animate([
-      { opacity: 0, transform: `translate(-50%, -50%) rotate(${lean * 2}deg) scale(1.5)`, easing: "cubic-bezier(.2, .9, .3, 1.2)" },
-      { opacity: 1, transform: `translate(-50%, -50%) rotate(${lean}deg) scale(1)`, offset: 0.16 },
-      { opacity: 1, transform: `translate(-50%, -50%) rotate(${lean}deg) scale(1)`, offset: 0.62, easing: "cubic-bezier(.5, 0, .9, .5)" },
-      { opacity: 0, transform: `translate(-50%, 60%) rotate(${lean * 2.4}deg) scale(.9)` },
-    ], { duration: 1900 });
+    const form = event.currentTarget, vow = String(new FormData(form).get("vow") ?? "").trim();
+    if (!vow || busy.current) return;
+    form.reset();
+    (document.activeElement as HTMLElement | null)?.blur();
+    fly.current(vow);
   }
 
   return (
-    <footer ref={footer} className="finale" onPointerMove={scatter} onPointerDown={scatter}>
-      <div ref={word} className="finale-word" role="img" aria-label="VOW" onPointerMove={stretch} onPointerUp={letGo} onPointerCancel={letGo}>
-        <div className="finale-letters" aria-hidden>
-          {LETTERS.map(([letter, ...photos]) => (
-            <b key={letter}>{letter}{photos.map((photo, i) => <span key={i} style={{ "--photo": `url(${photo.src})` } as CSSProperties}>{letter}</span>)}</b>
-          ))}
-        </div>
-        <div className="finale-box" aria-hidden>
-          {HANDLES.map(([x, y], i) => (
-            <i key={i} style={{ left: `${50 + x * 50}%`, top: `${50 + y * 50}%`, cursor: CURSORS[i % 4] }} onPointerDown={(e) => { e.stopPropagation(); start(e, x, y); }} />
-          ))}
-          <span ref={size} className="finale-size" />
-          <MousePointer2 className="finale-cursor" size={30} />
-        </div>
-      </div>
-      <div ref={prints} className="finale-prints" aria-hidden>
-        {PRINTS.map((photo) => <span key={photo.src}><Image src={photo} alt="" sizes="200px" draggable={false} /></span>)}
+    <footer ref={footer} className="finale">
+      <svg className="sky sky-behind" aria-hidden>
+        <defs><path id="sky-arrive" /><path id="sky-fetch" /><path id="sky-away" /><path id="sky-across" />
+          <mask id="sky-flown" maskUnits="userSpaceOnUse" x="-100" y="-100" width="5000" height="5000"><path className="sky-trail" pathLength="1" /></mask>
+        </defs>
+        <use href="#sky-arrive" className="sky-dashes" mask="url(#sky-flown)" />
+        <g className="plane-at"><Plane /></g>
+      </svg>
+      <h2>So, what’s <em>your vow?</em></h2>
+      <svg className="sky sky-front" aria-hidden>
+        <text className="sky-words sky-edge" dy="9"><textPath href="#sky-away" /></text>
+        <text className="sky-words" dy="9"><textPath href="#sky-away" /></text>
+        <g className="plane-at"><Plane /></g>
+      </svg>
+      <div className="vow-answer">
+        <form className="vow-form" onSubmit={send}>
+          <input name="vow" aria-label="Your vow" placeholder="this year, I will…" maxLength={LONGEST} autoComplete="off" />
+          <button type="submit" className="primary" disabled={flying}>Let it fly <ArrowRight size={18} aria-hidden /></button>
+        </form>
+        <p role="status">{sent ? <>It’s out there now. To keep it, <Link href="/boards">put it on a board</Link>.</> : "Write it down and watch it go."}</p>
       </div>
       {children}
     </footer>
