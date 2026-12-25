@@ -5,15 +5,15 @@ import { ArrowRight, Clock, Search, X } from "lucide-react";
 import { ALL_IDEAS, FIRST_IDEAS } from "@/lib/images/ideas";
 import { forgetSearches, recentSearches, rememberSearch } from "@/lib/recent-searches";
 
-const MAX_SHOWN = 7;
-
 /** The search on Home and Discover: suggestions, recent searches and a clear button. */
-export function SearchBox({ value = "", placeholder, onSearch, onText, action, className = "" }: {
+export function SearchBox({ value = "", placeholder, onSearch, onText, action, most = 7, className = "" }: {
   value?: string; placeholder: string; onSearch: (query: string) => void;
   /** Hears every change as it's typed. */
   onText?: (text: string) => void;
   /** Words for the search button, in place of its arrow. */
-  action?: string; className?: string;
+  action?: string;
+  /** How many suggestions to show. */
+  most?: number; className?: string;
 }) {
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(false);
@@ -30,7 +30,7 @@ export function SearchBox({ value = "", placeholder, onSearch, onText, action, c
   const past = recent.filter((s) => s.toLowerCase().includes(words) && s.toLowerCase() !== words).slice(0, words ? 2 : 4);
   const ideas = (words ? ALL_IDEAS.filter((i) => i.toLowerCase().includes(words) && i.toLowerCase() !== words) : FIRST_IDEAS)
     .filter((i) => !past.some((s) => s.toLowerCase() === i.toLowerCase()));
-  const options = [...past, ...ideas].slice(0, MAX_SHOWN);
+  const options = [...past, ...ideas].slice(0, most);
   const shown = open && options.length > 0;
 
   function search(query: string) {
@@ -68,7 +68,7 @@ export function SearchBox({ value = "", placeholder, onSearch, onText, action, c
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
       <Search size={20} strokeWidth={1.5} aria-hidden />
       <input ref={input} type="text" name="q" enterKeyHint="search" role="combobox" aria-label="Search for inspiration" aria-expanded={shown} aria-controls={listId}
-        aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined} aria-autocomplete="list" autoComplete="off" maxLength={100}
+        aria-activedescendant={shown && active >= 0 ? `${listId}-${active}` : undefined} aria-autocomplete="list" autoComplete="off" spellCheck={false} maxLength={100}
         placeholder={placeholder} value={text} onFocus={show} onClick={show} onKeyDown={onKeyDown}
         onChange={(e) => { setText(e.target.value); setOpen(true); setActive(-1); }} />
       {text && (

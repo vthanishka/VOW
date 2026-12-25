@@ -49,7 +49,6 @@ export function HeroSection() {
           <span className="hero-strip">deserve a space of</span>{" "}
           <Movable cut="own" tilt={2.5} paper="blue" onTouched={onTouched}><em>their own.</em></Movable>
         </h1>
-        <p>Collect the things that inspire you, build the worlds you imagine, and keep the memories of everything you become.</p>
         <LandingSearch onText={setDream} />
         {touched && <button type="button" className="hero-reset" onClick={() => { setRound(round + 1); setTouched(false); }}><RotateCcw size={15} aria-hidden /> Put it all back</button>}
       </div>
