@@ -139,6 +139,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 }
 .thing-laptop, .thing-prints, .thing-journal { --off: 26vw; --spin: 9deg; }
 @keyframes slide-off { to { transform: translate(var(--off, -26vw), 6vh) rotate(var(--spin, -9deg)); } }
+@keyframes drift-in { from { transform: translateX(var(--drift, -16vw)); } }
 @keyframes sink { to { transform: translateY(16vh); } }
 
 .cut-line { position: relative; height: 110px; overflow: clip; }
@@ -159,25 +160,35 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 @keyframes cut-across { from { left: 0%; } to { left: 102%; } }
 @keyframes snipping { to { transform: scale(.9, 1); } }
 
-/* How it works. The section is much taller than the screen while its contents stay put, so all four steps
-   play before the page moves on. --at runs from 0 to 4. */
-.journey { --nav: 72px; --at: 0; position: relative; height: calc(100svh - var(--nav) + 340svh); scroll-margin-top: var(--nav); }
-.journey-pinned { position: sticky; top: var(--nav); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; align-items: center; gap: clamp(18px, 4svh, 44px) clamp(32px, 7vw, 120px); max-width: 1500px; height: calc(100svh - var(--nav)); margin: 0 auto; padding: 20px var(--gutter) 28px; }
-.landing .journey h2 { grid-column: 1 / -1; font-size: clamp(40px, min(6.4vw, 11svh), 104px); }
-.journey h2 em { color: var(--cherry); }
-.journey-stage { position: relative; justify-self: start; width: min(100%, (100svh - var(--nav) - 92px - min(6.4vw, 11svh)) * 1.2); aspect-ratio: 6 / 5; container-type: inline-size; }
-/* A new mat for every step. */
-.stage-mat { position: absolute; inset: 0; border-radius: 36px; opacity: 0; transition: opacity .8s; }
-.stage-mat:first-child { opacity: 1; }
+/* How it works. First the headline, as big as it goes. */
+.landing .journey-title { display: grid; gap: .04em; padding: clamp(70px, 15svh, 150px) var(--gutter) clamp(80px, 17svh, 170px); font-size: min(14.4vw, 34svh); line-height: .96; letter-spacing: -.045em; white-space: nowrap; }
+.journey-title em { justify-self: end; color: var(--cherry); }
+/* Then each step fills the screen. The section is much taller than the screen while its contents stay put,
+   so all four steps play before the page moves on. --at runs from 0 to 4. */
+.journey { --at: 0; --tint: var(--cherry); --words: var(--cocoa); position: relative; height: 440svh; color: var(--words); }
+[data-step="2"].journey { --tint: #f7c3d2; --words: #fff; }
+[data-step="3"].journey { --tint: #4d0d20; }
+.journey-pinned { position: sticky; top: 0; height: 100svh; overflow: clip; }
+/* A new mat slides up for every step. */
+.stage-mat { position: absolute; inset: 0; clip-path: inset(100% 0 0 0 round 90px 90px 0 0); transition: clip-path .9s cubic-bezier(.6, 0, .1, 1); }
+.stage-mat[data-laid] { clip-path: inset(0 0 0 0 round 0 0 0 0); }
+.landing .journey-word, .journey-it { position: absolute; margin: 0; color: var(--tint); font: 400 min(23vw, 45svh)/.86 var(--serif); letter-spacing: -.055em; transition: color .7s; }
+.landing .journey-word { top: 5svh; left: calc(var(--gutter) - .04em); width: 3em; height: .86em; overflow: clip; overflow-clip-margin: .02em; translate: calc(var(--at) * .7vw) 0; }
+.journey-it { right: var(--gutter); bottom: 5svh; font-style: italic; translate: calc(var(--at) * -.7vw) 0; }
+/* The verbs roll over letter by letter, like a departures board. */
+.journey-verb { position: absolute; inset: 0; white-space: nowrap; }
+.journey-verb > span { display: inline-block; transition: transform .75s cubic-bezier(.6, 0, .1, 1) calc(var(--n) * 45ms); }
+.journey-verb[data-place="above"] > span { transform: translateY(-110%); }
+.journey-verb[data-place="below"] > span { transform: translateY(110%); }
+.journey-stage { position: absolute; bottom: 5svh; left: 59%; width: min(42vw, 75svh); aspect-ratio: 6 / 5; translate: -50% 0; container-type: inline-size; }
 .mat-blush { --lines: #ffffffd9; --fine: #ffffff8c; --mat: radial-gradient(ellipse 70% 75% at 50% 45%, #fde4eb, #f7c3d2); }
-[data-step="1"] .mat-blush, [data-step="2"] .mat-wine { opacity: 1; }
 .journey-photo { position: absolute; z-index: 2; overflow: hidden; border: 1.1cqw solid #fff; border-radius: var(--soft); background: #fff; box-shadow: 0 2px 4px #1a040b2e, 0 22px 34px -18px #1a040b99; transition: all .9s cubic-bezier(.5, 0, .1, 1); }
 .journey-photo img { display: block; width: 100%; height: 100%; border-radius: 9px; object-fit: cover; }
 .prop { position: absolute; opacity: 0; translate: 0 24px; transition: opacity .4s, translate .7s var(--ease); }
 [data-step="0"] .prop-search, [data-step="1"] .prop-folder, [data-step="2"] .prop-paper, [data-step="3"] .prop-journal { opacity: 1; translate: 0 0; transition-delay: .1s; }
-.prop-search { top: 7%; left: 7%; display: flex; align-items: center; gap: 12px; width: 86%; padding: 2.4cqw 3.6cqw; border-radius: var(--pill); background: #fff; color: var(--cocoa); font-size: clamp(15px, 3.2cqw, 20px); }
+.prop-search { top: 7%; left: 7%; display: flex; align-items: center; gap: 12px; width: 86%; padding: 2.4cqw 3.6cqw; border-radius: var(--pill); background: #fff; color: var(--cherry); font: 600 clamp(19px, 4.6cqw, 29px)/1.1 var(--hand); }
 /* The search types itself as the step begins. */
-.typed { overflow: hidden; width: calc(clamp(.12, var(--at) * 4, 1) * 5.2em); border-right: 1.5px solid var(--cherry); white-space: nowrap; }
+.typed { overflow: hidden; width: calc(clamp(.12, var(--at) * 4, 1) * 4.1em); border-right: 1.5px solid var(--cherry); white-space: nowrap; }
 .prop-folder { inset: 26% 16% 8%; }
 .prop-folder .folder-back { inset: 0; width: 100%; height: 100%; fill: #4d0d20; }
 
@@ -220,19 +231,17 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 [data-step="3"] .photo-bouquet { top: 60%; left: 73%; width: 14%; height: 24%; }
 [data-step="3"] .photo-rack { top: 60%; left: 58%; width: 13.5%; height: 24%; }
 
-.journey-steps { min-height: 430px; margin: 0; padding: 0; list-style: none; }
-.journey-steps li { position: relative; border-top: 1px solid var(--line); }
-/* The line above a step fills up as you scroll through it. */
-.journey-steps li::before { content: ""; position: absolute; top: -1px; right: 0; left: 0; height: 2px; background: var(--cherry); scale: clamp(0, var(--at) - var(--i), 1) 1; transform-origin: left; }
-.journey-steps h3 { margin: 0; font: inherit; }
-.journey-steps h3 button, .journey-steps h3 button:hover:not(:disabled) { gap: 20px; width: 100%; min-height: 64px; padding: 8px 0; border: 0; border-radius: 0; background: none; color: #7d6a70; font: 400 clamp(26px, 2.7vw, 40px)/1.1 var(--serif); letter-spacing: -.02em; text-align: left; transition: color .4s; }
-.journey-steps h3 button:hover:not(:disabled), .journey-steps [data-open] h3 button:is(*, :hover:not(:disabled)) { color: var(--cocoa); }
-/* The step you're on. */
-.journey-name { transition: font-size .45s var(--ease); }
-.journey-steps [data-open] .journey-name { color: var(--cherry); font-size: 1.45em; font-style: italic; }
-.journey-number { width: 26px; font: 400 14px/1 var(--sans); letter-spacing: 0; }
-.journey-steps li > div { max-width: 480px; padding: 2px 0 20px 46px; animation: rise .5s var(--ease); }
-.journey-name-small { display: none; }
+/* One short line, and four small names that fill up as you scroll through them. */
+.journey-steps { position: absolute; bottom: 6svh; left: var(--gutter); display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(16px, 4svh, 36px) 10px; width: min(27vw, 420px); margin: 0; padding: 0; list-style: none; }
+.journey-steps li { display: contents; }
+.journey-steps h3 { position: relative; grid-row: 2; margin: 0; border-top: 2px solid color-mix(in srgb, currentColor 25%, transparent); font: inherit; }
+.journey-steps h3::before { content: ""; position: absolute; top: -2px; right: 0; left: 0; height: 2px; background: currentColor; scale: clamp(0, var(--at) - var(--i), 1) 1; transform-origin: left; }
+.journey-steps h3 button, .journey-steps h3 button:hover:not(:disabled) { width: 100%; min-height: 44px; padding: 6px 0; border: 0; border-radius: 6px; background: none; color: inherit; font: 500 15px/1.2 var(--sans); }
+.journey-steps h3 button:hover { text-decoration: underline; text-underline-offset: 5px; }
+.journey-steps li > div { grid-column: 1 / -1; grid-row: 1; align-self: end; animation: rise .6s .25s var(--ease) backwards; }
+.journey-steps li > div[hidden] { display: none; }
+.landing .journey-steps p { margin-bottom: 8px; font-size: clamp(20px, 1.75vw, 30px); line-height: 1.3; text-wrap: balance; }
+.journey .text-link { color: inherit; font-size: 17px; }
 
 .recent-work { max-width: 1500px; margin: 0 auto; padding: clamp(64px, 8vw, 130px) var(--gutter); }
 .landing .recent-work h2 { margin: 0 0 clamp(28px, 4vw, 56px); }
@@ -301,6 +310,9 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
+    .journey { animation: sheet-up linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+    .journey-title > * { animation: drift-in linear both; animation-timeline: view(); animation-range: cover 0% cover 42%; }
+    .journey-title > em { --drift: 16vw; }
     .meet-track { view-timeline: --meet; }
     .meet { animation: sheet-up linear both; animation-timeline: --meet; animation-range: entry 0% entry 100%; }
     .finale { view-timeline: --end; animation: sheet-up linear both; animation-timeline: --end; animation-range: entry 0% entry 100%; }
@@ -312,6 +324,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
   }
 }
 @keyframes sheet-up { from { clip-path: inset(0 5% 0 5% round 90px 90px 0 0); } 70% { clip-path: inset(0 0 0 0 round 56px 56px 0 0); } to { clip-path: inset(0 0 0 0 round 0 0 0 0); } }
+@keyframes drift-in { from { transform: translateX(var(--drift, -16vw)); } }
 @keyframes sink { to { transform: translateY(-9svh) scale(.94); } }
 @keyframes sink-dark { to { opacity: .6; } }
 
@@ -342,7 +355,6 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 }
 @media (max-width: 640px) {
   .landing-nav { position: relative; padding-top: 14px; }
-  .journey { --nav: 0px; }
   .landing-nav nav { padding: 4px 18px; }
   .hero { margin-top: -118px; padding-top: 150px; }
   .landing-nav nav { width: 100%; justify-content: space-between; gap: 0 10px; }
@@ -356,20 +368,12 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
     .hero .suggestions ul { columns: 1; }
     .landing-search > button > span { display: none; }
     .landing-search > button > span + svg { display: block; }
-  .journey-pinned { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 18px; padding-block: 20px; }
-  .journey-stage { justify-self: center; width: min(100%, 54svh); }
-  .landing .journey h2 { font-size: clamp(34px, 11vw, 64px); }
-  /* The four numbers sit in one row, with the open step below them. */
-  .journey-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 8px; width: 100%; min-height: 206px; align-content: start; }
-  .journey-steps li { display: contents; }
-  .journey-steps li::before { content: none; }
-  .journey-steps h3 { position: relative; grid-row: 1; border-top: 1px solid var(--edge); }
-  .journey-steps li h3::before { content: ""; position: absolute; top: -1px; right: 0; left: 0; height: 2px; background: var(--cherry); scale: clamp(0, var(--at) - var(--i), 1) 1; transform-origin: left; }
-  .journey-steps h3 button, .journey-steps h3 button:hover:not(:disabled) { min-height: 44px; padding: 4px 0; }
-  .journey-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .journey-steps li > div { grid-column: 1 / -1; grid-row: 2; padding: 6px 0 0; }
-  .journey-steps li > div[hidden] { display: none; }
-  .journey-name-small { display: block; margin-bottom: 6px; color: var(--cocoa); font: 400 30px/1.1 var(--serif); letter-spacing: -.02em; }
+  .landing .journey-word, .journey-it { font-size: min(37vw, 24svh); }
+  .landing .journey-word { top: 6svh; }
+  .journey-it { bottom: 21svh; }
+  .journey-stage { top: 21svh; bottom: auto; left: 50%; width: min(90vw, 51svh); }
+  .journey-steps { bottom: 3svh; width: calc(100% - var(--gutter) * 2); }
+  .journey-steps li > div { max-width: 62%; }
   .prop-journal { border-width: 6px; }
   .prop-journal::after { left: calc(50% - 20px); width: 40px; background-size: 40px 21px; }
   .recent-work ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
@@ -387,8 +391,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 /* Too short to hold everything still: the steps change when tapped instead. */
 @media (max-height: 520px) {
   .journey { height: auto; }
-  .journey-pinned { position: static; height: auto; }
-  .journey-stage { width: 100%; }
+  .journey-pinned { position: relative; height: max(100svh, 400px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .landing *, [data-entering] * { animation: none !important; transition: none !important; }
