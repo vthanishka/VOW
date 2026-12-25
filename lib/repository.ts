@@ -66,6 +66,9 @@ const isMonth: Check = (v) => Number.isInteger(v) && (v as number) >= 0 && (v as
 const isChapter = shape({
   month: isMonth, title: text, subtitle: text, reflection: text, paper: isPaper,
   stickers: list(shape({ id, sticker: text, color: text, x: number, y: number, rotation: number })),
+  look: optional(text),
+  places: optional(list(shape({ id, x: number, y: number, width: size, rotation: number }))),
+  ink: optional(list(shape({ id, color: text, size, points: list(number) }))),
 });
 const isReviewItem = shape({ id, section: text, title: text, text, memoryId: textOrNull, imageId: textOrNull });
 const isLibrary = shape({

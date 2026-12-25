@@ -1,7 +1,7 @@
 import { addToBoard, createBoard } from "./boards.ts";
 import { rememberImages } from "./collecting.ts";
 import { MAX_NAME_LENGTH, UserError } from "./names.ts";
-import type { Achievement, Chapter, ImageAsset, Library, Memory, ReviewItem, Yearbook } from "./types.ts";
+import type { Achievement, Chapter, ImageAsset, Library, Memory, Place, ReviewItem, Yearbook } from "./types.ts";
 
 /** Rules for yearbooks. VOW never decides that a memory means a goal was reached; people do. */
 
@@ -82,6 +82,49 @@ export function editChapter(library: Library, id: string, month: number, edit: (
     return { ...y, chapters: [...y.chapters.filter((c) => c.month !== month), { ...chapter, ...edit(chapter), month }] };
   });
 }
+
+/** The month's own words share the spread with its memories. */
+export const WORDS = "words";
+/** How tall a spread is, as a percentage of its width. */
+const SPREAD_HEIGHT = 70;
+/** Loose, but never on top of each other: four on the left page, three on the right. */
+const SPOTS = [[5, 15.5, 19, -3], [26.5, 14.5, 17, 2.5], [55, 5, 18, 2], [6.5, 42, 17, 2], [76, 40, 18, -2.5], [26, 40.5, 18, -2], [55.5, 38, 18, -1.5]];
+const COLUMNS = [5, 27, 55, 77];
+
+/** Where the nth thing on a spread goes until someone moves it. A busy month carries on further down a longer page. */
+function spot(n: number): Omit<Place, "id"> {
+  if (n < SPOTS.length) { const [x, y, width, rotation] = SPOTS[n]; return { x, y, width, rotation }; }
+  const extra = n - SPOTS.length;
+  return { x: COLUMNS[extra % 4], y: 67 + Math.floor(extra / 4) * 26, width: 18, rotation: extra % 2 ? 2 : -2 };
+}
+
+/** Everything on a month's spread, from the bottom of the pile to the top. */
+export function placesOn(chapter: Chapter, memoryIds: string[]): Place[] {
+  const ids = [WORDS, ...memoryIds], moved = (chapter.places ?? []).filter((p) => ids.includes(p.id));
+  const rest = ids.filter((id) => !moved.some((p) => p.id === id)).map((id) => ({
+    id, ...(id === WORDS ? { x: 75, y: 6, width: 20, rotation: 1.5 } : spot(memoryIds.indexOf(id))),
+  }));
+  return [...rest, ...moved];
+}
+
+export const emptySpots = (used: number, wanted: number): Place[] =>
+  Array.from({ length: Math.max(0, wanted - used) }, (_, i) => ({ id: `empty-${used + i}`, ...spot(used + i) }));
+
+export const spreadHeight = (places: Place[]) => Math.max(SPREAD_HEIGHT, ...places.map((p) => p.y + p.width * 1.35 + 5));
+
+/** Keeps a piece on the pages and at a readable size. */
+export function keepOnSpread(place: Place): Place {
+  const round = (value: number) => Math.round(value * 100) / 100;
+  const width = Math.max(11, Math.min(44, place.width));
+  return {
+    id: place.id, width: round(width), x: round(Math.max(1, Math.min(99 - width, place.x))),
+    y: round(Math.max(1, Math.min(260, place.y))), rotation: round(((place.rotation + 540) % 360) - 180),
+  };
+}
+
+/** Puts a piece somewhere else, on top of whatever is there. */
+export const movePiece = (library: Library, id: string, month: number, place: Place) =>
+  editChapter(library, id, month, (c) => ({ places: [...(c.places ?? []).filter((p) => p.id !== place.id), keepOnSpread(place)] }));
 
 export type MemoryDetails = Omit<Memory, "id" | "createdAt" | "imageIds">;
 

@@ -115,6 +115,12 @@ export type Board = {
   elements: BoardElement[];
 };
 
+/** Where something is stuck on an open spread. Everything is a percentage of the spread's width, so a taller page never moves it. */
+export type Place = { id: string; x: number; y: number; width: number; rotation: number };
+
+/** One line drawn with the pen. Points run x, y, x, y in thousandths of the spread's width. */
+export type InkLine = { id: string; color: string; size: number; points: number[] };
+
 /** One month of a Yearbook. Months only exist once someone writes in them. */
 export type Chapter = {
   month: number;
@@ -122,7 +128,12 @@ export type Chapter = {
   subtitle: string;
   reflection: string;
   paper: PaperName;
-  /** Positions are percentages of the page, so they suit any screen. */
+  /** How the pages look. Months without one get their own from the calendar. */
+  look?: string;
+  /** Only what someone has moved, in stacking order. The rest falls into place by itself. */
+  places?: Place[];
+  ink?: InkLine[];
+  /** Positions are percentages of the left page. Past 100 across is the right page. */
   stickers: { id: string; sticker: string; color: string; x: number; y: number; rotation: number }[];
 };
 

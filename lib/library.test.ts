@@ -9,7 +9,7 @@ import { FOLDER_COLORS, folderColor } from "./folders.ts";
 import { load, OLD_STORAGE_KEY, parse, read, STORAGE_KEY, update } from "./repository.ts";
 import type { ImageAsset, Library } from "./types.ts";
 import {
-  achievementsOf, boardFromReview, chapterOf, createYearbook, deleteMemory, deleteYearbook, editChapter, editReviewItem, memoriesOf,
+  achievementsOf, boardFromReview, chapterOf, movePiece, placesOn, spreadHeight, createYearbook, deleteMemory, deleteYearbook, editChapter, editReviewItem, memoriesOf,
   moveAchievement, moveReviewItem, removeReviewItem, saveAchievement, saveMemory, tagsFrom, toggleHighlight, type MemoryDetails,
 } from "./yearbooks.ts";
 import { createWorkspace, deleteWorkspace, emptyLibrary, renameWorkspace, switchWorkspace } from "./workspaces.ts";
@@ -311,6 +311,23 @@ test("chapters are only kept for months someone changed", () => {
   l = editChapter(editChapter(l, book, 4, () => ({ title: "Little moments" })), book, 4, () => ({ reflection: "Slow." }));
   assert.equal(l.yearbooks[0].chapters.length, 1);
   assert.deepEqual([chapterOf(l.yearbooks[0], 4).title, chapterOf(l.yearbooks[0], 4).reflection], ["Little moments", "Slow."]);
+});
+
+test("things on a spread fall into place, and stay where they are put", () => {
+  let l = createYearbook(emptyLibrary(), 2026);
+  const book = l.yearbooks[0].id, ids = Array.from({ length: 12 }, (_, i) => `m${i}`);
+  const on = () => placesOn(chapterOf(l.yearbooks[0], 2), ids);
+  assert.equal(on().length, 13);
+  assert.equal(spreadHeight(placesOn(chapterOf(l.yearbooks[0], 2), ids.slice(0, 7))), 70);
+  assert.ok(spreadHeight(on()) > 90);
+  l = movePiece(l, book, 2, { id: "m1", x: 400, y: -5, width: 20, rotation: 350 });
+  assert.deepEqual(on().at(-1), { id: "m1", x: 79, y: 1, width: 20, rotation: -10 });
+  l = movePiece(l, book, 2, { id: "m0", x: 10, y: 10, width: 20, rotation: 0 });
+  assert.deepEqual(on().slice(-2).map((p) => p.id), ["m1", "m0"]);
+  l = editChapter(l, book, 2, () => ({ look: "gingham", ink: [{ id: "i", color: "#8e1230", size: 3, points: [1, 2, 3, 4] }] }));
+  const storage = fakeStorage();
+  update(storage, () => l);
+  assert.deepEqual(read(load(storage)).library.yearbooks[0].chapters, l.yearbooks[0].chapters);
 });
 
 test("a star fills Year in Review, and editing the review leaves the memory alone", () => {

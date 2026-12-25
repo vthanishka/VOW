@@ -22,6 +22,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // A window opened from this one, or a file picker, says "cancel" up here too. Only our own counts.
+        if (event.target !== event.currentTarget) return;
         event.preventDefault();
         onClose();
       }}

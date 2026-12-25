@@ -4,23 +4,30 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { X } from "lucide-react";
 import { STICKERS, stickerPath } from "@/lib/stickers";
 import type { Chapter } from "@/lib/types";
+import { OBJECTS } from "./looks";
 
 type Sticker = Chapter["stickers"][number];
-const clamp = (value: number) => Math.max(2, Math.min(98, value));
+/** Across, 0 to 100 is the left page and 100 to 200 the right one. Down, 100 is the bottom of a page of ordinary length. */
+const PAGE_DOWN = 0.68;
+const clamp = (value: number, most: number) => Math.max(2, Math.min(most, value));
 
-/** Stickers stuck on a page. While decorating, they can be dragged, or moved with the arrow keys. */
-export function PageStickers({ stickers, editing, onChange }: { stickers: Sticker[]; editing: boolean; onChange: (stickers: Sticker[]) => void }) {
+/** Stickers and small things left on the pages. They wobble when poked. While decorating, they can be dragged, or moved with the arrow keys. */
+export function PageStickers({ stickers, height, editing, onChange }: {
+  stickers: Sticker[]; height: number; editing: boolean; onChange: (stickers: Sticker[]) => void;
+}) {
   const page = useRef<HTMLDivElement>(null);
   const [moving, setMoving] = useState<Sticker | null>(null);
-  const place = (next: Sticker) => onChange(stickers.map((s) => (s.id === next.id ? next : s)));
+  const lowest = height / PAGE_DOWN - 2;
+  const place = (next: Sticker) => onChange([...stickers.filter((s) => s.id !== next.id), next]);
 
   function follow(event: PointerEvent, sticker: Sticker) {
     const box = page.current!.getBoundingClientRect();
-    return { ...sticker, x: clamp(((event.clientX - box.left) / box.width) * 100), y: clamp(((event.clientY - box.top) / box.height) * 100) };
+    return { ...sticker, x: clamp(((event.clientX - box.left) / box.width) * 200, 198), y: clamp(((event.clientY - box.top) / box.width) * 100 / PAGE_DOWN, lowest) };
   }
   function onKeyDown(event: KeyboardEvent, sticker: Sticker) {
-    const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
-    if (step) place({ ...sticker, x: clamp(sticker.x + step[0]), y: clamp(sticker.y + step[1]) });
+    const step = { ArrowLeft: [-2, 0], ArrowRight: [2, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+    const next = step && { ...sticker, x: clamp(sticker.x + step[0], 198), y: clamp(sticker.y + step[1], lowest) };
+    if (next) onChange(stickers.map((s) => (s.id === next.id ? next : s)));
     else if (event.key === "Delete" || event.key === "Backspace") onChange(stickers.filter((s) => s.id !== sticker.id));
     else return;
     event.preventDefault();
@@ -30,10 +37,17 @@ export function PageStickers({ stickers, editing, onChange }: { stickers: Sticke
     <div ref={page} className="page-stickers" data-editing={editing || undefined}>
       {stickers.map((saved) => {
         const s = moving?.id === saved.id ? moving : saved;
-        const label = STICKERS.find((k) => k.id === s.sticker)?.label ?? "Sticker";
-        const style = { left: `${s.x}%`, top: `${s.y}%`, rotate: `${s.rotation}deg` };
-        const picture = <svg viewBox="0 0 100 100" aria-hidden fill={s.color}><path d={stickerPath(s.sticker)} /></svg>;
-        if (!editing) return <span key={s.id} style={style}>{picture}</span>;
+        const object = OBJECTS.find((o) => o.id === s.sticker);
+        const label = object?.label ?? STICKERS.find((k) => k.id === s.sticker)?.label ?? "Sticker";
+        const style = { left: `${s.x / 2}cqw`, top: `${s.y * PAGE_DOWN}cqw`, width: `${object?.width ?? 5}cqw`, rotate: `${s.rotation}deg` };
+        const picture = object ? <img src={`/desk/${object.id}.webp`} alt="" draggable={false} />
+          : <svg viewBox="0 0 100 100" aria-hidden fill={s.color}><path d={stickerPath(s.sticker)} /></svg>;
+        if (!editing) {
+          return (
+            <span key={s.id} style={style} aria-hidden onClick={(e) => e.currentTarget.firstElementChild!.animate(
+              [{ rotate: "0deg" }, { rotate: "-16deg", scale: 1.12 }, { rotate: "12deg" }, { rotate: "-7deg" }, { rotate: "0deg" }], { duration: 620, easing: "ease-out" })}>{picture}</span>
+          );
+        }
         return (
           <span key={s.id} style={style}>
             <button type="button" className="sticker" aria-label={`${label} sticker. Move with the arrow keys.`} onKeyDown={(e) => onKeyDown(e, s)}
