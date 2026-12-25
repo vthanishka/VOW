@@ -42,7 +42,7 @@ test("Pexels searches combine words, category and filters", async () => {
   const result = await provider.search(search("q=paris&category=travel&orientation=portrait&color=blue&page=2"));
   assert.equal(calls[0].url.pathname, "/v1/search");
   assert.deepEqual(Object.fromEntries(calls[0].url.searchParams), {
-    page: "2", per_page: "24", query: "paris travel", orientation: "portrait", color: "blue",
+    page: "2", per_page: "40", query: "paris travel", orientation: "portrait", color: "blue",
   });
   assert.equal(new Headers(calls[0].init.headers).get("Authorization"), "secret");
   assert.equal(result.nextPage, 3);
@@ -106,7 +106,7 @@ test("starter photos: matches come first, best match on top", async () => {
 test("starter photos: a search with no match says so and still shows photos", async () => {
   const result = await starterProvider.search(search("q=zebra"));
   assert.equal(result.matches, 0);
-  assert.equal(result.images.length, 24);
+  assert.equal(result.images.length, 40);
   assert.equal((await starterProvider.search(search())).matches, undefined);
 });
 

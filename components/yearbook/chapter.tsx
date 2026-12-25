@@ -41,6 +41,7 @@ export function ChapterSpread({ library, yearbook, month, run, say, onAdd, onEdi
       <div className="spread" key={month}>
         <section className="page left-page" aria-labelledby="chapter-title">
           {chapter.paper !== "plain" && <svg className="page-paper" aria-hidden><Parts parts={paperParts(chapter.paper, 1400, 2600, 26)} /></svg>}
+          <div className="page-flow"><div className="page-content">
           <header>
             {chapter.title && <p className="chapter-month">{MONTHS[month]}</p>}
             <h2 id="chapter-title">{chapter.title || MONTHS[month]}</h2>
@@ -99,10 +100,13 @@ export function ChapterSpread({ library, yearbook, month, run, say, onAdd, onEdi
             </div>
           )}
           {month > 0 && <Link className="page-turn" href={link(month - 1)} scroll={false}><ChevronLeft size={16} aria-hidden /> {MONTHS[month - 1]}</Link>}
+          </div></div>
         </section>
         <section className="page right-page" aria-label={`${MONTHS[month]} record`}>
+          <div className="page-flow"><div className="page-content">
           <MonthlyRecord library={library} yearbook={yearbook} month={month} run={run} say={say} />
           {month < 11 && <Link className="page-turn" href={link(month + 1)} scroll={false}>{MONTHS[month + 1]} <ChevronRight size={16} aria-hidden /></Link>}
+          </div></div>
         </section>
       </div>
 

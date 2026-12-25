@@ -14,7 +14,7 @@ export function AccountGate({ children }: { children: (account: SignedIn) => Rea
     case "signed-out": // LoginRequired is taking them to the login page.
       return <p role="status">Loading…</p>;
     case "unconfigured":
-      return <Empty title="Accounts aren’t connected yet">Add the Firebase settings described in the README, then refresh. Everything else in VOW works without them.</Empty>;
+      return <Empty title="Accounts open soon">This part needs an account, and accounts aren’t switched on yet. Your boards, saved photos and Yearbook all work without one.</Empty>;
     case "signed-in":
       return children(account);
   }

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { FormDialog } from "@/components/dialog";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
+import { PageTop } from "@/components/page-top";
 import { count } from "@/lib/names";
 import type { Yearbook } from "@/lib/types";
 import { useNotice } from "@/lib/use-library";
@@ -20,11 +21,14 @@ export function Yearbooks() {
   const { notice, say } = useNotice();
 
   return (
-    <LibraryGate>
+    <LibraryGate title="Yearbook">
       {(library) => (
         <>
-          <button type="button" className="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /> New yearbook</button>
-          <Notice notice={notice} />
+          <PageTop title="Yearbook" note="Boards hold what you imagine. This is for what really happened.">
+            <button type="button" className="primary" onClick={() => setCreating(true)}><Plus size={16} aria-hidden /> New yearbook</button>
+          </PageTop>
+          <div className="toast"><Notice notice={notice} /></div>
+          <div className="pane book-shelf">
           {library.yearbooks.length === 0 && <Empty title="No yearbooks yet">Every era deserves a book. Start one for this year, or go back to a year you’d like to remember.</Empty>}
           <ul className="books">
             {library.yearbooks.map((yearbook) => {
@@ -44,7 +48,9 @@ export function Yearbooks() {
                 </li>
               );
             })}
+            {library.yearbooks.length > 0 && <li><button type="button" className="ghost-book" onClick={() => setCreating(true)}><Plus size={26} aria-hidden /> Another era</button></li>}
           </ul>
+          </div>
           {creating && (
             <FormDialog title="New yearbook" submitLabel="Create" onClose={() => setCreating(false)}
               change={(l, form) => createYearbook(l, Number(form.get("year")))} onDone={(form) => say(`Created your ${form.get("year")} yearbook. New era unlocked.`)}>

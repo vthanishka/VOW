@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bodoni_Moda, Caveat, Instrument_Sans } from "next/font/google";
 import "./globals.css";
+import "./sections.css";
 
 const serif = Bodoni_Moda({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-serif" });
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });

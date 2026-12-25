@@ -17,7 +17,7 @@ type Props = { roomId: string; me: string; partner: string | null; startBoard: s
 
 /** Choosing what to show. Everything here stays in this browser until the last button is pressed. */
 export function Choose(props: Props) {
-  return <LibraryGate>{(library) => <Picker {...props} library={library} />}</LibraryGate>;
+  return <LibraryGate title="Room">{(library) => <Picker {...props} library={library} />}</LibraryGate>;
 }
 
 function Picker({ roomId, me, partner, startBoard, library }: Props & { library: Library }) {

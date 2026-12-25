@@ -5,16 +5,30 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AccountGate, type SignedIn } from "@/components/account/account-gate";
 import { Dialog } from "@/components/dialog";
-import { Empty, Notice } from "@/components/library-gate";
+import { Notice } from "@/components/library-gate";
+import { PageTop } from "@/components/page-top";
+import { Steps } from "./steps";
 import { isRevealed, partnerOf, roomMessage, type Room } from "@/lib/rooms";
 import { createRoom, watchRooms } from "@/lib/rooms-store";
+import { useAccount } from "@/lib/use-account";
 import { useLibrary } from "@/lib/use-library";
 import { useTask } from "./use-task";
 import "./rooms.css";
 
 export function Rooms() {
-  return <AccountGate>{(account) => <RoomList me={account} />}</AccountGate>;
+  const { status } = useAccount();
+  if (status === "signed-in") return <AccountGate>{(account) => <RoomList me={account} />}</AccountGate>;
+  return (
+    <>
+      <PageTop title="Rooms" note={NOTE} />
+      <Steps>
+        {status === "unconfigured" ? <p>Accounts open soon. Rooms will need one.</p> : <p role="status">Loading…</p>}
+      </Steps>
+    </>
+  );
 }
+
+const NOTE = "Two people, one big dream. Nothing is revealed until you’ve both said yes.";
 
 /** Where a room has got to, in a few words. */
 export function roomStatus(room: Room, me: string): string {
@@ -46,35 +60,30 @@ function RoomList({ me }: { me: SignedIn }) {
 
   return (
     <>
+      <PageTop title="Rooms" note={NOTE}><button type="button" className="primary" onClick={() => setCreating(true)}>Make a room</button></PageTop>
       {board && <p className="banner">Sharing from “{board.name}”. Make a room, or open one below. You’ll choose exactly which pieces to show.</p>}
-      <button type="button" className="primary" onClick={() => setCreating(true)}>Make a room</button>
       {problem ? <p role="alert" className="error">{problem}</p> : !rooms && <p role="status">Loading your rooms…</p>}
       {rooms?.length === 0 && (
-        <Empty title="No rooms yet">Got a bestie with big dreams? Make a room, then send them the link.</Empty>
+        <Steps><p>No rooms yet. Got a bestie with big dreams?</p><button type="button" className="primary" onClick={() => setCreating(true)}>Make your first room</button></Steps>
       )}
-      <ul className="room-list">
-        {rooms?.map((room) => {
-          const partner = partnerOf(room, me.id);
-          return (
-            <li key={room.id}>
-              <Link href={to(room.id)}>
-                <strong>{room.name}</strong>
-                <span>{partner ? `You and ${room.names[partner]}` : "Just you so far"}</span>
-                <span className="muted">{roomStatus(room, me.id)}</span>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-      <section className="room-steps" aria-labelledby="steps-title">
-        <h2 id="steps-title">How a room works</h2>
-        <ol>
-          <li><strong>Invite one person</strong>They open your link and log in. A link works once, for a week, and you can cancel it.</li>
-          <li><strong>Each choose your pieces</strong>Pick from your own boards and say what each piece means to you. Your choices stay in your browser until you confirm.</li>
-          <li><strong>Bring them together</strong>When you’ve both confirmed, both sides appear at once. Then make something new on a Shared Sheet.</li>
-        </ol>
-        <p className="muted">Your original boards never change, and nobody in a room can see them.</p>
-      </section>
+      {rooms && rooms.length > 0 && (
+        <div className="pane board-wall mat mat-blue">
+          <ul className="room-list">
+            {rooms.map((room) => {
+              const partner = partnerOf(room, me.id);
+              return (
+                <li key={room.id}>
+                  <Link href={to(room.id)}>
+                    <strong>{room.name}</strong>
+                    <span>{partner ? `You and ${room.names[partner]}` : "Just you so far"}</span>
+                    <span className="muted">{roomStatus(room, me.id)}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {creating && (
         <Dialog title="Make a room" onClose={() => setCreating(false)}>
           <form onSubmit={create}>

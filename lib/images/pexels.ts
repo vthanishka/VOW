@@ -3,7 +3,7 @@ import { CATEGORIES, ProviderError, type ImageProvider } from "./search.ts";
 
 /** https://www.pexels.com/api/documentation/ */
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 40;
 
 type PexelsPhoto = {
   id: number;

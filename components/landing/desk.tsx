@@ -48,7 +48,6 @@ export function Desk({ dream }: { dream: string }) {
         <span className="thing thing-camera" style={depth(30)} aria-hidden><span className="thing-body"><Photo src={konica} sizes="20vw" /><i className="flash" /></span></span>
         <span className="thing thing-pencil" style={depth(24)} aria-hidden><span className="thing-body"><Photo src={pencil} sizes="24vw" /></span></span>
         <span className="thing thing-croissant" style={depth(14)} aria-hidden><span className="thing-body"><Photo src={croissant} sizes="9vw" /></span></span>
-        <span className="thing thing-clip" style={depth(20)} aria-hidden><span className="thing-body"><Photo src={clip} sizes="4vw" /></span></span>
       </nav>
       <div className="desk-light" aria-hidden />
     </>

@@ -20,7 +20,7 @@ export function CollectionShelf({ id }: { id: string }) {
   const router = useRouter();
 
   return (
-    <LibraryGate>
+    <LibraryGate title="Collection">
       {(library) => {
         const collection = library.collections.find((c) => c.id === id);
         if (!collection) {
@@ -55,16 +55,18 @@ export function CollectionShelf({ id }: { id: string }) {
                 <button type="button" onClick={() => setDescribing(false)}>Cancel</button>
               </form>
             ) : (
-              <p className="lead">
-                {collection.description || <span className="muted">No description yet.</span>}{" "}
+              <p className="muted">
+                {count(collection.imageIds.length, "image")} in workspace “{workspace}”.{" "}
+                {collection.description || "No description yet."}{" "}
                 <button type="button" className="text-button" onClick={() => setDescribing(true)}>{collection.description ? "Edit" : "Add one"}</button>
               </p>
             )}
-            <p className="muted">{count(collection.imageIds.length, "image")} in workspace “{workspace}”</p>
-            <Notice notice={notice} />
+            <div className="toast"><Notice notice={notice} /></div>
+            <div className="pane">
             <ImageShelf library={library} place={collection.name} view={view} images={collection.imageIds.map((i) => library.images[i])}
               remove={(l, ids) => removeFromCollection(l, id, ids)} move={(l, imageId, beforeId) => placeInCollection(l, id, imageId, beforeId)}
               empty={<>Find images on <Link href="/discover">Discover</Link>, or add some from <Link href="/saved">Saved</Link>.</>} />
+            </div>
             {dialog === "rename" && <RenameCollection collection={collection} onClose={() => setDialog(null)} onDone={say} />}
             {dialog === "delete" && <DeleteCollection collection={collection} onClose={() => setDialog(null)} onDone={() => router.push(group ? `/saved?group=${group.id}` : "/saved")} />}
           </>

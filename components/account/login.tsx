@@ -28,8 +28,8 @@ export function Login({ mode }: { mode: SignInMode }) {
   const connected = status === "signed-out";
   return (
     <>
-      <SignIn key={mode} mode={mode} query={asked ? `?next=${encodeURIComponent(next)}` : ""} disabled={!connected} />
-      {!connected && <p className="login-note">Login isn’t connected yet: the Firebase settings are missing. Run <code>npm run connect</code> to add them. Until then, you can <Link href={next}>look around without an account</Link>.</p>}
+      <SignIn key={mode} mode={mode} query={asked ? `?next=${encodeURIComponent(next)}` : ""} />
+      {!connected && <p className="login-note">Accounts aren’t switched on yet. Until then, you can <Link href={next}>look around without one</Link>.</p>}
     </>
   );
 }

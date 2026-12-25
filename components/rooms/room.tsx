@@ -14,6 +14,7 @@ import { Convergence } from "./convergence";
 import { InvitePanel } from "./invite";
 import { PieceCard } from "./piece";
 import { useTask } from "./use-task";
+import { PageTop } from "@/components/page-top";
 import "./rooms.css";
 
 export function RoomPage({ id }: { id: string }) {
@@ -59,24 +60,25 @@ function OpenRoom({ room, me }: { room: Room; me: SignedIn }) {
   return (
     <>
       <nav aria-label="Breadcrumb" className="breadcrumbs"><Link href="/rooms">Rooms</Link><span aria-current="page">{room.name}</span></nav>
-      <div className="title-row">
-        <h1>{room.name}</h1>
-        <button type="button" className="icon-button" aria-label="Rename room" title="Rename" onClick={() => setDialog("rename")}><Pencil size={16} aria-hidden /></button>
-        <span className="title-tools"><button type="button" onClick={() => setDialog("leave")}>{partner ? "Leave room" : "Delete room"}</button></span>
-      </div>
-      <ul className="people" aria-label="Who’s here">
-        {[me.id, ...(partnerId ? [partnerId] : [])].map((id) => (
-          <li key={id} data-ready={room.submitted[id] || undefined}>
-            <strong>{room.names[id]}{id === me.id && " (you)"}</strong>
-            <span>{room.submitted[id] ? <><Check size={15} aria-hidden /> Confirmed</> : "Still choosing"}</span>
-          </li>
-        ))}
-      </ul>
+      <PageTop title={room.name}>
+        <button type="button" className="icon-button rename-room" aria-label="Rename room" title="Rename" onClick={() => setDialog("rename")}><Pencil size={16} aria-hidden /></button>
+        <ul className="people" aria-label="Who’s here">
+          {[me.id, ...(partnerId ? [partnerId] : [])].map((id) => (
+            <li key={id} data-ready={room.submitted[id] || undefined}>
+              <strong>{room.names[id]}{id === me.id && " (you)"}</strong>
+              <span>{room.submitted[id] ? <><Check size={15} aria-hidden /> Confirmed</> : "Still choosing"}</span>
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={() => setDialog("leave")}>{partner ? "Leave room" : "Delete room"}</button>
+      </PageTop>
       <Notice notice={notice} />
       {!partner && room.leftName && <p className="banner">{room.leftName} left, and took what they shared with them. Your boards haven’t changed. You can invite someone else.</p>}
 
-      {!partner && <InvitePanel room={room} me={me} />}
-      {!mine && <Choose roomId={room.id} me={me.id} partner={partner} startBoard={startBoard} />}
+      <div className={!partner && !mine ? "room-start" : undefined}>
+        {!partner && <InvitePanel room={room} me={me} />}
+        {!mine && <Choose roomId={room.id} me={me.id} partner={partner} startBoard={startBoard} />}
+      </div>
       {mine && !revealed && <Waiting room={room} me={me} partner={partner ?? "someone"} onTakeBack={() => setDialog("take-back")} />}
       {revealed && <Convergence room={room} me={me.id} partnerId={partnerId!} onTakeBack={() => setDialog("take-back")} />}
 

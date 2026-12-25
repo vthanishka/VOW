@@ -19,7 +19,7 @@ type OpenDialog = { type: "add" } | { type: "edit" | "delete"; memory: Memory };
 
 export function YearbookPage({ year }: { year: string }) {
   return (
-    <LibraryGate>
+    <LibraryGate title="Yearbook">
       {(library) => {
         const yearbook = library.yearbooks.find((y) => String(y.year) === year);
         if (!yearbook) return <><h1>Yearbook</h1><Empty title="Yearbook not found">There isn’t one for this year yet. <Link href="/yearbook">See all yearbooks</Link></Empty></>;
@@ -64,9 +64,9 @@ function Book({ library, yearbook }: { library: Library; yearbook: Yearbook }) {
           )}
           {view !== "months" && (
             <div className="spread one-page" key={view}>
-              <div className="page">
+              <div className="page"><div className="page-flow"><div className="page-content">
                 {view === "timeline" ? <Timeline library={library} yearbook={yearbook} onEdit={editMemory} /> : <Review library={library} yearbook={yearbook} run={run} say={say} />}
-              </div>
+              </div></div></div>
             </div>
           )}
         </div>

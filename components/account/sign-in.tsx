@@ -17,11 +17,10 @@ const WORDS: Record<SignInMode, { title: string; text: string; submit: string; w
 /** Remembered while moving between the three pages, so nobody types it twice. */
 let lastEmail = "";
 
-export function SignIn({ mode, query, disabled }: {
+export function SignIn({ mode, query }: {
   mode: SignInMode;
   /** Added to links between the pages, to remember where someone was going. */
   query: string;
-  disabled: boolean;
 }) {
   const [email, setEmail] = useState(lastEmail);
   const [working, setWorking] = useState(false);
@@ -32,6 +31,8 @@ export function SignIn({ mode, query, disabled }: {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const accounts = getAccounts();
+    if (!accounts) return setError(`Accounts aren’t switched on yet, so this can’t ${mode === "sign-in" ? "log you in" : mode === "sign-up" ? "make an account" : "send an email"}. Nothing you typed was sent.`);
     const form = event.currentTarget;
     const data = new FormData(form);
     const value = (name: string) => String(data.get(name) ?? "");
@@ -43,7 +44,6 @@ export function SignIn({ mode, query, disabled }: {
     const [first] = Object.keys(found);
     if (first) return form.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus();
 
-    const accounts = getAccounts()!;
     setWorking(true);
     try {
       if (mode === "sign-in") {
@@ -92,7 +92,7 @@ export function SignIn({ mode, query, disabled }: {
       {mode === "sign-in" && <Link className="forgot" href={`/forgot-password${query}`}>Forgot password?</Link>}
       {error && <p role="alert" className="error">{error}</p>}
       <p role="status">{sent}</p>
-      <button type="submit" className="primary" disabled={working || disabled}>{working ? words.working : words.submit}</button>
+      <button type="submit" className="primary" disabled={working}>{working ? words.working : words.submit}</button>
       <p className="sign-in-switch">
         {mode === "sign-in" ? <>New to VOW? <Link href={`/signup${query}`}>Create an account</Link></> : <>Already have an account? <Link href={`/login${query}`}>Log in</Link></>}
       </p>

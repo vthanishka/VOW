@@ -8,7 +8,7 @@ import { STARTER_PHOTOS, type StarterPhoto } from "./starter-photos.ts";
  * ends on an empty page. `matches` says how many really fit.
  */
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 40;
 const FILLER = new Set(["a", "an", "and", "the", "of", "in", "on", "at", "for", "with", "to", "my", "photo", "photos", "picture", "pictures", "image", "images", "aesthetic", "ideas", "inspo", "inspiration", "vision", "board", "dream"]);
 
 /** Lower case, no accents, and "berries", "dresses" and "books" in the singular. */

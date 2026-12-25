@@ -80,12 +80,14 @@ export function Finale({ children }: { children: ReactNode }) {
     };
     const onScroll = () => {
       const box = el.getBoundingClientRect();
-      if (box.top > innerHeight) return;
+      if (!trail.hasAttribute("d") || box.top > innerHeight) return;
       target = calm ? 1 : Math.max(0, Math.min(1, (innerHeight - box.top - innerHeight * 0.3) / (box.height - innerHeight * 0.32)));
       frame ||= requestAnimationFrame(step);
     };
     const measure = () => {
       const w = el.clientWidth, h = el.clientHeight, y = form.getBoundingClientRect().top - el.getBoundingClientRect().top + form.offsetHeight / 2;
+      // Not laid out yet. This runs again once it is.
+      if (!w || !h) return;
       el.querySelectorAll(".sky").forEach((sky) => sky.setAttribute("viewBox", `0 0 ${w} ${h}`));
       for (const [name, d] of Object.entries(routes(w, h, y))) path[name as keyof typeof path].setAttribute("d", d);
       trail.setAttribute("d", path.arrive.getAttribute("d")!);

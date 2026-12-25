@@ -1,0 +1,124 @@
+/* How the sections are laid out. On a laptop each one fills the window: a row with its name and
+   buttons, then its content on a surface. Long lists scroll inside their surface, not the page. */
+
+.page-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 14px; }
+.page-top h1 { margin: 0; overflow-wrap: anywhere; }
+.page-top > p { margin: 6px 0 0; }
+.top-tools { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.top-tools .next-step { margin: 0; padding: 8px 18px; }
+.top-tools .search-box { flex: 1; max-width: 620px; margin: 0 auto; padding: 0 6px 0 18px; border: 0; border-radius: var(--pill); background: var(--surface); }
+.top-tools .search-box:focus-within { background: #fff; box-shadow: 0 0 0 2px var(--cocoa); }
+.top-tools .search-box input { min-height: 46px; padding: 8px 6px; font: 400 17px/1.3 var(--sans); }
+
+.pane { border-radius: var(--window); }
+.pane-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.pane-top h2 { margin: 0 auto 0 0; }
+.pane-tools { display: flex; flex: 1 1 100%; gap: 8px; min-width: 0; }
+.pane-tools input { flex: 1 1 0; width: 0; min-width: 0; }
+.folder-pane .pane-top > button { padding-inline: 13px; font-size: 15px; }
+.pane-tools select { min-width: 0; max-width: 120px; }
+.pane-tools .view-toggle { flex-shrink: 0; }
+
+/* Discover: small category buttons, then nothing but photos. */
+.chips { display: flex; flex-shrink: 0; flex-wrap: nowrap; gap: 8px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; }
+.chips a { flex-shrink: 0; text-decoration: none; transition: background .2s; padding: 7px 15px; border-radius: var(--pill); background: var(--surface); color: var(--cocoa); font-size: 15px; }
+.chips a:hover { background: var(--haze); text-decoration: none; }
+.chips a[aria-current] { background: var(--cocoa); color: #fff; text-decoration: none; }
+.wall .idea-links { margin-bottom: 14px; }
+.wall .match-count { margin: 0 0 12px; }
+.masonry { display: flex; align-items: flex-start; gap: 14px; }
+.masonry .card, .masonry .idea-card { margin-bottom: 14px; }
+.idea-card { display: grid; gap: 7px; padding: 22px 20px 24px; border-radius: var(--round); background: var(--haze); color: var(--cocoa); }
+.idea-card h2 { margin-bottom: 6px; color: inherit; font-size: 27px; line-height: 1.1; }
+.idea-card a { width: fit-content; color: inherit; font-size: 15px; line-height: 1.35; text-decoration-thickness: 1px; text-decoration-color: #0000; text-underline-offset: 4px; transition: text-decoration-color .2s; }
+.idea-card a:hover { text-decoration-color: currentColor; }
+.idea-card[data-look="1"] { background: var(--cherry); color: #fff; }
+.idea-card[data-look="2"] { background: #fbd9e3; }
+.idea-card[data-look="3"] { background: var(--cocoa); color: #fff; }
+/* Who took it shows on the photo itself. It's always in the photo's details too. */
+.masonry .card, .shelf .card { position: relative; }
+:is(.masonry, .shelf) .credit { display: none; }
+@media (hover: hover) {
+  :is(.masonry, .shelf) .credit { position: absolute; top: 0; right: 0; left: 0; z-index: 1; display: block; margin: 0; padding: 11px 14px 26px; border-radius: var(--round) var(--round) 0 0; background: linear-gradient(#1c0a10a6, #0000); color: #fff; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  :is(.masonry, .shelf) .credit a { pointer-events: auto; }
+  :is(.masonry, .shelf) .card:is(:hover, :focus-within) .credit { opacity: 1; }
+  .shelf .credit { padding-left: 42px; }
+}
+
+/* Saved: folders on one side, photos on the other. */
+.two-panes { display: grid; gap: 24px; }
+.folder-pane { padding: 20px; background: linear-gradient(170deg, var(--haze), #cfe0fc); }
+.folder-pane .folders { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 8px; }
+.two-panes .shelf { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px 14px; }
+
+/* Boards and workspaces lie on the blue mat. */
+.board-wall { position: relative; padding: 34px; }
+.board-wall::before { position: absolute; }
+.board-wall > * { position: relative; }
+.board-wall .tiles { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 34px 38px; }
+.board-wall .tiles[data-few] { grid-template-columns: repeat(auto-fit, minmax(0, 430px)); }
+/* A few things sit in the middle, rather than huddling in a corner. */
+.board-wall .tiles[data-few], .workspace-list, .book-shelf .books { align-content: center; justify-content: center; min-height: 100%; }
+.board-wall .cover { height: auto; margin-bottom: 14px; overflow: visible; background: none; }
+.board-wall .cover .board-preview { width: 100%; height: auto; max-height: 330px; padding: 0; filter: drop-shadow(0 2px 2px #1c2f5e33) drop-shadow(0 16px 18px #1c2f5e59); transition: translate .35s cubic-bezier(.2, .7, .2, 1); }
+.tiles li:nth-child(odd) .cover { rotate: -1.4deg; }
+.tiles li:nth-child(even) .cover { rotate: 1.2deg; }
+.tiles a:hover .board-preview { translate: 0 -6px; }
+.board-wall .muted { color: #33406b; }
+.board-wall .menu > summary:hover { background: #ffffff8c; }
+.ghost-board, .ghost-board:hover:not(:disabled), .ghost-book, .ghost-book:hover:not(:disabled) { flex-direction: column; justify-content: center; width: 100%; border: 2px dashed #6f8fcf; border-radius: 12px; background: #ffffff59; color: var(--cocoa); font: 400 19px/1.25 var(--serif); transition: background .2s; }
+.ghost-board { aspect-ratio: 3 / 2; }
+:is(.ghost-board, .ghost-book):hover:not(:disabled) { background: #ffffffb3; }
+
+.workspace-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 400px)); gap: 24px; margin: 0; padding: 0; list-style: none; }
+.workspace-list li { display: grid; gap: 16px; min-width: 0; padding: 20px; border-radius: var(--round); background: #fff; box-shadow: 0 18px 30px -22px #1c2f5e99; }
+.workspace-list a { display: grid; min-width: 0; text-decoration: none; }
+.workspace-list strong { color: var(--cocoa); font: 400 25px/1.3 var(--serif); }
+.workspace-list a:hover strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.workspace-boards { position: relative; display: grid; height: 170px; margin-bottom: 14px; place-items: center; border-radius: var(--soft); background: var(--haze); }
+.workspace-boards > * { grid-area: 1 / 1; width: 54%; max-height: 126px; filter: drop-shadow(0 5px 7px #1c2f5e59); }
+.workspace-boards > :nth-child(1) { z-index: 1; }
+.workspace-boards > :nth-child(2) { translate: -34% 4%; rotate: -8deg; scale: .85; }
+.workspace-boards > :nth-child(3) { translate: 34% 4%; rotate: 8deg; scale: .85; }
+.workspace-list .button-row { gap: 6px; }
+.workspace-list .button-row > button { min-height: 36px; padding: 4px 13px; font-size: 15px; }
+
+/* Yearbooks stand on a shelf. */
+.book-shelf { padding: 34px 40px; background: linear-gradient(#fbe3ea, #f9d3de); }
+.book-shelf .books { grid-template-columns: repeat(auto-fit, 235px); gap: 36px 54px; }
+.ghost-book { aspect-ratio: 3 / 4; border-color: #c98396; border-radius: 14px 20px 20px 14px; }
+
+.empty { place-content: center; margin: 0; background: linear-gradient(#ffffff80 1.5px, #0000 0) 0 0 / 64px 64px, linear-gradient(90deg, #ffffff80 1.5px, #0000 0) 0 0 / 64px 64px, linear-gradient(170deg, var(--haze), #c3d8fb); }
+.board-wall .empty { background: none; }
+
+@media (min-width: 901px) and (min-height: 560px) {
+  body:has(> .app-header) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+  body:not(:has(.editor)) > .app-header + main { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: none; min-height: 0; padding: 18px 40px 22px; overflow-y: auto; }
+  main > :not(.pane, .two-panes, .journal, .empty) { flex-shrink: 0; }
+  .pane, main > .empty { flex: 1 1 0; min-height: 260px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a5b3cc #0000; }
+  .pane > .empty { min-height: 100%; }
+  .pane .toolbar { top: 0; }
+  .two-panes { flex: 1 1 0; grid-template-columns: minmax(320px, 36%) minmax(0, 1fr); min-height: 260px; }
+  .two-panes > * { min-height: 0; }
+  .pane-column { display: flex; flex-direction: column; min-width: 0; }
+  .page-top .muted { font-size: 16px; }
+  /* The mat stays still while boards move over it. */
+  .board-wall.mat { overflow: hidden auto; }
+  .board-wall::before { position: fixed; }
+  .board-wall { contain: paint; }
+}
+@media (max-width: 900px), (max-height: 559px) {
+  .folder-pane, .board-wall { padding: 20px 16px; }
+  .top-tools { justify-content: flex-start; }
+  .top-tools .search-box { flex: 1 1 100%; max-width: none; }
+  .board-wall .tiles[data-few] { grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); }
+}
+@media (max-width: 600px) {
+  .masonry { gap: 10px; }
+  .masonry .card, .masonry .idea-card { margin-bottom: 10px; }
+  .idea-card { padding: 16px 14px 18px; }
+  .idea-card h2 { font-size: 22px; }
+  .book-shelf { padding: 24px 16px; }
+  .workspace-list { grid-template-columns: minmax(0, 1fr); }
+  .pane-tools { flex-wrap: wrap; }
+}

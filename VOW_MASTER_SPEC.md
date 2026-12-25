@@ -4,7 +4,7 @@
 
 ---
 
-## Current decisions (24 December 2026)
+## Current decisions (25 December 2026)
 
 These answers from the project owner override anything below that disagrees. `VOW_MASTER_BUILD_PROMPT.md` is the source of truth for everything they do not cover.
 
@@ -26,11 +26,15 @@ These answers from the project owner override anything below that disagrees. `VO
 - **The flow:** find it (Discover), save it (Saved), make a board (Boards), live it then log it (Yearbook), with Rooms on the side. The home section plays the same four photos through those steps, and a yellow `NextStep` line on Discover, Saved and Boards points to the next one.
 - **Colours and style:** grown-up and editorial, like an Awwwards site: large serif type, real photos, empty space, slow movement. One small palette on every page: white, baby blue, cherry-cola wine (`--cherry` and its darker shades) and silver. The owner rejected a different colour for every page, polka dots, pixel art and toy-like 3D objects as childish, and blue on everything as plain; don't bring them back. No creamy backgrounds. The colours live at the top of `app/globals.css`. Boards people already made keep the colours they chose.
 - **Board editor:** the board gets the whole window (the site menu is hidden; the arrow leads back to Boards). The tools sit in a rounded floating bar at the bottom, like in a design app: Select and Hand, then tools whose choices open above them, then switches for layers, snapping and the grid. Names show on hover. The owner tried a stitched ribbon with charms and asked for this bar back with only small changes: dark wine, a cherry active tool, baby blue switches and VOW's own icons. Images open in a card at the side and stay open while pictures are added. Layers and details are closed until wanted. The surface under the board is the green cutting mat from the owner's brief, with soft lines.
+- **One screen per section:** on a laptop, every section except Home fits the window, and long lists scroll inside their own panel. Phones and short windows scroll normally. An open room is the exception: it scrolls once there is a lot in it.
+- **Fonts:** Bodoni Moda and Instrument Sans stay. A change was tried and rejected; show picture options before trying again.
+- **Discover:** no shape or colour filters. 321 starter photos, prettiest first. Never delete a starter photo: saves and boards point to them.
+- **Home:** the menu floats and hides on the way down. The Rooms part and the ending are sheets that slide over what came before.
 - **Rooms:** two people. An invite link works once, lasts 7 days and can be cancelled. Neither person can read or count the other's pieces until both confirm, and `firestore.rules` enforces that. Suggestions only compare shared words and photos. No calls and no compatibility scores.
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
 
-**Progress:** every section is built: home, Discover, Saved, Collections, Workspaces, the board editor, Yearbook, login and Rooms. Accounts and Rooms were tested against Firebase's local emulators and still need the owner's own Firebase project. Pexels search still needs testing with a real key; until then Discover searches 199 CC0 starter photos and says so. Not built: keeping boards, photos and the Yearbook in the account instead of the browser. A "trending" area waits until there is real search data.
+**Progress:** every section is built: home, Discover, Saved, Collections, Workspaces, the board editor, Yearbook, login and Rooms. Accounts and Rooms were tested against Firebase's local emulators and still need the owner's own Firebase project. Pexels search still needs testing with a real key; until then Discover searches 321 CC0 starter photos and says so. Not built: keeping boards, photos and the Yearbook in the account instead of the browser. A "trending" area waits until there is real search data.
 
 ---
 

@@ -18,7 +18,7 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 ## What works
 
 - **Home:** the word VOW is drawn in a transform box, cut out with scissors and becomes the logo each time you open or refresh the page. Then a scrapbook desk: tap an object to open its page, move the two paper words, or type a dream and watch it being written in the journal. "Replay intro" is in the footer.
-- **Discover:** 50 vision-board ideas to start from, search with related suggestions, categories, shape and colour filters, and results that keep loading as you scroll
+- **Discover:** 50 vision-board ideas to start from, search with related suggestions, categories, and results that keep loading as you scroll
 - **Saved:** every image you keep, plus collections to sort them into, with optional groups such as "Travel"
 - **Workspaces and boards:** boards come in preset or custom sizes, and can be renamed, duplicated and deleted
 - **Board editor:** drag, resize, turn and layer pictures, words, notes, shapes and stickers. It has undo, saves by itself, and downloads a PNG or PDF.
@@ -32,7 +32,7 @@ Apart from your account and what you share in a Room, everything is saved in you
 
 ## Real photos
 
-Without a key, Discover searches 199 starter photos that come with VOW. They are free to use (CC0), and each one's photographer and source are listed in `lib/images/starter-photos.ts`. To search millions of photos from Pexels instead:
+Without a key, Discover searches 321 starter photos that come with VOW. They are free to use (CC0), and each one's photographer and source are listed in `lib/images/starter-photos.ts`. To search millions of photos from Pexels instead:
 
 1. Get a free key at https://www.pexels.com/api/.
 2. Run `npm run connect` and paste it when asked.

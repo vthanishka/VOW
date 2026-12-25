@@ -4,18 +4,18 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Credit, Picture, titleOf } from "@/components/picture";
 import type { ImageAsset } from "@/lib/types";
 
-const COLUMN_WIDTH = 270;
-/** Rough height of the credit under each picture, as a share of its width. */
-const FOOTER = 0.2;
+const COLUMN_WIDTH = 215;
+/** Rough space between pictures, as a share of a column's width. */
+const GAP = 0.06;
 
 function useColumnCount() {
   const ref = useRef<HTMLDivElement>(null);
-  const [count, setCount] = useState(4);
+  const [count, setCount] = useState(5);
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
     const observer = new ResizeObserver(([entry]) => {
-      setCount(Math.max(2, Math.min(5, Math.floor(entry.contentRect.width / COLUMN_WIDTH))));
+      setCount(Math.max(2, Math.min(8, Math.floor(entry.contentRect.width / COLUMN_WIDTH))));
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -23,30 +23,34 @@ function useColumnCount() {
   return [ref, count] as const;
 }
 
+/** Something that isn't a photo, put among them. `height` is a share of its width. */
+export type Between = { key: string; after: number; height: number; content: ReactNode };
+
 /**
  * Staggered columns. Each picture goes to the shortest column, so pictures
  * already on screen stay put when more are added.
  */
-export function Masonry({ images, actions, onOpen }: {
+export function Masonry({ images, actions, onOpen, between = [] }: {
   images: ImageAsset[];
   actions: (image: ImageAsset) => ReactNode;
   onOpen: (image: ImageAsset) => void;
+  between?: Between[];
 }) {
   const [ref, columnCount] = useColumnCount();
-  const columns = Array.from({ length: columnCount }, () => ({ height: 0, images: [] as ImageAsset[] }));
-  for (const image of images) {
+  const columns = Array.from({ length: columnCount }, () => ({ height: 0, items: [] as ReactNode[] }));
+  const put = (height: number, item: ReactNode) => {
     const shortest = columns.reduce((a, b) => (b.height < a.height ? b : a));
-    shortest.images.push(image);
-    shortest.height += image.height / image.width + FOOTER;
-  }
+    shortest.items.push(item);
+    shortest.height += height + GAP;
+  };
+  images.forEach((image, i) => {
+    for (const b of between) if (b.after === i) put(b.height, <div key={b.key}>{b.content}</div>);
+    put(image.height / image.width, <ImageCard key={image.id} image={image} actions={actions(image)} onOpen={() => onOpen(image)} />);
+  });
 
   return (
     <div ref={ref} className="masonry">
-      {columns.map((column, i) => (
-        <div key={i}>
-          {column.images.map((image) => <ImageCard key={image.id} image={image} actions={actions(image)} onOpen={() => onOpen(image)} />)}
-        </div>
-      ))}
+      {columns.map((column, i) => <div key={i}>{column.items}</div>)}
     </div>
   );
 }

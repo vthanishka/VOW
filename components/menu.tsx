@@ -25,7 +25,12 @@ export function Menu({ label, button, className = "", children }: { label: strin
   }, []);
 
   return (
-    <details ref={ref} className={`menu ${className}`}>
+    <details ref={ref} className={`menu ${className}`} onToggle={({ currentTarget: menu }) => {
+      if (!menu.open) return menu.removeAttribute("data-up");
+      const list = menu.lastElementChild!.getBoundingClientRect();
+      const floor = menu.closest(".pane")?.getBoundingClientRect().bottom ?? innerHeight;
+      if (list.bottom > Math.min(innerHeight, floor)) menu.setAttribute("data-up", "");
+    }}>
       <summary aria-label={label} title={label}>{button}</summary>
       <div className="menu-items" onClick={(event) => {
         if ((event.target as HTMLElement).closest("button, a")) ref.current!.open = false;

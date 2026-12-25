@@ -64,7 +64,8 @@ export function Journey() {
     <section ref={section} id="how" className="journey" data-step={at.step} data-beat={at.beat} aria-labelledby="journey-title">
       <div ref={pinned} className="journey-pinned">
         <h2 id="journey-title">I dreamed it. <em>Then I lived it.</em></h2>
-        <div className="journey-stage mat mat-blue" aria-hidden>
+        <div className="journey-stage" aria-hidden>
+          {["blue", "blush", "wine"].map((color) => <span key={color} className={`stage-mat mat mat-${color}`} />)}
           <span className="prop prop-search"><Search size={18} /> <span className="typed">dream trip</span></span>
           <span className="prop prop-folder prop-folder-back"><FolderBack /></span>
           <span className="prop prop-paper"><b>the year<br />I say yes</b></span>

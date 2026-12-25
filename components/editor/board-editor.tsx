@@ -250,19 +250,20 @@ export default function BoardEditor({ board, library, startWith }: {
             onDropImage={(id, at) => {
               const image = found.find((i) => i.id === id) ?? library.images[id];
               if (image) addImage(image, at);
-            }} />
-        )}
-        {ready && elements.length === 0 && (
-          <div className="stage-hint">
-            <p>What’s this board about?</p>
-            <span>Pick some pictures to start, or drop your own here.</span>
-            <div className="button-row">
-              <button type="button" onClick={() => { setSource("search"); openPanel("images"); }}>Browse Discover</button>
-              {library.saved.length > 0 && <button type="button" onClick={() => { setSource("saved"); openPanel("images"); }}>Use Saved</button>}
-              {myCollections.length > 0 && <button type="button" onClick={() => { setSource(myCollections[0].id); openPanel("images"); }}>Use a collection</button>}
-              <button type="button" onClick={() => upload.current?.click()}>Upload</button>
-            </div>
-          </div>
+            }}>
+            {elements.length === 0 && (
+              <div className="stage-hint">
+                <p>What’s this board about?</p>
+                <span>Pick some pictures to start, or drop your own here.</span>
+                <div className="button-row">
+                  <button type="button" onClick={() => { setSource("search"); openPanel("images"); }}>Browse Discover</button>
+                  {library.saved.length > 0 && <button type="button" onClick={() => { setSource("saved"); openPanel("images"); }}>Use Saved</button>}
+                  {myCollections.length > 0 && <button type="button" onClick={() => { setSource(myCollections[0].id); openPanel("images"); }}>Use a collection</button>}
+                  <button type="button" onClick={() => upload.current?.click()}>Upload</button>
+                </div>
+              </div>
+            )}
+          </Canvas>
         )}
         <input ref={upload} type="file" accept="image/*" multiple hidden aria-label="Upload photos to the board"
           onChange={(e) => { void dropFiles([...(e.target.files ?? [])]); e.target.value = ""; }} />

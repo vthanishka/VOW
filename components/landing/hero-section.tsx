@@ -55,11 +55,7 @@ export function HeroSection() {
         <div className="hero-actions">
           <Link href="/discover" className="solid-link">Start Exploring</Link>
           <a href="#how" className="text-link">How it works</a>
-          <div className="hero-note">
-            {touched
-              ? <button type="button" className="hero-reset" onClick={() => { setRound(round + 1); setTouched(false); }}><RotateCcw size={15} aria-hidden /> Put it all back</button>
-              : <span className="hero-hint">type a dream, watch the journal</span>}
-          </div>
+          {touched && <button type="button" className="hero-reset" onClick={() => { setRound(round + 1); setTouched(false); }}><RotateCcw size={15} aria-hidden /> Put it all back</button>}
         </div>
       </div>
     </section>

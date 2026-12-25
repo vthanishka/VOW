@@ -11,6 +11,7 @@ import { ImageShelf } from "@/components/image-shelf";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
 import { NextStep } from "@/components/next-step";
+import { PageTop } from "@/components/page-top";
 import { Cover } from "@/components/picture";
 import { useView, ViewToggle } from "@/components/view-toggle";
 import { createCollection, createGroup, deleteGroup, moveCollection, renameGroup, setCollectionGroup } from "@/lib/collecting";
@@ -32,7 +33,7 @@ const DRAG_TYPE = "application/x-vow-collection";
 
 /** Everything you keep in one place: collections first, then every saved image. */
 export function Saved() {
-  return <LibraryGate>{(library) => <Finder library={library} />}</LibraryGate>;
+  return <LibraryGate title="Saved">{(library) => <Finder library={library} />}</LibraryGate>;
 }
 
 function Finder({ library }: { library: Library }) {
@@ -95,29 +96,20 @@ function Finder({ library }: { library: Library }) {
     </Menu>
   );
 
-  return (
-    <>
-      <nav aria-label="Breadcrumb" className="breadcrumbs" hidden={!open}>
-        <Link href="/saved" {...dropInto(null, "Saved")}>Saved</Link>
-        <span aria-current="page">{open?.name}</span>
-      </nav>
-      <h1>{open?.name ?? "Saved"}</h1>
-      <p className="lead">{open ? count(inside(open).length, "collection") : "Your whole vibe in one place: every image you keep, and the collections you sort them into."}</p>
-      {!open && (library.saved.length > 0
-        ? <NextStep href="/boards" link="Make a board">Next: put your favourites together on one page.</NextStep>
-        : <NextStep href="/discover" link="Go to Discover">Nothing saved yet. Go find something you love.</NextStep>)}
-      {!open && <h2>Collections</h2>}
-
-      <div className="toolbar finder-bar">
+  const collectionsPane = (
+    <section className="pane folder-pane" aria-label="Collections">
+      <div className="pane-top">
+        {!open && <h2>Collections</h2>}
         <button type="button" className="primary" onClick={() => setDialog({ type: "new-collection" })}><Plus size={16} aria-hidden /> New collection</button>
         {open ? groupMenu(open) : <button type="button" onClick={() => setDialog({ type: "new-group" })}><FolderPlus size={16} aria-hidden /> New group</button>}
-        <span className="title-tools">
-          <input type="search" aria-label="Find a collection" placeholder="Find a collection" value={filter} onChange={(e) => setFilter(e.target.value)} />
-          <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-          <ViewToggle view={view} onChange={setView} />
-        </span>
+        {allGroups.length + all.length > 1 && (
+          <span className="pane-tools">
+            <input type="search" aria-label="Find a collection" placeholder="Find a collection" value={filter} onChange={(e) => setFilter(e.target.value)} />
+            <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+            <ViewToggle view={view} onChange={setView} />
+          </span>
+        )}
       </div>
-      <Notice notice={notice} />
 
       {!words && groups.length + collections.length === 0 && (open
         ? <Empty title="Nothing in this group yet">Make a collection here, or go back and drag one in.</Empty>
@@ -168,14 +160,31 @@ function Finder({ library }: { library: Library }) {
           </tbody>
         </table>
       )}
+    </section>
+  );
 
-      {!open && (
-        <section className="overview-part" aria-labelledby="all-saved">
-          <h2 id="all-saved">All saved images</h2>
-          {library.saved.length > 0 && <p className="muted">{count(library.saved.length, "image")}, shared across all your workspaces.</p>}
-          <ImageShelf library={library} place="Saved" images={library.saved.map((e) => library.images[e.imageId])}
-            empty={<>Press Save on any picture in <Link href="/discover">Discover</Link> and it lives here, rent free.</>} />
-        </section>
+  return (
+    <>
+      <nav aria-label="Breadcrumb" className="breadcrumbs" hidden={!open}>
+        <Link href="/saved" {...dropInto(null, "Saved")}>Saved</Link>
+        <span aria-current="page">{open?.name}</span>
+      </nav>
+      <PageTop title={open?.name ?? "Saved"} note={open ? count(inside(open).length, "collection") : "Your whole vibe in one place."}>
+        {!open && (library.saved.length > 0
+          ? <NextStep href="/boards" link="Make a board">Got enough for a vibe?</NextStep>
+          : <NextStep href="/discover" link="Go to Discover">Nothing saved yet.</NextStep>)}
+      </PageTop>
+      <div className="toast"><Notice notice={notice} /></div>
+
+      {open ? collectionsPane : (
+        <div className="two-panes">
+          {collectionsPane}
+          <section className="pane" aria-labelledby="all-saved">
+            <h2 id="all-saved" className="visually-hidden">All saved images</h2>
+            <ImageShelf library={library} place="Saved" images={library.saved.map((e) => library.images[e.imageId])}
+              empty={<>Press Save on any picture in <Link href="/discover">Discover</Link> and it lives here, rent free.</>} />
+          </section>
+        </div>
       )}
 
       {dialog?.type === "new-group" && (

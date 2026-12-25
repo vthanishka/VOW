@@ -82,7 +82,7 @@ a.icon-button:hover { background: var(--surface); }
 .drop-ghost { position: absolute; translate: -50% -50%; outline: 2px dashed var(--sheet); opacity: .6; pointer-events: none; }
 .canvas-inner { position: absolute; inset: 0; }
 .canvas-text { position: absolute; margin: 0; border: 0; border-radius: 0; outline: 2px dashed var(--focus); outline-offset: 4px; background: none; overflow: hidden; resize: none; }
-.stage-hint { position: absolute; top: calc(50% - 38px); left: 50%; width: min(420px, 80%); translate: -50% -50%; text-align: center; pointer-events: none; }
+.stage-middle { position: absolute; width: min(420px, 80%); translate: -50% -50%; text-align: center; pointer-events: none; }
 .stage-hint p { margin: 0 0 4px; color: var(--cocoa); font: italic 400 30px/1.2 var(--serif); }
 .stage-hint .button-row { justify-content: center; gap: 8px; margin-top: 18px; }
 .stage-hint button { pointer-events: auto; }

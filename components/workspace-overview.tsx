@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { BoardList } from "@/components/board-list";
 import { Empty, LibraryGate } from "@/components/library-gate";
 import { Folder } from "@/components/folder";
+import { PageTop } from "@/components/page-top";
 import { folderColor } from "@/lib/folders";
 import { count } from "@/lib/names";
 import { sorted } from "@/lib/sorting";
@@ -15,7 +16,7 @@ import "./collections.css";
 
 export function WorkspaceOverview({ id }: { id: string }) {
   return (
-    <LibraryGate>
+    <LibraryGate title="Workspace">
       {(library) => library.workspaces.some((w) => w.id === id)
         ? <Overview library={library} id={id} />
         : <><h1>Workspace</h1><Empty title="Workspace not found">It may have been deleted. <Link href="/workspaces">See all workspaces</Link></Empty></>}
@@ -36,19 +37,16 @@ function Overview({ library, id }: { library: Library; id: string }) {
   return (
     <>
       <nav aria-label="Breadcrumb" className="breadcrumbs"><Link href="/workspaces">Workspaces</Link></nav>
-      <h1>{library.workspaces.find((w) => w.id === id)!.name}</h1>
-      <section className="overview-part" aria-labelledby="boards-title">
-        <h2 id="boards-title">Boards</h2>
-        <BoardList library={library} />
-      </section>
-      <section className="overview-part" aria-labelledby="collections-title">
-        <h2 id="collections-title">Collections</h2>
+      <PageTop title={library.workspaces.find((w) => w.id === id)!.name} />
+      <div className="two-panes">
+      <section className="pane folder-pane" aria-labelledby="collections-title">
+        <div className="pane-top"><h2 id="collections-title">Collections</h2></div>
         {collections.length === 0
           ? <p>None in this workspace yet. <Link href="/saved">Make one</Link></p>
           : (
             <>
               <ul className="folders">
-                {collections.slice(0, 5).map((c) => (
+                {collections.map((c) => (
                   <li key={c.id}>
                     <Link href={`/collections/${c.id}`}>
                       <Folder color={folderColor(c)} images={c.imageIds.slice(0, 3).map((i) => library.images[i])} />
@@ -62,6 +60,8 @@ function Overview({ library, id }: { library: Library; id: string }) {
             </>
           )}
       </section>
+      <section className="pane-column" aria-labelledby="boards-title"><BoardList library={library} /></section>
+      </div>
     </>
   );
 }

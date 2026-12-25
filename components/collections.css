@@ -6,8 +6,6 @@
 .folders strong { display: block; margin-top: 10px; padding-right: 34px; color: var(--cocoa); font: 400 20px/1.35 var(--serif); }
 .folders .menu { position: absolute; right: 8px; bottom: 12px; }
 
-/* The saved images below have their own bar that stays in view, so this one doesn't. */
-.finder-bar { position: static; }
 
 @media (max-width: 700px) {
   .folders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 8px; }

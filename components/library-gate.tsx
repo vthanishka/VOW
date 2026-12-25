@@ -1,15 +1,16 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { PageTop } from "@/components/page-top";
 import type { Library } from "@/lib/types";
 import { useLibrary } from "@/lib/use-library";
 
 /** Shows children once the saved library is ready, and explains any problem loading it. */
-export function LibraryGate({ children }: { children: (library: Library) => ReactNode }) {
+export function LibraryGate({ title, children }: { title: string; children: (library: Library) => ReactNode }) {
   const snapshot = useLibrary();
-  if (snapshot.status === "loading") return <p role="status">Loading…</p>;
+  if (snapshot.status === "loading") return <><PageTop title={title} /><p role="status">Loading…</p></>;
   if (snapshot.status === "unavailable") {
-    return <p role="alert" className="error">Your browser is blocking storage, so nothing can be loaded or saved. Allow site data for this page, then refresh.</p>;
+    return <><PageTop title={title} /><p role="alert" className="error">Your browser is blocking storage, so nothing can be loaded or saved. Allow site data for this page, then refresh.</p></>;
   }
   return (
     <>

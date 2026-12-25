@@ -22,7 +22,7 @@ export function Bracelet() {
   const picture = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
-    const svg = picture.current!, thread = svg.querySelectorAll<SVGPathElement>(".thread"), beads = svg.querySelectorAll<SVGGElement>(".bead");
+    const svg = picture.current!, sheet = svg.closest<HTMLElement>(".meet")!, track = sheet.parentElement!, thread = svg.querySelectorAll<SVGPathElement>(".thread"), beads = svg.querySelectorAll<SVGGElement>(".bead");
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frame = 0, target = 1, at = calm ? 1 : 0, swing = 0, speed = 0, joined = calm, lastY: number | null = null;
 
@@ -56,7 +56,12 @@ export function Bracelet() {
     const onScroll = () => {
       const box = svg.getBoundingClientRect();
       if (box.top > innerHeight * 1.2 || box.bottom < 0) return;
-      target = calm ? 1 : Math.max(0, Math.min(1, (innerHeight * 0.98 - box.top - box.height * 0.3) / (innerHeight * 0.42)));
+      const rise = 1 - track.getBoundingClientRect().top / innerHeight;
+      // While the sheet rises the beads set off; once it holds still they finish. Where it can't hold still, they meet as they come into view.
+      const share = getComputedStyle(sheet).position === "sticky"
+        ? Math.min(1, rise) * 0.4 + Math.max(0, rise - 1) * 1.4
+        : (innerHeight * 0.98 - box.top - box.height * 0.3) / (innerHeight * 0.42);
+      target = calm ? 1 : Math.max(0, Math.min(1, share));
       wake();
     };
     /** Crossing the thread with the mouse plucks it. */

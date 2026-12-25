@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import { BoardPreview } from "@/components/board-preview";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import { LibraryGate, Notice } from "@/components/library-gate";
+import { PageTop } from "@/components/page-top";
 import { count } from "@/lib/names";
 import type { Library, Workspace } from "@/lib/types";
+import { sorted } from "@/lib/sorting";
 import { useNotice } from "@/lib/use-library";
 import { createWorkspace, deleteWorkspace, renameWorkspace, switchWorkspace } from "@/lib/workspaces";
 
@@ -24,19 +27,28 @@ export function WorkspaceManager() {
   const close = () => setDialog(null);
 
   return (
-    <LibraryGate>
+    <LibraryGate title="Workspaces">
       {(library) => (
         <>
-          <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}>
-            <Plus size={16} aria-hidden /> New workspace
-          </button>
-          <Notice notice={notice} />
+          <PageTop title="Workspaces" note="Separate spaces for your boards and collections, saved in this browser only.">
+            <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}>
+              <Plus size={16} aria-hidden /> New workspace
+            </button>
+          </PageTop>
+          <div className="toast"><Notice notice={notice} /></div>
 
-          <ul className="rows workspace-list">
+          <div className="pane board-wall mat mat-blue">
+          <ul className="workspace-list">
             {library.workspaces.map((w) => (
               <li key={w.id}>
-                <Link href={`/workspaces/${w.id}`} className="item-name">{w.name}</Link>
-                <span className="muted">{contentsOf(library, w.id)}</span>
+                <Link href={`/workspaces/${w.id}`}>
+                  <span className="workspace-boards" aria-hidden>
+                    {sorted(library.boards.filter((b) => b.workspaceId === w.id), "edited").slice(0, 3).map((b) => <BoardPreview key={b.id} board={b} images={library.images} />)}
+                  </span>
+                  <strong className="item-name">{w.name}</strong>
+                  <span className="muted">{contentsOf(library, w.id)}</span>
+                </Link>
+                <div className="button-row">
                 {w.id === library.activeId ? (
                   <span className="badge">Active</span>
                 ) : (
@@ -48,10 +60,12 @@ export function WorkspaceManager() {
                 <button type="button" aria-label={`Delete ${w.name}`} disabled={library.workspaces.length === 1} onClick={() => setDialog({ type: "delete", workspace: w })}>
                   <Trash2 size={14} aria-hidden /> Delete
                 </button>
+                </div>
               </li>
             ))}
           </ul>
           {library.workspaces.length === 1 && <p className="muted">You always need one workspace, so you can delete this one only after making another.</p>}
+          </div>
 
           {dialog?.type === "create" && (
             <FormDialog title="New workspace" submitLabel="Create" onClose={close}

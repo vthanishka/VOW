@@ -12,41 +12,37 @@
 .text-link { display: inline-flex; align-items: center; gap: 6px; min-height: 48px; color: var(--cocoa); text-decoration-thickness: 1px; text-underline-offset: 7px; transition: text-underline-offset .3s; }
 .text-link:hover { text-underline-offset: 11px; }
 
-.landing-nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 72px; padding: 10px var(--gutter); background: #fff; transition: background .4s; }
-.landing-nav nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(14px, 2.2vw, 30px); padding: 5px 5px 5px 26px; border-radius: var(--pill); transition: background .4s, color .4s; }
-.landing-nav nav a { padding: 8px 0; font-size: 16px; text-decoration: none; }
-.landing-nav nav .login-button { border-radius: var(--pill); padding: 7px 20px; background: var(--cherry); color: #fff; }
-.landing-nav nav .login-button:hover { background: var(--cherry-dark); text-decoration: none; }
-.landing-nav nav a:not(.login-button):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
-/* Over the desk the bar is see-through and only the links have something behind them. */
-.landing:has(.hero:not([data-gone])) .landing-nav { background: #0000; pointer-events: none; }
+/* The bar floats: only the logo and the links have something behind them, so the page is never cut off by it. */
+.landing-nav { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 32px; min-height: 72px; padding: 10px var(--gutter); pointer-events: none; transition: translate .5s var(--ease); }
+.landing-nav[data-away]:not(:focus-within) { translate: 0 -110%; }
 .landing-nav > * { pointer-events: auto; }
-.landing:has(.hero:not([data-gone])) .landing-nav nav { background: #2a060fd9; color: #fff; }
-.landing:has(.hero:not([data-gone])) .landing-nav .login-button { background: var(--sky); color: var(--cocoa); }
-.landing:has(.hero:not([data-gone])) .landing-nav .login-button:hover { background: #fff; }
+.landing-nav nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0 clamp(14px, 2.2vw, 30px); padding: 5px 5px 5px 26px; border-radius: var(--pill); background: #2a060fe0; box-shadow: inset 0 0 0 1px #ffffff2b; color: #fff; }
+.landing-nav nav a { padding: 8px 0; font-size: 16px; text-decoration: none; }
+.landing-nav nav .login-button { border-radius: var(--pill); padding: 7px 20px; background: var(--sky); color: var(--cocoa); }
+.landing-nav nav .login-button:hover { background: #fff; text-decoration: none; }
+.landing-nav nav a:not(.login-button):hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; }
+.landing-nav .brand { padding: 7px 13px; margin-left: -13px; border-radius: 16px; background: #fff; transition: background .3s; }
+.landing:has(.hero:not([data-gone])) .landing-nav .brand { background: #0000; }
 .landing:has(.hero:not([data-gone])) .vow-mark { color: #fff; }
 
 /* The desk. Everything on it is placed by its middle, in shares of the screen. */
 .hero { position: relative; isolation: isolate; height: 100svh; min-height: 640px; margin-top: -72px; overflow: clip; background: #4d0d20; color: #fff; }
 .hero-mat { position: absolute; inset: 0; z-index: -1; }
-.hero-copy { position: absolute; z-index: 5; top: 53%; left: 17.5%; display: grid; justify-items: start; gap: 16px; width: min(41%, 640px); translate: 0 -50%; pointer-events: none; }
+.hero-copy { position: absolute; z-index: 5; top: 53%; left: 17.5%; display: grid; justify-items: start; gap: clamp(20px, 3.4svh, 32px); width: min(41%, 640px); translate: 0 -50%; pointer-events: none; }
 .hero-copy > * { pointer-events: auto; }
-.landing .hero h1 { position: relative; z-index: 2; display: grid; justify-items: start; width: max-content; margin: 0 0 10px; color: var(--cocoa); font-size: min(7.1vw, 13.2svh); font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
+.landing .hero h1 { position: relative; z-index: 2; display: grid; justify-items: start; width: max-content; margin: 0; color: var(--cocoa); font-size: min(6.9vw, 12.6svh); font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
 .landing .hero h1 > * { pointer-events: auto; }
 .landing .hero h1 .movable:last-child { margin: .02em 0 0 1.45em; }
 .hero-strip { position: relative; z-index: 1; margin: .1em 0 0 .62em; padding: .24em .5em .28em; rotate: 1.2deg; background: #1d040b; color: #fff; box-shadow: 0 .25em .5em -.2em #12010799; font: 600 .4em/1 var(--sans); letter-spacing: -.02em; clip-path: polygon(0 6%, 34% 0, 71% 5%, 100% 0, 99.2% 96%, 60% 100%, 22% 95%, .8% 100%); }
-.hero-copy > p { max-width: 47ch; font-size: 17px; }
+.hero-copy > p { max-width: 42ch; margin: 0; font-size: 18px; line-height: 1.6; }
 .hero .landing-search { width: 100%; max-width: 480px; margin: 0; padding: 0 8px 0 22px; border: 0; border-radius: var(--pill); background: #fff; box-shadow: 0 16px 26px -18px #120107; color: var(--charcoal); text-align: left; }
 .hero .landing-search:focus-within { box-shadow: 0 0 0 4px var(--sky); }
 .landing-search input { font-size: 20px; }
 .hero .landing-search input { padding-block: 13px; }
-.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px; }
+.hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 30px; min-height: 52px; }
 .hero .solid-link { background: var(--sky); color: var(--cocoa); font-weight: 600; }
 .hero .solid-link:hover { background: #fff; }
 .hero .text-link { color: #fff; }
-/* As tall with the hint as with the button, so nothing jumps when one replaces the other. */
-.hero-note { display: flex; align-items: center; width: 100%; min-height: 44px; margin-top: -6px; }
-.hero-hint { font: 500 23px/1.1 var(--hand); rotate: -2deg; }
 .hero-reset, .hero-reset:hover:not(:disabled) { border: 0; background: #1d040b; color: #fff; font-size: 15px; }
 
 /* Words cut out of paper. Point at them and they turn out to be movable. */
@@ -88,8 +84,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .thing-croissant { --w: min(6.6vw, 12svh); --x: 18.4%; --y: 15.5%; --turn: 62deg; }
 .thing-scissors { --w: min(8.2vw, 15svh); --x: 8.6%; --y: 57%; --turn: 74deg; --lx: 34%; --ly: 72%; }
 .thing-camera { --w: min(18vw, 32svh); --x: 8%; --y: 88%; --turn: -7deg; }
-.thing-pencil { --w: min(21vw, 38svh); --x: 36%; --y: 96%; --turn: -7deg; }
-.thing-clip { --w: min(2.3vw, 4svh); --x: 53%; --y: 88%; --turn: 34deg; }
+.thing-pencil { --w: min(21vw, 38svh); --x: 40%; --y: 98%; --turn: -7deg; }
 .thing-prints { --w: min(10vw, 18svh); --x: 94%; --y: 47%; --lx: 0%; --ly: 26%; }
 .thing-journal { --w: min(47vw, 88svh); --x: calc(100% - min(21.5vw, 40svh)); --y: calc(100% - min(13.4vw, 25svh)); --lx: 22%; --ly: 2%; --lift: -.6deg; }
 
@@ -159,9 +154,14 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .journey-pinned { position: sticky; top: var(--nav); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; align-items: center; gap: clamp(18px, 4svh, 44px) clamp(32px, 7vw, 120px); max-width: 1500px; height: calc(100svh - var(--nav)); margin: 0 auto; padding: 20px var(--gutter) 28px; }
 .landing .journey h2 { grid-column: 1 / -1; font-size: clamp(40px, min(6.4vw, 11svh), 104px); }
 .journey h2 em { color: var(--cherry); }
-.journey-stage { position: relative; justify-self: start; width: min(100%, (100svh - var(--nav) - 92px - min(6.4vw, 11svh)) * 1.2); aspect-ratio: 6 / 5; overflow: clip; border-radius: var(--window); container-type: inline-size; }
-.journey-photo { position: absolute; z-index: 2; overflow: hidden; border-radius: var(--soft); box-shadow: 0 18px 30px -20px #1a040b99; transition: all .9s cubic-bezier(.5, 0, .1, 1); }
-.journey-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.journey-stage { position: relative; justify-self: start; width: min(100%, (100svh - var(--nav) - 92px - min(6.4vw, 11svh)) * 1.2); aspect-ratio: 6 / 5; container-type: inline-size; }
+/* A new mat for every step. */
+.stage-mat { position: absolute; inset: 0; border-radius: 36px; opacity: 0; transition: opacity .8s; }
+.stage-mat:first-child { opacity: 1; }
+.mat-blush { --lines: #ffffffd9; --fine: #ffffff8c; --mat: radial-gradient(ellipse 70% 75% at 50% 45%, #fde4eb, #f7c3d2); }
+[data-step="1"] .mat-blush, [data-step="2"] .mat-wine { opacity: 1; }
+.journey-photo { position: absolute; z-index: 2; overflow: hidden; border: 1.1cqw solid #fff; border-radius: var(--soft); background: #fff; box-shadow: 0 2px 4px #1a040b2e, 0 22px 34px -18px #1a040b99; transition: all .9s cubic-bezier(.5, 0, .1, 1); }
+.journey-photo img { display: block; width: 100%; height: 100%; border-radius: 9px; object-fit: cover; }
 .prop { position: absolute; opacity: 0; translate: 0 24px; transition: opacity .4s, translate .7s var(--ease); }
 [data-step="0"] .prop-search, [data-step="1"] .prop-folder, [data-step="2"] .prop-paper, [data-step="3"] .prop-journal { opacity: 1; translate: 0 0; transition-delay: .1s; }
 .prop-search { top: 7%; left: 7%; display: flex; align-items: center; gap: 12px; width: 86%; padding: 2.4cqw 3.6cqw; border-radius: var(--pill); background: #fff; color: var(--cocoa); font-size: clamp(15px, 3.2cqw, 20px); }
@@ -187,35 +187,40 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .extra-count { right: 22%; bottom: 14%; z-index: 4; color: #fff; font-size: clamp(13px, 2.8cqw, 18px); }
 [data-step="0"][data-beat="1"] .saved-badge, [data-step="1"][data-beat="1"] .extra-count { opacity: 1; translate: 0 0; }
 
-.photo-paris { top: 24%; left: 7%; width: 27%; height: 68%; }
-.photo-rack { top: 24%; left: 36.5%; width: 27%; height: 28%; }
-.photo-lake { top: 55%; left: 36.5%; width: 27%; height: 37%; }
-.photo-bouquet { top: 24%; left: 66%; width: 27%; height: 68%; }
+.photo-paris { top: 25%; left: -3%; width: 34%; height: 70%; rotate: -3deg; }
+.photo-rack { top: 26%; left: 34%; width: 31%; height: 31%; rotate: 1.5deg; }
+.photo-lake { top: 60%; left: 33.5%; width: 32%; height: 35%; rotate: -1deg; }
+.photo-bouquet { top: 23%; left: 69%; width: 34%; height: 71%; rotate: 3deg; }
 [data-step="1"] .photo-paris { top: 8%; left: 19%; width: 24%; height: 48%; rotate: -6deg; }
 [data-step="1"] .photo-rack { top: 5%; left: 33%; width: 24%; height: 48%; rotate: -2deg; }
 [data-step="1"] .photo-lake { top: 6%; left: 47%; width: 24%; height: 48%; rotate: 2deg; }
 [data-step="1"] .photo-bouquet { top: 10%; left: 59%; width: 22%; height: 46%; rotate: 6deg; }
 [data-step="1"][data-beat="1"] .journey-photo { translate: 0 26%; }
-[data-step="2"] .journey-photo { border-radius: 6px; }
+[data-step="2"] .journey-photo { border-radius: 6px; border-width: .8cqw; rotate: -1deg; }
+[data-step="2"] :is(.photo-lake, .photo-bouquet) { rotate: 1.5deg; }
 [data-step="2"] .photo-paris { top: 12%; left: 12%; width: 34%; height: 56%; }
 [data-step="2"] .photo-lake { top: 12%; left: 48%; width: 40%; height: 30%; }
 [data-step="2"] .photo-rack { top: 45%; left: 48%; width: 18%; height: 23%; }
 [data-step="2"] .photo-bouquet { top: 45%; left: 68%; width: 20%; height: 23%; }
-[data-step="3"] .journey-photo { border-radius: 6px; }
+[data-step="3"] .journey-photo { border-radius: 6px; border-width: .8cqw; rotate: 1.5deg; }
+[data-step="3"] :is(.photo-paris, .photo-bouquet) { rotate: -1.5deg; }
 [data-step="3"] .photo-paris { top: 15%; left: 14%; width: 29%; height: 58%; }
 [data-step="3"] .photo-lake { top: 30%; left: 58%; width: 29%; height: 27%; }
 [data-step="3"] .photo-bouquet { top: 60%; left: 73%; width: 14%; height: 24%; }
 [data-step="3"] .photo-rack { top: 60%; left: 58%; width: 13.5%; height: 24%; }
 
-.journey-steps { min-height: 384px; margin: 0; padding: 0; list-style: none; }
+.journey-steps { min-height: 430px; margin: 0; padding: 0; list-style: none; }
 .journey-steps li { position: relative; border-top: 1px solid var(--line); }
 /* The line above a step fills up as you scroll through it. */
 .journey-steps li::before { content: ""; position: absolute; top: -1px; right: 0; left: 0; height: 2px; background: var(--cherry); scale: clamp(0, var(--at) - var(--i), 1) 1; transform-origin: left; }
 .journey-steps h3 { margin: 0; font: inherit; }
 .journey-steps h3 button, .journey-steps h3 button:hover:not(:disabled) { gap: 20px; width: 100%; min-height: 64px; padding: 8px 0; border: 0; border-radius: 0; background: none; color: #7d6a70; font: 400 clamp(26px, 2.7vw, 40px)/1.1 var(--serif); letter-spacing: -.02em; text-align: left; transition: color .4s; }
 .journey-steps h3 button:hover:not(:disabled), .journey-steps [data-open] h3 button:is(*, :hover:not(:disabled)) { color: var(--cocoa); }
+/* The step you're on. */
+.journey-name { transition: font-size .45s var(--ease); }
+.journey-steps [data-open] .journey-name { color: var(--cherry); font-size: 1.45em; font-style: italic; }
 .journey-number { width: 26px; font: 400 14px/1 var(--sans); letter-spacing: 0; }
-.journey-steps li > div { padding: 0 0 12px 46px; animation: rise .5s var(--ease); }
+.journey-steps li > div { max-width: 480px; padding: 2px 0 20px 46px; animation: rise .5s var(--ease); }
 .journey-name-small { display: none; }
 
 .recent-work { max-width: 1500px; margin: 0 auto; padding: clamp(64px, 8vw, 130px) var(--gutter); }
@@ -230,13 +235,13 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .recent-cover svg.board-preview { width: 88%; height: 88%; }
 
 /* Rooms: a friendship bracelet that two people finish together. */
-.meet { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 20px; padding: clamp(28px, 4vw, 64px) var(--gutter) clamp(64px, 8vw, 130px); color: #f6e6ea; text-align: center; }
+.meet { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; gap: clamp(14px, 2.4svh, 26px); padding: clamp(56px, 8vw, 90px) var(--gutter) clamp(72px, 9vw, 110px); color: #f6e6ea; text-align: center; }
 .meet::before { z-index: -1; }
 .landing .meet h2 { color: #fff; }
 .meet > p { max-width: 42ch; font-size: 20px; }
-.meet .solid-link { margin-top: 8px; background: var(--sky); color: var(--cocoa); font-weight: 600; }
+.meet .solid-link { background: var(--sky); color: var(--cocoa); font-weight: 600; }
 .meet .solid-link:hover { background: #fff; }
-.meet-bracelet { position: relative; width: calc(100% + 2 * var(--gutter)); }
+.meet-bracelet { position: relative; width: calc(100% + 2 * var(--gutter)); margin: -2vw 0 -4vw; }
 .bracelet { display: block; width: 100%; height: auto; overflow: visible; }
 .thread { fill: none; stroke: #f3e3e8; stroke-width: 4; }
 .thread-shade { stroke: #12010773; stroke-width: 9; translate: 4px 13px; }
@@ -249,7 +254,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .bracelet + .bead-name { right: 4%; left: auto; rotate: -7deg; background: #f6d3dc; }
 
 /* The end: a question, and a paper plane that takes the answer away. */
-.finale { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: clamp(18px, 4svh, 44px); min-height: calc(100svh - 72px); padding: clamp(40px, 7svh, 90px) var(--gutter) 20px; overflow: clip; background: radial-gradient(ellipse 65% 60% at 50% 42%, #d7e5fe, var(--sky)); }
+.finale { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: clamp(18px, 4svh, 44px); min-height: 100svh; padding: clamp(60px, 9svh, 110px) var(--gutter) 20px; overflow: clip; background: radial-gradient(ellipse 65% 60% at 50% 42%, #d7e5fe, var(--sky)); }
 .landing .finale h2 { position: relative; z-index: 1; margin: 0; color: var(--cocoa); font-size: min(15.5vw, 30svh); line-height: .92; letter-spacing: -.045em; text-align: center; pointer-events: none; }
 .finale h2 em { display: block; color: var(--cherry); }
 .sky { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -276,6 +281,29 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .finale-end nav :is(a, button):hover { background: none; text-decoration: underline; text-underline-offset: 6px; }
 .finale-end .quiet { flex-basis: 100%; }
 
+/* The last two parts are sheets that slide up over what came before. The Rooms one holds still for a
+   while first, so there is time to watch the bracelet come together. */
+@media (min-width: 801px) and (min-height: 600px) {
+  .meet-track { height: 270svh; }
+  .meet { position: sticky; top: 0; height: 100svh; padding-block: 24px; }
+  .finale { z-index: 2; margin-top: -100svh; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .meet-track { view-timeline: --meet; }
+    .meet { animation: sheet-up linear both; animation-timeline: --meet; animation-range: entry 0% entry 100%; }
+    .finale { view-timeline: --end; animation: sheet-up linear both; animation-timeline: --end; animation-range: entry 0% entry 100%; }
+    @media (min-width: 801px) and (min-height: 600px) {
+      /* It sinks back into the dark as the last sheet covers it. */
+      .meet::after { content: ""; position: absolute; z-index: 3; inset: 0; background: #1a040b; opacity: 0; pointer-events: none; animation: sink-dark linear both; animation-timeline: --meet; animation-range: contain 42% contain 100%; }
+      .meet > * { animation: sink linear both; animation-timeline: --meet; animation-range: contain 42% contain 100%; }
+    }
+  }
+}
+@keyframes sheet-up { from { clip-path: inset(0 5% 0 5% round 90px 90px 0 0); } 70% { clip-path: inset(0 0 0 0 round 56px 56px 0 0); } to { clip-path: inset(0 0 0 0 round 0 0 0 0); } }
+@keyframes sink { to { transform: translateY(-9svh) scale(.94); } }
+@keyframes sink-dark { to { opacity: .6; } }
+
 /* As the lamp comes on, everything slides onto the desk and the words are laid down. */
 [data-entering] .hero-copy > *, [data-entering] .hero h1 > * { animation: lay-down .9s .35s cubic-bezier(.2, 1.2, .4, 1) backwards; }
 [data-entering] .hero h1 { animation: none; }
@@ -295,8 +323,6 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
   .landing .hero h1 .movable:last-child { margin-left: 1.1em; }
   .thing:not(.thing-journal) { display: none; }
   .thing-journal { --w: 106vw; --x: 46%; --y: calc(100% - 27vw); }
-  .hero-hint { display: none; }
-  .hero-note { min-height: 0; margin: 0; }
 }
 @media (max-width: 1180px) {
   /* A finger can still scroll the page from the words, and drag them sideways. */
@@ -335,7 +361,9 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
   .meet-bracelet { width: 132vw; }
   .bead-name { top: 0; left: 17%; }
   .bracelet + .bead-name { right: 17%; }
-  .finale { min-height: 88svh; }
+  .meet { padding-bottom: 130px; }
+  .finale { z-index: 2; min-height: 88svh; margin-top: -60px; }
+  .meet-bracelet { margin-block: 0; }
   .landing .finale h2 { font-size: 21vw; }
   .vow-form button { padding: 0 18px; }
   .finale-end { justify-content: center; text-align: center; }

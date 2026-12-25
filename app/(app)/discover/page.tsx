@@ -6,12 +6,8 @@ export const metadata: Metadata = { title: "Discover" };
 
 export default function Page() {
   return (
-    <>
-      <h1>Discover</h1>
-      <p className="lead">What’s the vibe today?</p>
-      <Suspense fallback={<p role="status">Loading…</p>}>
-        <Discover />
-      </Suspense>
-    </>
+    <Suspense fallback={<><h1>Discover</h1><p role="status">Loading…</p></>}>
+      <Discover />
+    </Suspense>
   );
 }

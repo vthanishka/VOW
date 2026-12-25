@@ -9,6 +9,7 @@ import { NextStep } from "@/components/next-step";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import { Empty, Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
+import { PageTop } from "@/components/page-top";
 import { BOARD_SIZES, createBoard, deleteBoard, duplicateBoard, MAX_SIDE, MIN_SIDE, moveBoard, renameBoard } from "@/lib/boards";
 import { dayLabel } from "@/lib/dates";
 import { count } from "@/lib/names";
@@ -62,25 +63,30 @@ export function NewBoardDialog({ onClose }: { onClose: () => void }) {
 type OpenDialog = { type: "create" } | { type: "rename" | "delete"; board: Board };
 
 /** The boards of the active workspace, with everything you can do to them. */
-export function BoardList({ library }: { library: Library }) {
+export function BoardList({ library, title }: { library: Library; /** Shown as the page's name when this is the whole page. */ title?: string }) {
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [sort, setSort] = useRemembered<Sort>("vow:sort:boards", "edited", isOneOf("edited", "created", "name"));
   const { notice, say, run } = useNotice();
   const close = () => setDialog(null);
   const boards = sorted(library.boards.filter((b) => b.workspaceId === library.activeId), sort);
+  const tools = (
+    <>
+      {boards.length > 1 && (
+        <select aria-label="Sort boards by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+      )}
+      <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}><Plus size={16} aria-hidden /> New board</button>
+    </>
+  );
 
   return (
     <>
-      {boards.length > 0 && <NextStep href="/yearbook" link="Open your Yearbook">Did something on a board come true? Keep the memory.</NextStep>}
-      <div className="button-row">
-        <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}><Plus size={16} aria-hidden /> New board</button>
-        {boards.length > 1 && (
-          <select aria-label="Sort boards by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-        )}
-      </div>
-      <Notice notice={notice} />
+      {title
+        ? <PageTop title={title}>{boards.length > 0 && <NextStep href="/yearbook" link="Open your Yearbook">Did one come true?</NextStep>}{tools}</PageTop>
+        : <div className="pane-top"><h2 id="boards-title">Boards</h2>{tools}</div>}
+      <div className="toast"><Notice notice={notice} /></div>
+      <div className="pane board-wall mat mat-blue">
       {boards.length === 0 && <Empty title="No boards in this workspace yet">Time to romanticise your life. Create one and it opens straight away, with photos ready to add.</Empty>}
-      <ul className="tiles">
+      <ul className="tiles" data-few={boards.length < 3 || undefined}>
         {boards.map((b) => (
           <li key={b.id}>
             <Link href={`/boards/${b.id}`}>
@@ -98,7 +104,9 @@ export function BoardList({ library }: { library: Library }) {
             </Menu>
           </li>
         ))}
+        {boards.length > 0 && <li><button type="button" className="ghost-board" onClick={() => setDialog({ type: "create" })}><Plus size={26} aria-hidden /> What’s the next dream?</button></li>}
       </ul>
+      </div>
 
       {dialog?.type === "create" && <NewBoardDialog onClose={close} />}
       {dialog?.type === "rename" && (

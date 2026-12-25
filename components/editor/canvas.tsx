@@ -189,7 +189,7 @@ function CuttingMat({ width, height }: { width: number; height: number }) {
 const TOOLBAR = 92;
 
 export default function Canvas({
-  ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio, hand, snap, grid, covered,
+  ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio, hand, snap, grid, covered, children,
 }: {
   ref: Ref<CanvasControls>;
   board: { width: number; height: number; name: string };
@@ -208,6 +208,8 @@ export default function Canvas({
   grid: boolean;
   /** How much of the left side a panel covers. */
   covered: number;
+  /** Words shown in the middle of the paper. Inside the canvas, so photos can be dropped on them. */
+  children?: ReactNode;
 }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<Konva.Layer>(null);
@@ -466,6 +468,9 @@ export default function Canvas({
           </Layer>
         </Stage>
       </div>
+      {children && (
+        <div className="stage-middle" style={{ left: view.x + (board.width / 2) * view.scale, top: view.y + (board.height / 2) * view.scale }}>{children}</div>
+      )}
       {ghost && ghostImage && (
         <span className="drop-ghost" aria-hidden style={{
           left: view.x + ghost.x * view.scale, top: view.y + ghost.y * view.scale,

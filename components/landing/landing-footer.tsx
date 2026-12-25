@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Finale } from "@/components/landing/finale";
-import { landingLinks } from "@/components/landing/landing-navigation";
+import { landingLinks } from "@/components/landing/landing-links";
 import { ReplayIntro } from "@/components/landing/replay-intro";
 
 export function LandingFooter() {
