@@ -40,6 +40,8 @@ These answers from the project owner override anything below that disagrees. `VO
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
 
+**Live accounts:** since 25 December 2026 accounts and Rooms run on the owner's own Firebase project (`vow-8e59a`, free plan, database in Mumbai). Login and Rooms were tested on the live site with made-up people, who were then deleted. Changes to `firestore.rules` must be published with `firebase deploy --only firestore --project vow-8e59a`.
+
 **Progress:** every section is built: home, Discover, Saved, Collections, Workspaces, the board editor, Yearbook, login and Rooms. Accounts and Rooms were tested against Firebase's local emulators and still need the owner's own Firebase project. Pexels search still needs testing with a real key; until then Discover searches 321 CC0 starter photos and says so. Not built: keeping boards, photos and the Yearbook in the account instead of the browser. A "trending" area waits until there is real search data.
 
 ---

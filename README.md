@@ -53,6 +53,8 @@ These use a free Firebase project:
 
 Firebase sends the password reset emails.
 
+With the Firebase command line, `firebase deploy --only auth,firestore --project <your project>` does steps 2 and 5 from `firebase.json`.
+
 ## Checks
 
 ```bash
