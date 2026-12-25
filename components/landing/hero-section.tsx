@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { RotateCcw } from "lucide-react";
 import { Desk } from "@/components/landing/desk";
@@ -52,11 +51,7 @@ export function HeroSection() {
         </h1>
         <p>Collect the things that inspire you, build the worlds you imagine, and keep the memories of everything you become.</p>
         <LandingSearch onText={setDream} />
-        <div className="hero-actions">
-          <Link href="/discover" className="solid-link">Start Exploring</Link>
-          <a href="#how" className="text-link">How it works</a>
-          {touched && <button type="button" className="hero-reset" onClick={() => { setRound(round + 1); setTouched(false); }}><RotateCcw size={15} aria-hidden /> Put it all back</button>}
-        </div>
+        {touched && <button type="button" className="hero-reset" onClick={() => { setRound(round + 1); setTouched(false); }}><RotateCcw size={15} aria-hidden /> Put it all back</button>}
       </div>
     </section>
   );

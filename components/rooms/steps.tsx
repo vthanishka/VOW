@@ -16,7 +16,7 @@ export function Steps({ children }: { children: ReactNode }) {
         <p>You and up to five friends. Everyone picks a few pieces from their boards, and they stay secret until you’ve said yes to each other.</p>
         <div className="steps-end">{children}</div>
       </div>
-      <div className="wall" aria-hidden="true">
+      <div className="dream-wall" aria-hidden="true">
         {WALL.map(([whose, photos], person) => (
           <div key={whose} className="wall-column">
             {photos.map((id, i) => (

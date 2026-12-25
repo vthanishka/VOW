@@ -8,10 +8,12 @@ import { forgetSearches, recentSearches, rememberSearch } from "@/lib/recent-sea
 const MAX_SHOWN = 7;
 
 /** The search on Home and Discover: suggestions, recent searches and a clear button. */
-export function SearchBox({ value = "", placeholder, onSearch, onText, className = "" }: {
+export function SearchBox({ value = "", placeholder, onSearch, onText, action, className = "" }: {
   value?: string; placeholder: string; onSearch: (query: string) => void;
   /** Hears every change as it's typed. */
-  onText?: (text: string) => void; className?: string;
+  onText?: (text: string) => void;
+  /** Words for the search button, in place of its arrow. */
+  action?: string; className?: string;
 }) {
   const [text, setText] = useState(value);
   const [open, setOpen] = useState(false);
@@ -72,7 +74,7 @@ export function SearchBox({ value = "", placeholder, onSearch, onText, className
       {text && (
         <button type="button" aria-label="Clear search" title="Clear" onClick={() => { setText(""); setActive(-1); input.current?.focus(); }}><X size={18} aria-hidden /></button>
       )}
-      <button type="submit" aria-label="Search"><ArrowRight size={20} strokeWidth={1.5} aria-hidden /></button>
+      <button type="submit" aria-label={action ?? "Search"}>{action && <span>{action}</span>}<ArrowRight size={20} strokeWidth={1.5} aria-hidden /></button>
       <div className="suggestions" hidden={!shown}>
         <ul id={listId} role="listbox" aria-label="Suggestions">
           {options.map((option, i) => (

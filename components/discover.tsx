@@ -133,7 +133,7 @@ function Results({ query }: { query: string }) {
         )}
         {nextPage && <button ref={moreRef} type="button" onClick={() => setPage(nextPage)}>Load more</button>}
         {status === "ready" && !nextPage && images.length > 0 && <p className="muted">That’s everything: {images.length} images.</p>}
-        {result?.provider === "starter" && <p className="muted">These are the photos that come with VOW. To search millions more, add a free Pexels key (see the README).</p>}
+        {result?.provider === "starter" && <p className="muted">These are the photos that come with VOW.</p>}
         {result?.provider === "pexels" && <p className="muted"><a href="https://www.pexels.com" target="_blank" rel="noreferrer">Photos provided by Pexels</a></p>}
       </div>
       {tools.ui}

@@ -11,7 +11,7 @@
 .steps-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 30px; }
 .steps-end .primary, .steps-end .primary:hover:not(:disabled) { border-color: var(--sky); background: var(--sky); color: var(--cocoa); }
 .steps-end p { color: #f3c6d1; font-size: 16px; }
-.wall { position: absolute; inset: -14% 3% -14% 46%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 22px); rotate: 4deg; }
+.dream-wall { position: absolute; inset: -14% 3% -14% 46%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.4vw, 22px); rotate: 4deg; }
 .wall-column { display: flex; flex-direction: column; gap: clamp(12px, 1.4vw, 22px); }
 .wall-column:nth-child(2) { margin-top: -9%; }
 .wall-column:nth-child(3) { margin-top: 5%; }
@@ -134,7 +134,7 @@
 @media (max-width: 800px) {
   .rooms-wall { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 380px; }
   .rooms-words { padding: 44px 24px 30px; }
-  .wall { position: relative; inset: auto; height: 460px; margin: 0 -6px; }
+  .dream-wall { position: relative; inset: auto; height: 460px; margin: 0 -6px; }
   .wall-card :is(img, .card-back) { border-radius: 14px; }
   .meeting[data-group="3"] { --size: .5; }
   .meeting[data-group="4"] { --size: .42; }

@@ -30,6 +30,9 @@ These answers from the project owner override anything below that disagrees. `VO
 - **Fonts:** Bodoni Moda and Instrument Sans stay. A change was tried and rejected; show picture options before trying again.
 - **Discover:** no shape or colour filters. 321 starter photos, prettiest first. Never delete a starter photo: saves and boards point to them.
 - **Home:** the menu floats and hides on the way down. The Rooms part and the ending are sheets that slide over what came before.
+- **Home, hero:** the search bar and "Start Exploring" are one pill. Nothing else goes under the short paragraph; the user has called this spot congested twice.
+- **Yearbook, open book:** an exception to "one screen". The pages keep a tall, real shape and never scroll inside; the window scrolls.
+- **Styles:** a page's stylesheet stays loaded after you leave it, so class names must not repeat across stylesheets.
 - **Rooms:** two to six people. Whoever has been there longest invites; each link lets one person in, lasts 7 days and can be cancelled. A yes names everyone who is there at that moment, and two people see each other's pieces only once each has said yes to the other. So one person who hasn't answered doesn't hold up the rest, and someone who joins later sees nothing until each person shows them too. Links are between two people and only they can read them. The Shared Sheet belongs to everyone who has confirmed. `firestore.rules` enforces all of this. Suggestions only compare shared words and photos. No calls and no compatibility scores.
 - **Rooms, first visit:** the wall of photos that turns over replaced the three "how it works" scenes, which the user didn't like.
 - **Boards:** `/boards` opens the board you last worked on, on the green mat. All boards are at `/boards?all`, reached with the editor's arrow, on the same green mat edge to edge.
