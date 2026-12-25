@@ -93,6 +93,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .thing-laptop { --w: min(42vw, 76svh); --x: calc(100% - min(17.5vw, 31.6svh)); --y: calc(min(12.87vw, 23.3svh) - 22px); --lx: 34%; --ly: 82%; --lift: .6deg; }
 .thing-coffee { --w: min(15vw, 27svh); --x: 6.2%; --y: 25%; --lx: 78%; --ly: 92%; --lift: 8deg; }
 .thing-croissant { --w: min(6.6vw, 12svh); --x: 18.4%; --y: 15.5%; --turn: 62deg; }
+.thing-donut { --w: min(8.4vw, 15.2svh); --x: 28.6%; --y: 13%; --turn: -14deg; }
 .thing-scissors { --w: min(8.2vw, 15svh); --x: 8.6%; --y: 57%; --turn: 74deg; --lx: 34%; --ly: 72%; }
 .thing-camera { --w: min(18vw, 32svh); --x: 8%; --y: 88%; --turn: -7deg; }
 .thing-pencil { --w: min(21vw, 38svh); --x: 40%; --y: 98%; --turn: -7deg; }

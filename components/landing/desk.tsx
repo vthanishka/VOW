@@ -5,6 +5,7 @@ import { DreamJournal } from "@/components/landing/dream-journal";
 import clip from "@/public/desk/clip.webp";
 import coffee from "@/public/desk/coffee.webp";
 import croissant from "@/public/desk/croissant.webp";
+import donut from "@/public/desk/donut.webp";
 import konica from "@/public/desk/konica.webp";
 import laptop from "@/public/desk/laptop.webp";
 import pencil from "@/public/desk/pencil.webp";
@@ -48,6 +49,7 @@ export function Desk({ dream }: { dream: string }) {
         <span className="thing thing-camera" style={depth(30)} aria-hidden><span className="thing-body"><Photo src={konica} sizes="20vw" /><i className="flash" /></span></span>
         <span className="thing thing-pencil" style={depth(24)} aria-hidden><span className="thing-body"><Photo src={pencil} sizes="24vw" /></span></span>
         <span className="thing thing-croissant" style={depth(14)} aria-hidden><span className="thing-body"><Photo src={croissant} sizes="9vw" /></span></span>
+        <span className="thing thing-donut" style={depth(20)} aria-hidden><span className="thing-body"><Photo src={donut} sizes="10vw" /></span></span>
       </nav>
       <div className="desk-light" aria-hidden />
     </>
