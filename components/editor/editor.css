@@ -3,7 +3,7 @@ body:has(.editor) { display: flex; flex-direction: column; height: 100dvh; overf
 /* The board gets the whole window. The arrow in the editor's bar leads back. */
 body:has(.editor) .app-header { display: none; }
 body:has(.editor) main { flex: 1; width: 100%; max-width: none; min-height: 0; padding: 0; }
-.editor-loading { padding: 40px; }
+.editor-loading { min-height: 100%; margin: 0; padding: 40px; background: #4f7a63; color: #fff; }
 .editor { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 272px; height: 100%; }
 .editor[data-side="off"] { grid-template-columns: minmax(0, 1fr); }
 .editor [hidden] { display: none; }
@@ -75,7 +75,7 @@ a.icon-button:hover { background: var(--surface); }
 .download-menu { margin-left: 8px; }
 .download-menu > summary, .download-menu > summary:hover { gap: 8px; min-height: 42px; padding: 0 16px; background: var(--cherry); color: var(--sheet); }
 
-.editor-stage { position: relative; min-width: 0; overflow: hidden; background: var(--haze); }
+.editor-stage { position: relative; min-width: 0; overflow: hidden; background: #4f7a63; }
 .canvas { position: absolute; inset: 0; overflow: hidden; }
 .canvas[data-dropping] { box-shadow: inset 0 0 0 3px var(--focus); }
 .canvas[data-panning] { cursor: grab; }

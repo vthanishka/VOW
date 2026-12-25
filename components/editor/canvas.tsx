@@ -156,7 +156,7 @@ function Settle({ active, width, height, onMove, children }: {
   return <Group ref={ref} x={width / 2} y={height / 2} offsetX={width / 2} offsetY={height / 2}>{children}</Group>;
 }
 
-/** The green cutting mat under the board, with its grid and rulers. Never part of the exported picture. */
+/** The green cutting mat under the board, with its grid and rulers. The same green fills the rest of the screen. Never part of the exported picture. */
 function CuttingMat({ width, height }: { width: number; height: number }) {
   const small = Math.max(20, Math.round(Math.min(width, height) / 40 / 10) * 10), big = small * 5;
   const edge = big * 1.5;
@@ -177,7 +177,7 @@ function CuttingMat({ width, height }: { width: number; height: number }) {
   return (
     <>
       <Rect x={left - edge * 0.45} y={top - edge * 0.45} width={right - left + edge * 0.9} height={bottom - top + edge * 0.9} cornerRadius={small}
-        fill="#4f7a63" shadowColor="#1c2f5e" shadowOpacity={0.4} shadowBlur={40} shadowOffsetY={14} />
+        fill="#4f7a63" />
       <PartsShape parts={parts} />
       {Array.from({ length: across + 2 }, (_, i) => <Text key={`x${i}`} text={String(i * 5 - 5)} x={left + i * big - big / 2} y={bottom + small * 0.25} width={big} align="center" {...numbers} />)}
       {Array.from({ length: down + 2 }, (_, i) => <Text key={`y${i}`} text={String(i * 5 - 5)} x={left - small * 1.4} y={top + i * big - small * 0.3} width={small * 1.2} align="right" {...numbers} />)}

@@ -7,27 +7,28 @@ import { Dialog } from "@/components/dialog";
 import { Empty, LibraryGate, Notice } from "@/components/library-gate";
 import { elementLabel } from "@/lib/element-label";
 import { count } from "@/lib/names";
-import { MAX_MEANING, MAX_PIECES } from "@/lib/rooms";
+import { MAX_MEANING, MAX_PIECES, namesOf, othersIn, type Room } from "@/lib/rooms";
 import { confirmSharing, type Choice } from "@/lib/rooms-store";
 import type { Library } from "@/lib/types";
 import { imagesOf } from "./piece";
 import { useTask } from "./use-task";
 
-type Props = { roomId: string; me: string; partner: string | null; startBoard: string | null };
+type Props = { room: Room; me: string; startBoard: string | null };
 
 /** Choosing what to show. Everything here stays in this browser until the last button is pressed. */
 export function Choose(props: Props) {
   return <LibraryGate title="Room">{(library) => <Picker {...props} library={library} />}</LibraryGate>;
 }
 
-function Picker({ roomId, me, partner, startBoard, library }: Props & { library: Library }) {
+function Picker({ room, me, startBoard, library }: Props & { library: Library }) {
+  const others = othersIn(room, me), who = namesOf(room, others);
   const boards = library.boards.filter((b) => b.elements.some((e) => !e.hidden));
   const [boardId, setBoardId] = useState(boards.some((b) => b.id === startBoard) ? startBoard : null);
   /** Item id to its meaning. */
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [confirming, setConfirming] = useState(false);
   const { working, notice, run } = useTask();
-  const key = `vow:room-draft:${roomId}:${me}`;
+  const key = `vow:room-draft:${room.id}:${me}`;
 
   useEffect(() => {
     try {
@@ -95,20 +96,20 @@ function Picker({ roomId, me, partner, startBoard, library }: Props & { library:
         </>
       )}
       <div className="choose-end">
-        <button type="button" className="primary" disabled={!choices.length || !partner} onClick={() => setConfirming(true)}>Review and confirm</button>
-        <span className="muted">{!partner ? "You can confirm once someone has joined." : choices.length ? `${count(choices.length, "piece")} chosen` : "Choose at least one piece."}</span>
+        <button type="button" className="primary" disabled={!choices.length || !others.length} onClick={() => setConfirming(true)}>Review and confirm</button>
+        <span className="muted">{!others.length ? "You can confirm once someone has joined." : choices.length ? `${count(choices.length, "piece")} chosen` : "Choose at least one piece."}</span>
       </div>
-      {confirming && partner && (
-        <Dialog title={`Show these to ${partner}?`} onClose={() => setConfirming(false)}>
+      {confirming && others.length > 0 && (
+        <Dialog title={`Show these to ${who}?`} onClose={() => setConfirming(false)}>
           <ul className="confirm-list">
             {choices.map((c) => <li key={c.id}><ElementPicture element={c.element} images={imagesOf(c.element, c.image)} /><span>{c.meaning.trim() || <em>No words added</em>}</span></li>)}
           </ul>
-          <p>{partner} will see exactly these, with your words and your name. Copies go to VOW’s online database now, and {partner} can open them only once they’ve confirmed too.</p>
-          <p>The rest of your board stays private. You can take these back later, but {partner} may remember what they saw.</p>
+          <p>{who} will see exactly these, with your words and your name. Copies go to VOW’s online database now, and {others.length > 1 ? "each person can open them only once they’ve" : `${who} can open them only once they’ve`} confirmed too.</p>
+          <p>The rest of your board stays private. You can take these back later, but {others.length > 1 ? "people" : who} may remember what they saw.{others.length > 1 && " Anyone who joins later sees nothing unless you say so."}</p>
           <Notice notice={notice} />
           <div className="actions">
             <button type="button" onClick={() => setConfirming(false)}>Keep choosing</button>
-            <button type="button" className="primary" disabled={working} onClick={() => void run(() => confirmSharing(roomId, me, choices))}>{working ? "Sending…" : "Yes, show these"}</button>
+            <button type="button" className="primary" disabled={working} onClick={() => void run(() => confirmSharing(room, me, choices))}>{working ? "Sending…" : "Yes, show these"}</button>
           </div>
         </Dialog>
       )}

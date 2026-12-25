@@ -30,18 +30,21 @@ service cloud.firestore {
       function renames() {
         return isMember() && changed().hasOnly(['name']) && shortText(request.resource.data.name, 60);
       }
-      // Confirming, or taking it back, is only ever for yourself, and only once both people are here.
+      // Confirming, or taking it back, is only ever for yourself. A yes names everyone here right now:
+      // if someone joined a moment ago and you didn't see it, it's refused.
       function confirms() {
-        return isMember() && changed().hasOnly(['submitted']) && resource.data.memberIds.size() == 2
+        return isMember() && changed().hasOnly(['submitted']) && resource.data.memberIds.size() > 1
           && request.resource.data.submitted.diff(resource.data.submitted).affectedKeys().hasOnly([me()])
-          && request.resource.data.submitted.get(me(), true) == true;
+          && (!(me() in request.resource.data.submitted)
+            || request.resource.data.submitted[me()] == resource.data.memberIds.removeAll([me()]));
       }
-      // Joining uses up the invitation in the same step, so a link works once.
+      // Joining uses up the invitation in the same step, so a link works once. A room holds six people.
+      // Nobody has said yes to the newcomer yet, so they can't see anything.
       function joins() {
         let token = request.resource.data.joinedWith;
         let invite = get(invitePath(token)).data;
         return !isMember() && changed().hasOnly(['memberIds', 'names', 'joinedWith', 'leftName'])
-          && resource.data.memberIds.size() == 1
+          && resource.data.memberIds.size() < 6
           && request.resource.data.memberIds == resource.data.memberIds.concat([me()])
           && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
           && shortText(request.resource.data.names[me()], 40)
@@ -49,14 +52,20 @@ service cloud.firestore {
           && invite.roomId == roomId && invite.expiresAt > request.time
           && !existsAfter(invitePath(token));
       }
-      // Leaving resets both confirmations: what someone chose was for this person, not the next.
+      // Leaving takes your own yes with you, and takes you out of everyone else's. Theirs don't change otherwise.
+      function keepsYes(i) {
+        let left = request.resource.data.memberIds;
+        return left.size() <= i
+          || request.resource.data.submitted.get(left[i], []) == resource.data.submitted.get(left[i], []).removeAll([me()]);
+      }
       function leaves() {
-        return isMember() && resource.data.memberIds.size() == 2
+        return isMember() && resource.data.memberIds.size() > 1
           && changed().hasOnly(['memberIds', 'names', 'submitted', 'leftName'])
           && request.resource.data.memberIds == resource.data.memberIds.removeAll([me()])
           && request.resource.data.names.diff(resource.data.names).affectedKeys().hasOnly([me()])
           && !(me() in request.resource.data.names)
-          && request.resource.data.submitted == {}
+          && request.resource.data.submitted.keys().hasOnly(request.resource.data.memberIds)
+          && keepsYes(0) && keepsYes(1) && keepsYes(2) && keepsYes(3) && keepsYes(4)
           && shortText(request.resource.data.leftName, 40);
       }
 
@@ -65,66 +74,84 @@ service cloud.firestore {
 
       function room() { return get(roomPath(roomId)).data; }
       function inRoom() { return signedIn() && me() in room().memberIds; }
-      function revealed() {
-        return room().memberIds.size() == 2
-          && room().submitted.get(room().memberIds[0], false) && room().submitted.get(room().memberIds[1], false);
-      }
+      function saidYes(from, to) { return to in room().submitted.get(from, []); }
+      // Two people see each other's things only once each has said yes to the other.
+      function open(a, b) { return saidYes(a, b) && saidYes(b, a); }
 
-      // What each person shares. Nobody else can read it, or even count it, until both have confirmed.
-      match /pieces/{pieceId} {
-        allow read: if inRoom() && (resource.data.ownerId == me() || revealed());
-        allow create: if inRoom() && !(me() in room().submitted)
-          && request.resource.data.keys().hasOnly(['ownerId', 'content', 'meaning', 'createdAt'])
-          && request.resource.data.ownerId == me()
+      // What each person shares. Nobody else can read it, or even count it, before that.
+      match /people/{ownerId}/pieces/{pieceId} {
+        allow read: if inRoom() && (ownerId == me() || open(me(), ownerId));
+        allow create: if inRoom() && ownerId == me() && room().submitted.get(me(), []).size() == 0
+          && request.resource.data.keys().hasOnly(['content', 'meaning', 'createdAt'])
           && shortText(request.resource.data.content, 700000)
           && shortText(request.resource.data.meaning, 400);
-        allow update: if inRoom() && resource.data.ownerId == me()
+        allow update: if inRoom() && ownerId == me()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['meaning'])
           && shortText(request.resource.data.meaning, 400);
-        allow delete: if signedIn() && resource.data.ownerId == me();
+        allow delete: if signedIn() && ownerId == me();
       }
 
-      match /links/{linkId} {
+      // What two people see between their pieces. Its place is named after both of them, and only they can read it.
+      match /pairs/{pair}/links/{linkId} {
+        function pairIsMine() { return signedIn() && me() in pair.split('_') && pair.split('_').size() == 2; }
+        function pairIsOpen() { return pairIsMine() && inRoom() && open(pair.split('_')[0], pair.split('_')[1]); }
         function link() { return request.resource.data; }
         function wellFormed() {
           return link().keys().hasOnly(['kind', 'pieceIds', 'note', 'answers'])
             && link().kind in ['connection', 'contrast'] && shortText(link().note, 300)
             && link().pieceIds is list && link().pieceIds.size() == 2 && link().answers is map;
         }
-        allow read: if inRoom() && revealed();
-        allow create: if inRoom() && revealed() && wellFormed() && link().answers.keys().hasOnly([me()]);
+        allow read: if pairIsOpen();
+        allow create: if pairIsOpen() && wellFormed() && link().answers.keys().hasOnly([me()]);
         // Answer for yourself, or reword it, which asks the other person again.
-        allow update: if inRoom() && revealed() && wellFormed() && link().pieceIds == resource.data.pieceIds && (
+        allow update: if pairIsOpen() && wellFormed() && link().pieceIds == resource.data.pieceIds && (
           (link().diff(resource.data).affectedKeys().hasOnly(['answers'])
             && link().answers.diff(resource.data.answers).affectedKeys().hasOnly([me()]))
           || (link().answers.keys().hasOnly([me()]) && link().answers[me()] == true));
-        allow delete: if inRoom();
+        allow delete: if pairIsMine();
       }
 
+      // The page everyone who has confirmed makes together. It opens to you once you're one of them,
+      // and each of the others has said yes to you.
       match /sheet/{itemId} {
+        function letsMeIn(i) {
+          let all = room().memberIds;
+          return all.size() <= i || all[i] == me() || room().submitted.get(all[i], []).size() == 0 || saidYes(all[i], me());
+        }
+        function openWith(i) {
+          let all = room().memberIds;
+          return all.size() > i && open(me(), all[i]);
+        }
+        function sheetIsOpen() {
+          return inRoom()
+            && letsMeIn(0) && letsMeIn(1) && letsMeIn(2) && letsMeIn(3) && letsMeIn(4) && letsMeIn(5)
+            && (openWith(0) || openWith(1) || openWith(2) || openWith(3) || openWith(4) || openWith(5));
+        }
         function item() { return request.resource.data; }
         function wellFormed() {
           return item().keys().hasOnly(['authorId', 'pieceId', 'text', 'color', 'x', 'y', 'width', 'rotation', 'z'])
             && shortText(item().pieceId, 200) && shortText(item().text, 300) && shortText(item().color, 9)
             && item().x is number && item().y is number && item().width is number && item().rotation is number && item().z is number;
         }
-        allow read: if inRoom() && (resource.data.authorId == me() || revealed());
-        allow create: if inRoom() && revealed() && wellFormed() && item().authorId == me();
-        // Either person can arrange the sheet. Only its writer can change a note's words.
-        allow update: if inRoom() && revealed() && wellFormed() && item().authorId == resource.data.authorId && item().pieceId == resource.data.pieceId
+        allow read: if inRoom() && (resource.data.authorId == me() || sheetIsOpen());
+        allow create: if sheetIsOpen() && wellFormed() && item().authorId == me();
+        // Anyone here can arrange the sheet. Only its writer can change a note's words.
+        allow update: if sheetIsOpen() && wellFormed() && item().authorId == resource.data.authorId && item().pieceId == resource.data.pieceId
           && (resource.data.authorId == me() || item().diff(resource.data).affectedKeys().hasOnly(['x', 'y', 'width', 'rotation', 'z']));
-        allow delete: if signedIn() && (resource.data.authorId == me() || inRoom() && (!revealed() || resource.data.pieceId != ''));
+        allow delete: if signedIn() && (resource.data.authorId == me() || resource.data.pieceId != '' && sheetIsOpen());
       }
     }
 
-    // The invitation link's secret is the document's own name. It can't be listed by anyone but its maker.
+    // The invitation link's secret is the document's own name. It can't be listed by anyone but its maker,
+    // who is whoever has been in the room longest.
     match /invites/{token} {
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.fromId == me();
       allow create: if signedIn() && token.size() >= 32
         && request.resource.data.keys().hasOnly(['roomId', 'roomName', 'fromId', 'fromName', 'expiresAt'])
         && request.resource.data.fromId == me()
-        && get(roomPath(request.resource.data.roomId)).data.memberIds == [me()]
+        && get(roomPath(request.resource.data.roomId)).data.memberIds[0] == me()
+        && get(roomPath(request.resource.data.roomId)).data.memberIds.size() < 6
         && shortText(request.resource.data.roomName, 60) && shortText(request.resource.data.fromName, 40)
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt < request.time + duration.value(8, 'd');

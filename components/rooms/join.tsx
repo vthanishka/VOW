@@ -50,7 +50,7 @@ function Join({ me }: { me: SignedIn }) {
   return (
     <div className="empty">
       <h2>{found.fromName} invited you to “{found.roomName}”</h2>
-      <p>You’ll join as {me.name}. Joining shares only your name. You choose what else to show, and neither of you sees anything until you’ve both confirmed.</p>
+      <p>You’ll join as {me.name}. Joining shares only your name. You choose what else to show. You and each friend see each other’s pieces only once you’ve both said yes.</p>
       <button type="button" className="primary" disabled={working}
         onClick={() => void run(async () => { await joinRoom(found, me); router.push(`/rooms/${found.roomId}`); })}>{working ? "Joining…" : "Join the room"}</button>
       <Notice notice={notice} />

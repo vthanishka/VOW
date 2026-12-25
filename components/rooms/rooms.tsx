@@ -8,7 +8,7 @@ import { Dialog } from "@/components/dialog";
 import { Notice } from "@/components/library-gate";
 import { PageTop } from "@/components/page-top";
 import { Steps } from "./steps";
-import { isRevealed, partnerOf, roomMessage, type Room } from "@/lib/rooms";
+import { namesOf, othersIn, roomMessage, roomStatus, type Room } from "@/lib/rooms";
 import { createRoom, watchRooms } from "@/lib/rooms-store";
 import { useAccount } from "@/lib/use-account";
 import { useLibrary } from "@/lib/use-library";
@@ -20,7 +20,7 @@ export function Rooms() {
   if (status === "signed-in") return <AccountGate>{(account) => <RoomList me={account} />}</AccountGate>;
   return (
     <>
-      <PageTop title="Rooms" note={NOTE} />
+      <PageTop title="Rooms" />
       <Steps>
         {status === "unconfigured" ? <p>Accounts open soon. Rooms will need one.</p> : <p role="status">Loading…</p>}
       </Steps>
@@ -28,16 +28,7 @@ export function Rooms() {
   );
 }
 
-const NOTE = "Two people, one big dream. Nothing is revealed until you’ve both said yes.";
-
-/** Where a room has got to, in a few words. */
-export function roomStatus(room: Room, me: string): string {
-  const partner = partnerOf(room, me);
-  if (!partner) return room.leftName ? `${room.leftName} left` : "Waiting for someone to join";
-  if (isRevealed(room)) return "Revealed";
-  if (room.submitted[me]) return `Waiting for ${room.names[partner]}`;
-  return room.submitted[partner] ? `${room.names[partner]} is ready. Your turn` : "Choosing what to share";
-}
+const NOTE = "Nothing shows until you’ve said yes to each other.";
 
 function RoomList({ me }: { me: SignedIn }) {
   const router = useRouter();
@@ -60,22 +51,22 @@ function RoomList({ me }: { me: SignedIn }) {
 
   return (
     <>
-      <PageTop title="Rooms" note={NOTE}><button type="button" className="primary" onClick={() => setCreating(true)}>Make a room</button></PageTop>
+      <PageTop title="Rooms" note={rooms?.length ? NOTE : undefined}>{(rooms === null || rooms.length > 0) && <button type="button" className="primary" onClick={() => setCreating(true)}>Make a room</button>}</PageTop>
       {board && <p className="banner">Sharing from “{board.name}”. Make a room, or open one below. You’ll choose exactly which pieces to show.</p>}
       {problem ? <p role="alert" className="error">{problem}</p> : !rooms && <p role="status">Loading your rooms…</p>}
       {rooms?.length === 0 && (
-        <Steps><p>No rooms yet. Got a bestie with big dreams?</p><button type="button" className="primary" onClick={() => setCreating(true)}>Make your first room</button></Steps>
+        <Steps><button type="button" className="primary" onClick={() => setCreating(true)}>Make your first room</button><p>No rooms yet</p></Steps>
       )}
       {rooms && rooms.length > 0 && (
         <div className="pane board-wall mat mat-blue">
           <ul className="room-list">
             {rooms.map((room) => {
-              const partner = partnerOf(room, me.id);
+              const others = othersIn(room, me.id);
               return (
                 <li key={room.id}>
                   <Link href={to(room.id)}>
                     <strong>{room.name}</strong>
-                    <span>{partner ? `You and ${room.names[partner]}` : "Just you so far"}</span>
+                    <span>{others.length ? `With ${namesOf(room, others)}` : "Just you so far"}</span>
                     <span className="muted">{roomStatus(room, me.id)}</span>
                   </Link>
                 </li>

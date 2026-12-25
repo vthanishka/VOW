@@ -12,7 +12,7 @@ import { useTask } from "./use-task";
 const COLORS = ["#ffdf6b", "#ffc4db", "#cbdcfa", "#bfe0c4"];
 const within = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
-/** Something new you make together. It only points at the pieces you both revealed, so nothing here touches anyone's boards. */
+/** Something new you make together. It only points at pieces people have revealed, so nothing here touches anyone's boards. */
 export function SharedSheet({ room, me, pieces, items }: { room: Room; me: string; pieces: Piece[]; items: SheetItem[] }) {
   const sheet = useRef<HTMLDivElement>(null);
   const [selected, setSelected] = useState<string | null>(null);
@@ -52,7 +52,7 @@ export function SharedSheet({ room, me, pieces, items }: { room: Room; me: strin
 
   return (
     <div className="shared">
-      <p>A new page that belongs to this room. You can both add to it and move things around. Your own boards never change.</p>
+      <p>A new page that belongs to this room. Everyone who’s said yes can add to it and move things around. Your own boards never change.</p>
       <div className="shared-tools">
         <form onSubmit={addNote} className="note-form">
           <input name="text" aria-label="A note for the sheet" placeholder="Write a note" autoComplete="off" maxLength={300} />
@@ -69,7 +69,7 @@ export function SharedSheet({ room, me, pieces, items }: { room: Room; me: strin
         )}
       </div>
       <div ref={sheet} className="sheet" onPointerDown={(e) => e.target === e.currentTarget && setSelected(null)}>
-        {shown.length === 0 && <p>Nothing here yet. Start with a note, or a piece from either of you.</p>}
+        {shown.length === 0 && <p>Nothing here yet. Start with a note, or a piece someone has shared.</p>}
         {shown.map((i) => {
           const at = moving?.id === i.id ? moving : i, piece = i.pieceId ? byId.get(i.pieceId)! : null;
           return (

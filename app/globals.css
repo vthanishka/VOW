@@ -63,6 +63,8 @@ label:has(> .visually-hidden:focus-visible) { outline: 3px solid var(--focus); o
 .vow-mark i:nth-of-type(4) { top: 100%; left: 100%; }
 .brand:hover .vow-mark i { scale: 1.4; }
 
+/* The same green mat as under an open board. */
+.mat-green { --lines: #ffffff40; --fine: #ffffff17; --mat: #4f7a63; }
 /* The same mat in baby blue. */
 .mat-blue { --lines: #ffffffb3; --fine: #ffffff59; --mat: radial-gradient(ellipse 70% 75% at 50% 45%, #c6dafa, var(--sky)); }
 /* A cutting mat: small squares inside big ones, turned a little. */
@@ -71,6 +73,7 @@ label:has(> .visually-hidden:focus-visible) { outline: 3px solid var(--focus); o
   linear-gradient(var(--lines, #ffd9e24d) 1.5px, #0000 0) 0 0 / 130px 130px, linear-gradient(90deg, var(--lines, #ffd9e24d) 1.5px, #0000 0) 0 0 / 130px 130px,
   linear-gradient(var(--fine, #ffd9e217) 1px, #0000 0) 0 0 / 26px 26px, linear-gradient(90deg, var(--fine, #ffd9e217) 1px, #0000 0) 0 0 / 26px 26px; }
 .account-link { flex-shrink: 0; padding: 9px 0; font-size: 15px; }
+.main-nav + .account-link { margin-left: auto; }
 .workspace-menu { min-width: 0; margin-left: auto; font-size: 15px; }
 .workspace-menu > summary { gap: 6px; max-width: 260px; }
 

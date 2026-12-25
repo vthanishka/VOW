@@ -25,6 +25,8 @@ export function AppNav() {
   useEffect(() => void removeUnusedUploads(), []);
   const snapshot = useLibrary();
   const library = snapshot.status === "ready" ? snapshot.library : null;
+  // Most people have one workspace and never need to know the word.
+  const several = library !== null && library.workspaces.length > 1;
   const active = library?.workspaces.find((w) => w.id === library.activeId)?.name;
   // A single collection is part of Saved.
   const section = pathname.startsWith("/collections/") ? "/saved" : pathname;
@@ -41,16 +43,16 @@ export function AppNav() {
           ))}
         </ul>
       </nav>
-      <Menu label={`Workspace: ${active ?? "…"}`} className="workspace-menu"
-        button={<><span className="muted">Workspace</span> <span className="item-name">{active ?? "…"}</span> <ChevronDown size={14} aria-hidden /></>}>
-        {library?.workspaces.map((w) => (
+      {several && <Menu label={`Workspace: ${active}`} className="workspace-menu"
+        button={<><span className="muted">Workspace</span> <span className="item-name">{active}</span> <ChevronDown size={14} aria-hidden /></>}>
+        {library.workspaces.map((w) => (
           <button key={w.id} type="button" aria-current={w.id === library.activeId || undefined} onClick={() => changeLibrary((l) => switchWorkspace(l, w.id))}>
             <Check size={14} aria-hidden style={{ visibility: w.id === library.activeId ? "visible" : "hidden" }} /> {w.name}
           </button>
         ))}
-        {library && <Link href={`/workspaces/${library.activeId}`}>Open this workspace</Link>}
+        <Link href={`/workspaces/${library.activeId}`}>Open this workspace</Link>
         <Link href="/workspaces">Manage workspaces</Link>
-      </Menu>
+      </Menu>}
       <LoginLink className="account-link" current={current("/account")} />
     </header>
   );

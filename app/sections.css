@@ -88,12 +88,28 @@
 .book-shelf .books { grid-template-columns: repeat(auto-fit, 235px); gap: 36px 54px; }
 .ghost-book { aspect-ratio: 3 / 4; border-color: #c98396; border-radius: 14px 20px 20px 14px; }
 
+/* Boards: nothing but the green mat, edge to edge. */
+main:has(> .boards-table) { max-width: none; padding: 0; }
+.boards-table { display: flex; flex-direction: column; min-height: calc(100dvh - 65px); border-radius: 0; }
+.boards-table::before { rotate: 0deg; }
+.boards-table .tiles:not(:empty) { flex: 1; }
+/* A blank sheet waiting on the mat, before the first board. */
+.blank-sheet { display: grid; place-content: center; justify-items: center; width: min(620px, 100%); aspect-ratio: 3 / 2; margin: auto; padding: 28px; background: #fff; box-shadow: 0 24px 40px -18px #12281ccc; text-align: center; }
+.blank-sheet h2 { margin: 0 0 10px; font-size: clamp(27px, 3vw, 40px); line-height: 1.1; }
+.blank-sheet p { max-width: 38ch; margin: 0 0 22px; }
+.mat-green :is(h1, strong), .board-wall.mat-green .muted, .mat-green .menu > summary { color: #fff; }
+.mat-green .menu > summary:hover { background: #ffffff29; }
+.mat-green .menu-items { color: var(--charcoal); }
+.mat-green .ghost-board, .mat-green .ghost-board:hover:not(:disabled) { border-color: #ffffff8c; background: #ffffff1f; color: #fff; }
+.mat-green .ghost-board:hover:not(:disabled) { background: #ffffff38; }
+
 .empty { place-content: center; margin: 0; background: linear-gradient(#ffffff80 1.5px, #0000 0) 0 0 / 64px 64px, linear-gradient(90deg, #ffffff80 1.5px, #0000 0) 0 0 / 64px 64px, linear-gradient(170deg, var(--haze), #c3d8fb); }
 .board-wall .empty { background: none; }
 
 @media (min-width: 901px) and (min-height: 560px) {
   body:has(> .app-header) { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
   body:not(:has(.editor)) > .app-header + main { display: flex; flex: 1; flex-direction: column; width: 100%; max-width: none; min-height: 0; padding: 18px 40px 22px; overflow-y: auto; }
+  body > .app-header + main:has(> .boards-table):not(.editor) { padding: 0; }
   main > :not(.pane, .two-panes, .journal, .empty) { flex-shrink: 0; }
   .pane, main > .empty { flex: 1 1 0; min-height: 260px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #a5b3cc #0000; }
   .pane > .empty { min-height: 100%; }

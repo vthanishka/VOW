@@ -223,7 +223,7 @@ export default function BoardEditor({ board, library, startWith }: {
   return (
     <div className="editor" data-side={side} data-side-sheet={sideSheet || undefined}>
       <div className="editor-bar">
-        <Link href="/boards" className="icon-button" aria-label="All boards" title="All boards"><ArrowLeft size={18} aria-hidden /></Link>
+        <Link href="/boards?all" className="icon-button" aria-label="All boards" title="All boards"><ArrowLeft size={18} aria-hidden /></Link>
         <h1>{board.name}</h1>
         <button type="button" className="icon-button" aria-label="Rename board" title="Rename" onClick={() => setRenaming(true)}><Pencil size={15} aria-hidden /></button>
         <span role="status" className={editor.status === "problem" ? "save-status error" : "save-status"}>{status}</span>

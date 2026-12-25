@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { MoreHorizontal, Plus } from "lucide-react";
 import { BoardPreview } from "@/components/board-preview";
-import { NextStep } from "@/components/next-step";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
-import { Empty, Notice } from "@/components/library-gate";
+import { Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
 import { PageTop } from "@/components/page-top";
 import { BOARD_SIZES, createBoard, deleteBoard, duplicateBoard, MAX_SIDE, MIN_SIDE, moveBoard, renameBoard } from "@/lib/boards";
@@ -75,17 +74,25 @@ export function BoardList({ library, title }: { library: Library; /** Shown as t
         <select aria-label="Sort boards by" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>{SORTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
       )}
       <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}><Plus size={16} aria-hidden /> New board</button>
+      {title && library.workspaces.length === 1 && (
+        <Menu label="More for your boards" button={<MoreHorizontal size={18} aria-hidden />}><Link href="/workspaces">Make a separate workspace</Link></Menu>
+      )}
     </>
   );
 
   return (
     <>
-      {title
-        ? <PageTop title={title}>{boards.length > 0 && <NextStep href="/yearbook" link="Open your Yearbook">Did one come true?</NextStep>}{tools}</PageTop>
-        : <div className="pane-top"><h2 id="boards-title">Boards</h2>{tools}</div>}
+      {!title && <div className="pane-top"><h2 id="boards-title">Boards</h2>{tools}</div>}
       <div className="toast"><Notice notice={notice} /></div>
-      <div className="pane board-wall mat mat-blue">
-      {boards.length === 0 && <Empty title="No boards in this workspace yet">Time to romanticise your life. Create one and it opens straight away, with photos ready to add.</Empty>}
+      <div className={`pane board-wall mat mat-green ${title ? "boards-table" : ""}`}>
+      {title && <PageTop title={title}>{tools}</PageTop>}
+      {boards.length === 0 && (
+        <div className="blank-sheet">
+          <h2>{library.workspaces.length > 1 ? "No boards in this workspace yet" : "What are you dreaming about?"}</h2>
+          <p>Time to romanticise your life. Your first board opens straight away, with photos ready to add.</p>
+          <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}>Start a board</button>
+        </div>
+      )}
       <ul className="tiles" data-few={boards.length < 3 || undefined}>
         {boards.map((b) => (
           <li key={b.id}>

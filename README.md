@@ -26,7 +26,7 @@ Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
 - **Yearbook:** memories by month or on a timeline, and a Year in Review built from the highlights you choose
 - **Accounts:** sign up and log in with email and a password. Once Firebase is connected, everything except the home page and Discover asks you to log in; until then VOW stays open. An account doesn't move your boards or photos online.
 
-- **Rooms:** invite one other person, each choose pieces from your boards, and see where they meet once you've both confirmed. Then make a shared page together. Needs Firebase.
+- **Rooms:** invite up to five friends, each choose pieces from your boards, and see where you meet once you've said yes to each other. Then make a shared page together. Needs Firebase.
 
 Apart from your account and what you share in a Room, everything is saved in your browser only. Clearing your browser's site data deletes it, and it won't appear on another computer.
 

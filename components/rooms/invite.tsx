@@ -1,45 +1,45 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, Link2 } from "lucide-react";
+import { Copy, Link2, X } from "lucide-react";
 import { Notice } from "@/components/library-gate";
 import { dayLabel } from "@/lib/dates";
-import type { Room } from "@/lib/rooms";
-import { createInvite, currentInvite, revokeInvites, type Invite } from "@/lib/rooms-store";
+import { count } from "@/lib/names";
+import { MAX_MEMBERS, roomMessage, type Room } from "@/lib/rooms";
+import { createInvite, revokeInvite, watchInvites, type Invite } from "@/lib/rooms-store";
 import { useTask } from "./use-task";
 
-export function InvitePanel({ room, me }: { room: Room; me: { id: string; name: string } }) {
-  const [invite, setInvite] = useState<Invite | null | undefined>();
+/** One link for each friend. Each works once, so nobody can pass it on after it's used. */
+export function InviteLinks({ room, me }: { room: Room; me: { id: string; name: string } }) {
+  const [invites, setInvites] = useState<Invite[] | null>(null);
+  const [problem, setProblem] = useState("");
   const { working, notice, run } = useTask();
-  useEffect(() => {
-    void run(async () => setInvite(await currentInvite(room.id, me.id)));
-  }, [room.id, me.id, run]);
-  const link = invite && `${location.origin}/rooms/join?invite=${invite.token}`;
+  useEffect(() => watchInvites(room.id, me.id, setInvites, (error) => setProblem(roomMessage(error))), [room.id, me.id]);
+  const places = MAX_MEMBERS - room.memberIds.length, left = places - (invites?.length ?? 0);
 
-  async function copy() {
-    if (await run(() => navigator.clipboard.writeText(link!), "Copied. Send it to one person.")) return;
-    document.querySelector<HTMLInputElement>("#invite-link")?.select();
+  async function copy(token: string, input: HTMLInputElement | null) {
+    if (!(await run(() => navigator.clipboard.writeText(linkFor(token)), "Copied. Send it to one friend."))) input?.select();
   }
 
   return (
-    <section className="invite" aria-labelledby="invite-title">
-      <h2 id="invite-title">Invite one person</h2>
-      {link ? (
-        <>
-          <p>Whoever opens this link first can join. It works once, until {dayLabel(invite.expiresAt.toISOString())}.</p>
-          <div className="invite-row">
-            <input id="invite-link" aria-label="Invitation link" readOnly value={link} onFocus={(e) => e.target.select()} />
-            <button type="button" className="primary" onClick={() => void copy()}><Copy size={16} aria-hidden /> Copy link</button>
-            <button type="button" disabled={working} onClick={() => void run(async () => { await revokeInvites(room.id, me.id); setInvite(null); }, "Cancelled. That link no longer works.")}>Cancel link</button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p>Make a private link and send it however you like. You can cancel it until they join.</p>
-          <button type="button" className="primary" disabled={working} onClick={() => void run(async () => setInvite(await createInvite(room, me)))}><Link2 size={16} aria-hidden /> Make a link</button>
-        </>
+    <>
+      <p>{places < 1 ? `This room is full. It holds ${MAX_MEMBERS} people.` : `Make a link for each friend, up to ${count(places, "more person", "more people")}. Each link lets one person in.`}</p>
+      {problem && <p role="alert" className="error">{problem}</p>}
+      {invites !== null && invites.length > 0 && (
+        <ul className="invite-links">
+          {invites.map((invite, i) => (
+            <li key={invite.token}>
+              <input id={`invite-${invite.token}`} aria-label={`Invitation link ${i + 1}, works until ${dayLabel(invite.expiresAt.toISOString())}`} readOnly value={linkFor(invite.token)} onFocus={(e) => e.target.select()} />
+              <button type="button" className="primary" aria-label={`Copy link ${i + 1}`} onClick={() => void copy(invite.token, document.querySelector(`#invite-${invite.token}`))}><Copy size={16} aria-hidden /> Copy</button>
+              <button type="button" className="icon-button" aria-label={`Cancel link ${i + 1}`} title="Cancel this link" disabled={working} onClick={() => void run(() => revokeInvite(invite.token), "Cancelled. That link no longer works.")}><X size={16} aria-hidden /></button>
+            </li>
+          ))}
+        </ul>
       )}
+      {invites && left > 0 && <button type="button" className={invites.length ? undefined : "primary"} disabled={working} onClick={() => void run(() => createInvite(room, me))}><Link2 size={16} aria-hidden /> {invites.length ? "Make another link" : "Make a link"}</button>}
       <Notice notice={notice} />
-    </section>
+    </>
   );
 }
+
+const linkFor = (token: string) => `${location.origin}/rooms/join?invite=${token}`;

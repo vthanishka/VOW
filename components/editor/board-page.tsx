@@ -17,7 +17,7 @@ export function BoardPage({ id }: { id: string }) {
     <LibraryGate title="Board">
       {(library) => {
         const board = library.boards.find((b) => b.id === id);
-        if (!board) return <><h1 className="visually-hidden">Board</h1><Empty title="Board not found">It may have been deleted. <Link href="/boards">See all boards</Link></Empty></>;
+        if (!board) return <><h1 className="visually-hidden">Board</h1><Empty title="Board not found">It may have been deleted. <Link href="/boards?all">See all boards</Link></Empty></>;
         return <BoardEditor key={id} board={board} library={library} startWith={startWith} />;
       }}
     </LibraryGate>

@@ -11,14 +11,17 @@ import type { BoardElement, ImageAsset } from "./types.ts";
 export const MAX_PIECES = 12;
 export const MAX_MEANING = 400;
 export const INVITE_DAYS = 7;
+/** A small group, so it stays between friends. firestore.rules enforces the same number. */
+export const MAX_MEMBERS = 6;
 
 export type Room = {
   id: string;
   name: string;
+  /** Whoever has been here longest comes first, and is the one who can invite. */
   memberIds: string[];
   names: Record<string, string>;
-  /** Who has confirmed what they're sharing. */
-  submitted: Record<string, boolean>;
+  /** Who each person has said yes to. They named everyone who was here at the time, so nobody who joins later is included. */
+  submitted: Record<string, string[]>;
   /** The name of someone who left, until another person joins. */
   leftName: string;
 };
@@ -31,6 +34,8 @@ export type LinkKind = "connection" | "contrast";
 export type Link = {
   id: string;
   kind: LinkKind;
+  /** The two people whose pieces these are. Nobody else can read it. */
+  between: [string, string];
   pieceIds: [string, string];
   note: string;
   /** Whether each person thinks it's true. */
@@ -65,13 +70,15 @@ const number = (value: unknown, low: number, high: number) => (Number.isFinite(v
 const record = (value: unknown) => (typeof value === "object" && value !== null ? (value as Data) : {});
 const flags = (value: unknown) => Object.fromEntries(Object.entries(record(value)).filter((e): e is [string, boolean] => typeof e[1] === "boolean"));
 
+const people = (value: unknown) => (Array.isArray(value) ? value.filter((m): m is string => typeof m === "string") : []);
+
 export function readRoom(id: string, data: Data): Room {
   return {
     id,
     name: text(data.name, 60) || "Our room",
-    memberIds: Array.isArray(data.memberIds) ? data.memberIds.filter((m) => typeof m === "string") : [],
+    memberIds: people(data.memberIds),
     names: Object.fromEntries(Object.entries(record(data.names)).map(([key, name]) => [key, text(name, 40) || "Someone"])),
-    submitted: flags(data.submitted),
+    submitted: Object.fromEntries(Object.entries(record(data.submitted)).map(([key, yes]) => [key, people(yes)])),
     leftName: text(data.leftName, 40),
   };
 }
@@ -80,13 +87,13 @@ const PICTURE = /^(https:\/\/|\/(?!\/)|data:image\/(webp|jpeg|png);base64,)/;
 const webLink = (url: string | null) => (url && /^https:\/\//.test(url) ? url : null);
 
 /** Returns null for anything damaged. A link that isn't an ordinary web address is dropped. */
-export function readPiece(id: string, data: Data): Piece | null {
+export function readPiece(id: string, ownerId: string, data: Data): Piece | null {
   try {
     const { element, image } = JSON.parse(String(data.content));
     if (!isElement(element) || (element.type === "image" && !isImage(image))) return null;
     if (image && (!PICTURE.test(image.thumbUrl) || !PICTURE.test(image.fullUrl))) return null;
     return {
-      id, ownerId: text(data.ownerId, 200), meaning: text(data.meaning, MAX_MEANING), element,
+      id, ownerId, meaning: text(data.meaning, MAX_MEANING), element,
       image: image ? { ...image, sourceUrl: webLink(image.sourceUrl), creatorUrl: webLink(image.creatorUrl) } : null,
     };
   } catch {
@@ -100,10 +107,10 @@ export function pieceContent(e: BoardElement, image: ImageAsset | null): string 
   return JSON.stringify({ element: { ...element, id: "piece", x: 0, y: 0, rotation: 0, locked: false, hidden: false }, image });
 }
 
-export function readLink(id: string, data: Data): Link | null {
+export function readLink(id: string, between: [string, string], data: Data): Link | null {
   const ids = data.pieceIds;
   if (!Array.isArray(ids) || ids.length !== 2 || !ids.every((i) => typeof i === "string")) return null;
-  return { id, kind: data.kind === "contrast" ? "contrast" : "connection", pieceIds: [ids[0], ids[1]], note: text(data.note, 300), answers: flags(data.answers) };
+  return { id, kind: data.kind === "contrast" ? "contrast" : "connection", between, pieceIds: [ids[0], ids[1]], note: text(data.note, 300), answers: flags(data.answers) };
 }
 
 export function readSheetItem(id: string, data: Data): SheetItem {
@@ -114,9 +121,31 @@ export function readSheetItem(id: string, data: Data): SheetItem {
   };
 }
 
-export const partnerOf = (room: Room, me: string) => room.memberIds.find((id) => id !== me) ?? null;
-/** Both people are here and both have confirmed. */
-export const isRevealed = (room: Room) => room.memberIds.length === 2 && room.memberIds.every((id) => room.submitted[id]);
+export const othersIn = (room: Room, me: string) => room.memberIds.filter((id) => id !== me);
+export const hasConfirmed = (room: Room, id: string) => Boolean(room.submitted[id]?.length);
+const saidYes = (room: Room, from: string, to: string) => Boolean(room.submitted[from]?.includes(to));
+/** The people you can see, and who can see you: you've both said yes to each other. */
+export const openTo = (room: Room, me: string) => othersIn(room, me).filter((id) => saidYes(room, me, id) && saidYes(room, id, me));
+/** People who joined after you confirmed. They see nothing of yours until you say so. */
+export const newTo = (room: Room, me: string) => (hasConfirmed(room, me) ? othersIn(room, me).filter((id) => !saidYes(room, me, id)) : []);
+/** The Shared Sheet belongs to everyone who has confirmed, so each of them has to have said yes to you first. */
+export const sheetWaitsFor = (room: Room, me: string) => othersIn(room, me).filter((id) => hasConfirmed(room, id) && !saidYes(room, id, me));
+
+/** "Ben", "Ben and Cara", "Ben, Cara and Dan". */
+export const namesOf = (room: Room, ids: string[]) => new Intl.ListFormat("en-GB").format(ids.map((id) => room.names[id] ?? "Someone"));
+
+/** Where a room has got to for one person, in a few words. */
+export function roomStatus(room: Room, me: string): string {
+  const others = othersIn(room, me), open = openTo(room, me), fresh = newTo(room, me);
+  if (!others.length) return room.leftName ? `${room.leftName} left` : "Waiting for someone to join";
+  if (!hasConfirmed(room, me)) {
+    const ready = others.filter((id) => hasConfirmed(room, id));
+    return ready.length ? `${namesOf(room, ready)} ${ready.length > 1 ? "are" : "is"} ready. Your turn` : "Choosing what to share";
+  }
+  if (fresh.length) return `${namesOf(room, fresh)} joined. Show them too?`;
+  if (open.length === others.length) return "Revealed";
+  return `${open.length ? "Revealed. Still waiting" : "Waiting"} for ${namesOf(room, others.filter((id) => !open.includes(id)))}`;
+}
 
 /** The same for both people, so the same suggestion never becomes two links. */
 export const linkId = (a: string, b: string) => [a, b].sort().join("_");
@@ -145,7 +174,7 @@ function wordsOf(piece: Piece): Map<string, string> {
 export type Suggestion = Pick<Link, "id" | "kind" | "pieceIds" | "note">;
 
 /**
- * Pairs worth talking about. It only compares words and photos both people chose
+ * Pairs worth talking about between two people. It only compares words and photos both people chose
  * to share, says exactly what it noticed, and leaves the meaning to them.
  */
 export function suggestLinks(pieces: Piece[]): Suggestion[] {
@@ -171,9 +200,9 @@ export function suggestLinks(pieces: Piece[]): Suggestion[] {
   return found.sort((x, y) => y.strength - x.strength || x.id.localeCompare(y.id)).slice(0, 8).map(({ strength: _, ...s }) => s);
 }
 
-/** Said no by anyone: set aside. Said yes by both: agreed. Otherwise waiting for an answer. */
-export function linkState(link: Link, room: Room): "agreed" | "aside" | "waiting" {
-  const answers = room.memberIds.map((id) => link.answers[id]);
+/** Said no by either: set aside. Said yes by both: agreed. Otherwise waiting for an answer. */
+export function linkState(link: Link): "agreed" | "aside" | "waiting" {
+  const answers = link.between.map((id) => link.answers[id]);
   return answers.includes(false) ? "aside" : answers.every(Boolean) ? "agreed" : "waiting";
 }
 
