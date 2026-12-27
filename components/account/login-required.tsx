@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { accountsConnected } from "@/lib/firebase";
 import { useAccount } from "@/lib/use-account";
@@ -12,8 +12,7 @@ import { useAccount } from "@/lib/use-account";
 export function LoginRequired({ children }: { children: ReactNode }) {
   const { status } = useAccount();
   const router = useRouter();
-  // Anyone may browse Discover.
-  const open = usePathname() === "/discover" || !accountsConnected;
+  const open = !accountsConnected;
   const mustLogIn = !open && status === "signed-out";
 
   useEffect(() => {

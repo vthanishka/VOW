@@ -1,6 +1,7 @@
 "use client";
 
 import { browserPopupRedirectResolver, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, signOut, updatePassword, updateProfile, type User } from "firebase/auth";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AccountGate, type SignedIn } from "@/components/account/account-gate";
 import { CheckEmail } from "@/components/account/account-notes";
@@ -11,6 +12,7 @@ import { Dialog } from "@/components/dialog";
 import { Notice } from "@/components/library-gate";
 import { accountMessage, checkNewPassword, cleanDisplayName, MAX_DISPLAY_NAME, MIN_PASSWORD } from "@/lib/accounts";
 import { getAccounts } from "@/lib/firebase";
+import { isOwner } from "@/lib/site";
 import { loadCloud, syncWords, useSync } from "@/lib/sync";
 import { refreshAccount } from "@/lib/use-account";
 import "./account.css";
@@ -68,6 +70,7 @@ function Details({ account }: { account: SignedIn }) {
       <p className="lead">Logged in as {account.email}. Your boards, photos and Yearbook are saved to your account, so they’re there on any device you log in on.</p>
       <p role="status" className={sync.state === "problem" ? "error" : "muted"}>{syncWords(sync)}{sync.state === "problem" && <> <button type="button" className="link-button" onClick={() => void loadCloud().then((c) => c.tryAgain())}>Try now</button></>}</p>
       <Notice notice={notice} />
+      {isOwner(account.email) && <p><Link href="/people" className="button">See who uses VOW</Link></p>}
       <div className="account-forms">
         <form onSubmit={saveName}>
           <h2>Your name</h2>
