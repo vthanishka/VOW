@@ -24,4 +24,5 @@ export function rememberSearch(text: string) {
   if (query) write([query, ...recentSearches().filter((s) => s.toLowerCase() !== query.toLowerCase())].slice(0, MAX));
 }
 
+export const forgetSearch = (text: string) => write(recentSearches().filter((s) => s !== text));
 export const forgetSearches = () => write([]);
