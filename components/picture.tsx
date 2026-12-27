@@ -15,6 +15,10 @@ export function wallHeight({ id, width, height }: ImageAsset): number {
   return Math.max(own, TALLER[number % TALLER.length]);
 }
 
+function softly(img: HTMLImageElement) {
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) img.animate([{ filter: "opacity(0)" }, { filter: "opacity(1)" }], { duration: 420, easing: "ease-out" });
+}
+
 export function Picture({ image, ratio = image.height / image.width }: { image: ImageAsset; ratio?: number }) {
   const [failed, setFailed] = useState(false);
   const url = useImageUrl(image.thumbUrl);
@@ -28,6 +32,8 @@ export function Picture({ image, ratio = image.height / image.width }: { image: 
       height={image.height}
       loading="lazy"
       style={style}
+      // It fades in over its own colour, rather than popping in.
+      onLoad={(e) => softly(e.currentTarget)}
       onError={() => setFailed(true)}
     />
   );

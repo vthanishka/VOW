@@ -37,13 +37,7 @@ export function littleHearts(from: Element, count = 5) {
   }
 }
 
-/** Paper confetti, for the big moments. */
-export function confetti(x = innerWidth / 2, y = innerHeight * 0.4, count = 70) {
-  if (calm()) return;
-  for (let i = 0; i < count; i++) {
-    const size = 7 + Math.random() * 9, color = COLORS[i % COLORS.length];
-    const el = piece(x, y, size, i % 6 === 0 ? heart(color) : `<i style="display:block;width:100%;height:${i % 3 ? 100 : 45}%;border-radius:${i % 4 ? 2 : 50}%;background:${color}"></i>`);
-    const angle = Math.random() * Math.PI * 2, far = 120 + Math.random() * 260, dx = Math.cos(angle) * far, dy = Math.sin(angle) * far * 0.75 - 90;
-    finish(el, el.animate([{ translate: "0 0", rotate: "0deg", opacity: 1 }, { translate: `${dx}px ${dy}px`, rotate: `${Math.random() * 540}deg`, opacity: 1, offset: 0.35, easing: "ease-in" }, { translate: `${dx * 1.2}px ${dy + 420}px`, rotate: `${Math.random() * 1100}deg`, opacity: 0 }], { duration: 1700 + Math.random() * 900, easing: "cubic-bezier(.1,.8,.4,1)" }));
-  }
+/** Paper confetti, for the big moments. From a spot it bursts there. Without one, two poppers go off in the corners. */
+export function confetti(x?: number, y?: number, count?: number) {
+  if (!calm()) void import("./confetti").then((c) => c.throwConfetti(x, y, count), () => {});
 }
