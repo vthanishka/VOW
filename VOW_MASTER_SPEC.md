@@ -39,7 +39,7 @@ These answers from the project owner override anything below that disagrees. `VO
 - **Boards:** `/boards` opens the board you last worked on, on the green mat. All boards are at `/boards?all`, reached with the editor's arrow, on the same green mat edge to edge.
 - **Stickers, fonts and shapes (26 December 2026):** boards and the Yearbook share one set of real cut-out photo stickers (`lib/stickers.ts`), and "Make your own" turns a photo into a sticker inside the browser. Boards have more fonts and shapes, and paper and tape can change colour. These fonts are for boards only; the site's fonts stay.
 - **Photo walls:** opening a photo shows it large with "More like this" underneath. Saved is a staggered wall.
-- **Hero journal:** the writing hand is an Indian hand with gold jewellery, and the dreams it writes suit an Indian student.
+- **Hero journal:** an Indian student's hand, truly gripping a wine and gold pen, writes dreams that suit them. It wears one ring only, drawn to match the owner's own (gold, a round diamond, a row of small stones); several rings and a pen beside the hand were rejected. The hand is an Unsplash photo by Arkan Izz Zaydan Maulana (JLygJyPIPWY). The owner's own hand photo is reference only and must never be published.
 - **Workspaces:** the header only shows the switcher once there's a second workspace. Until then "Make a separate workspace" is in the small menu on the page with all boards.
 
 These decisions also override `VOW_FULL_WEBSITE_MASTER_PROMPT.md`, a later and shorter version of this brief.
