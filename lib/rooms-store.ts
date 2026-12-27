@@ -7,16 +7,16 @@ import {
 import { firebaseApp, usingEmulators } from "./firebase.ts";
 import { UserError } from "./names.ts";
 import { cleanRoomName, INVITE_DAYS, linkId, openTo, othersIn, readRoom, type Room } from "./rooms.ts";
-import { BLANK, PAGE, readEntry, readImage, type Change, type Page } from "./shared-board.ts";
+import { BLANK, LIVE, PAGE, readEntry, readImage, type Change, type Page } from "./shared-board.ts";
 import type { Board, ImageAsset } from "./types.ts";
 import { saveUpload, smallCopy } from "./uploads.ts";
 
-/** Everything Rooms ask of the database. Only the Rooms pages load this. */
+/** Everything Rooms ask of the database. Only the Rooms pages and lib/cloud.ts load this. */
 
 type Person = { id: string; name: string };
 
 let database: Firestore | undefined;
-function db(): Firestore {
+export function db(): Firestore {
   if (!database) {
     database = getFirestore(firebaseApp());
     if (usingEmulators) connectFirestoreEmulator(database, "127.0.0.1", 8085);
@@ -65,14 +65,16 @@ function watchList<T>(from: Query, read: (id: string, data: Record<string, unkno
 }
 
 /** Everything on the board, and then each change as it happens. "live" is true once the database itself has answered. */
-export function watchBoard(roomId: string, onChanges: (changes: Change[], live: boolean, by: string | null) => void, onError: (error: unknown) => void) {
+export function watchBoard(roomId: string, me: string, onChanges: (changes: Change[], live: boolean, by: string | null, own: Set<string>) => void, onError: (error: unknown) => void) {
   return onSnapshot(boardOf(roomId), { includeMetadataChanges: true }, (found) => {
     let by: string | null = null;
-    const changes = found.docChanges().map((c): Change => {
+    const own = new Set<string>();
+    const changes = found.docChanges().filter((c) => c.doc.id !== LIVE).map((c): Change => {
+      if (c.doc.data().by === me && c.type !== "removed") own.add(c.doc.id);
       if (!c.doc.metadata.hasPendingWrites && c.type !== "removed") by = String(c.doc.data().by);
       return [c.doc.id, c.type === "removed" ? null : readEntry(c.doc.id, c.doc.data())];
     });
-    onChanges(changes, !found.metadata.fromCache, by);
+    onChanges(changes, !found.metadata.fromCache, by, own);
   }, onError);
 }
 export const watchPhotos = (roomId: string, onList: (list: ImageAsset[]) => void, onError: (error: unknown) => void) =>
@@ -88,6 +90,19 @@ export function sendChanges(roomId: string, me: string, changes: Change[]): Prom
   }
   return batch.commit();
 }
+
+/** The secret name of a room's live channel, made the first time two people meet. It's kept with the board, which only members can read. */
+export async function liveChannel(roomId: string, me: string): Promise<string> {
+  const at = doc(boardOf(roomId), LIVE);
+  const read = async () => { try { const name = JSON.parse(String((await getDoc(at)).data()?.content)).channel; return typeof name === "string" && /^[0-9a-f]{48}$/.test(name) ? name : null; } catch { return null; } };
+  const known = await read();
+  if (known) return known;
+  // If two people make one at the same moment, everyone ends up on whichever was saved last.
+  await setDoc(at, { content: JSON.stringify({ channel: secret() }), z: 0, by: me });
+  await new Promise((resolve) => setTimeout(resolve, 600));
+  return (await read()) ?? secret();
+}
+const secret = () => [...crypto.getRandomValues(new Uint8Array(24))].map((n) => n.toString(16).padStart(2, "0")).join("");
 
 /** What friends get of a picture. Your own photo goes as a small copy without its file name, which could say something private. */
 async function forFriends(image: ImageAsset): Promise<ImageAsset> {
@@ -150,7 +165,7 @@ export const watchInvite = (roomId: string, me: string, onInvite: (invite: Invit
 export const revokeInvite = (token: string) => send(deleteDoc(doc(db(), "invites", token)));
 /** One link for everyone. It lets friends in until the room is full, a week has passed, or it's cancelled. */
 export async function createInvite(room: Room, me: Person): Promise<Invite> {
-  const token = [...crypto.getRandomValues(new Uint8Array(24))].map((n) => n.toString(16).padStart(2, "0")).join("");
+  const token = secret();
   const expiresAt = new Date(Date.now() + INVITE_DAYS * 86_400_000);
   await send(setDoc(doc(db(), "invites", token), { roomId: room.id, roomName: room.name, fromId: me.id, fromName: me.name, expiresAt: Timestamp.fromDate(expiresAt), group: true }));
   return { token, expiresAt };

@@ -1,0 +1,35 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { CONTACT } from "@/lib/site";
+
+export const metadata: Metadata = { title: "Privacy", description: "What VOW keeps, where it is, and how to delete it." };
+
+export default function Privacy() {
+  return (
+    <>
+      <h1>Privacy</h1>
+      <p>Last changed on 27 December 2026. VOW holds things that are personal, so here is what happens to them, in plain words.</p>
+      <h2>What VOW keeps</h2>
+      <ul>
+        <li><strong>Your account:</strong> your name, your email address, and your password in a scrambled form that nobody at VOW can read.</li>
+        <li><strong>What you make:</strong> your boards, saved photos, collections, Yearbooks, and the pictures you upload.</li>
+        <li><strong>Rooms:</strong> the room’s name, who is in it, and its board. While a room is open, friends in it also see your pointer. That is never saved.</li>
+      </ul>
+      <p>A copy also stays in your browser, so VOW opens quickly and keeps working when you’re offline.</p>
+      <h2>Who can see it</h2>
+      <p>Only you can see your boards, photos and Yearbooks. Everyone in a room can see and change that room’s board. VOW has no public profiles, shows no ads and doesn’t sell your information. The people who run VOW look after the database, and would only look inside to fix a problem or if the law requires it.</p>
+      <h2>Who helps run it</h2>
+      <ul>
+        <li><strong>Google Firebase</strong> handles login and stores your data.</li>
+        <li><strong>Vercel</strong> runs the website, and sees ordinary visit details such as your IP address.</li>
+        <li><strong>Unsplash</strong> supplies the photos in Discover. Your search words go to it through VOW, without your name or email. Its photos load straight from Unsplash, which sees your IP address.</li>
+      </ul>
+      <p>Removing a photo’s background happens on your own device. The photo isn’t sent anywhere for that.</p>
+      <h2>Deleting it</h2>
+      <p>You can delete single things whenever you like. “Delete account” on your <Link href="/account">Account page</Link> removes your account and what’s saved in it. Things you added to a room stay there while your friends are still using it.</p>
+      <h2>Age</h2>
+      <p>If you’re under 18, ask a parent or guardian before you make an account.</p>
+      {CONTACT && <><h2>Questions</h2><p>Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p></>}
+    </>
+  );
+}

@@ -47,7 +47,7 @@ export function findBackground({ data, width, height }: Pixels, reach: number, t
 }
 
 /** Drops the crumbs: pieces far smaller than the biggest one. */
-export function dropCrumbs(gone: Uint8Array, width: number, height: number): Uint8Array {
+export function dropCrumbs(gone: Uint8Array, width: number, height: number, least = 0.03): Uint8Array {
   const seen = new Uint8Array(gone), stack: number[] = [], pieces: number[][] = [];
   for (let i = 0; i < gone.length; i++) {
     if (seen[i]) continue;
@@ -64,12 +64,13 @@ export function dropCrumbs(gone: Uint8Array, width: number, height: number): Uin
     pieces.push(piece);
   }
   const biggest = pieces.reduce((most, p) => Math.max(most, p.length), 0), kept = new Uint8Array(gone);
-  for (const piece of pieces) if (piece.length < biggest * 0.03) for (const i of piece) kept[i] = 1;
+  for (const piece of pieces) if (piece.length < biggest * least) for (const i of piece) kept[i] = 1;
   return kept;
 }
 
 /** How solid each pixel is, 0 to 255, with a soft edge one pixel wide. */
-export function solidness(gone: Uint8Array, width: number, height: number): Uint8ClampedArray {
+/** `outside` says what lies past the edges of the photo: normally background, but not when only a tapped part is gone. */
+export function solidness(gone: Uint8Array, width: number, height: number, outside = false): Uint8ClampedArray {
   const alpha = new Uint8ClampedArray(width * height);
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
@@ -78,7 +79,7 @@ export function solidness(gone: Uint8Array, width: number, height: number): Uint
         for (let dx = -1; dx <= 1; dx++) {
           const nx = x + dx, ny = y + dy;
           near++;
-          if (nx >= 0 && ny >= 0 && nx < width && ny < height && !gone[ny * width + nx]) kept++;
+          if (nx < 0 || ny < 0 || nx >= width || ny >= height ? outside : !gone[ny * width + nx]) kept++;
         }
       }
       const share = kept / near;

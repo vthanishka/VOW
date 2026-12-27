@@ -10,7 +10,6 @@ import { photoSticker } from "@/lib/stickers";
 import type { BoardElement, FontName, FrameName, PaperName } from "@/lib/types";
 
 const WEIGHTS = [[400, "Regular"], [600, "Semibold"], [700, "Bold"]] as const;
-const CENTRED = { x: 0.5, y: 0.5, zoom: 1 };
 
 /** Settings for whatever is selected. A `step` name groups rapid changes into one undo. */
 export function Inspector({ selected, change, lockRatio, onLockRatio }: {
@@ -22,8 +21,6 @@ export function Inspector({ selected, change, lockRatio, onLockRatio }: {
   const first = selected[0];
   const only = selected.length === 1 ? first : null;
   const coloured = selected.find((e): e is Exclude<BoardElement, { type: "image" }> => e.type !== "image" && !(e.type === "sticker" && photoSticker(e.sticker)));
-  const crop = only?.type === "image" ? only.crop ?? CENTRED : CENTRED;
-  const setCrop = (part: Partial<typeof CENTRED>) => change((e) => (e.type === "image" ? { ...e, crop: { ...(e.crop ?? CENTRED), ...part } } : e), "crop");
 
   /** Keeps the proportions when they're locked. */
   function resize(side: "width" | "height", value: number) {
@@ -101,13 +98,6 @@ export function Inspector({ selected, change, lockRatio, onLockRatio }: {
               <button key={fit} type="button" aria-pressed={(only.fit ?? "fill") === fit} onClick={() => change((e) => (e.type === "image" ? { ...e, fit } : e))}>{label}</button>
             ))}
           </div>
-          {only.fit !== "fit" && (
-            <>
-              <label>Zoom in on it<input type="range" min={100} max={400} value={crop.zoom * 100} onChange={(e) => setCrop({ zoom: Number(e.target.value) / 100 })} /></label>
-              <label>Show more left or right<input type="range" min={0} max={100} value={crop.x * 100} onChange={(e) => setCrop({ x: Number(e.target.value) / 100 })} /></label>
-              <label>Show more top or bottom<input type="range" min={0} max={100} value={crop.y * 100} onChange={(e) => setCrop({ y: Number(e.target.value) / 100 })} /></label>
-            </>
-          )}
         </>
       )}
       {coloured && (

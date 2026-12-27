@@ -144,3 +144,15 @@ export function addToBoard(library: Library, id: string, images: ImageAsset[]): 
     boards: library.boards.map((b) => (b.id === id ? { ...b, elements: [...b.elements, ...added], updatedAt } : b)),
   };
 }
+
+type Box = { x: number; y: number; width: number; height: number };
+type Sides = { width: number; height: number };
+const middleOf = (box: Box) => ({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
+/** Items may hang over the edge, but their middle stays on the board, so there's always something left to grab. */
+export function keepOnBoard<T extends Box>(item: T, board: Sides): T {
+  const middle = middleOf(item);
+  const x = Math.max(0, Math.min(board.width, middle.x)), y = Math.max(0, Math.min(board.height, middle.y));
+  return x === middle.x && y === middle.y ? item : { ...item, x: x - item.width / 2, y: y - item.height / 2 };
+}
+/** Left outside by an older version of VOW, where it can be hard to find again. */
+export const offBoard = (item: Box, board: Sides) => keepOnBoard(item, board) !== item;

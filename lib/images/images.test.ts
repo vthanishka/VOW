@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
 import { ALL_IDEAS, FIRST_IDEAS, pictureWords, relatedTo } from "./ideas.ts";
+import { makeLimit } from "./limit.ts";
 import { pexelsProvider } from "./pexels.ts";
 import { drawSample } from "./sample.ts";
-import { CATEGORIES, parseSearch, ProviderError, searchToQuery } from "./search.ts";
+import { CATEGORIES, newSearch, parseSearch, ProviderError, searchToQuery } from "./search.ts";
 import { STARTER_PHOTOS } from "./starter-photos.ts";
 import { starterProvider } from "./starter.ts";
 import { countUse, unsplashProvider } from "./unsplash.ts";
@@ -31,6 +32,13 @@ function fakePexels(status: number, body: unknown) {
 test("a search survives a trip through the web address", () => {
   const query = "q=paris+caf%C3%A9&category=travel&orientation=portrait&color=blue";
   assert.equal(searchToQuery(search(query)), query);
+});
+
+test("typing a new search leaves the old category behind", () => {
+  const inFood = search("category=food");
+  assert.equal(searchToQuery(newSearch(inFood, "India")), "q=India");
+  assert.equal(searchToQuery(newSearch(inFood, "")), "category=food");
+  assert.equal(searchToQuery(newSearch(search("q=India&category=travel"), "India")), "q=India&category=travel");
 });
 
 test("unknown filters and pages are ignored", () => {
@@ -160,7 +168,7 @@ test("Unsplash finds what was typed, credits it, and keeps its tracking code", a
   assert.equal(new Headers(asked[0].init.headers).get("Authorization"), "Client-ID secret");
   const [image] = result.images;
   assert.deepEqual([result.images.length, result.nextPage, image.title], [30, 3, "A phone on a desk"]);
-  assert.match(image.thumbUrl, /\?ixid=abc&w=500/);
+  assert.match(image.thumbUrl, /\?ixid=abc&w=640/);
   assert.match(image.sourceUrl!, /utm_source=vow&utm_medium=referral$/);
   assert.match(image.creatorUrl!, /utm_source=vow/);
   assert.equal(JSON.stringify(result).includes("secret"), false);
@@ -204,4 +212,9 @@ test("our own photos always answer with at least ten that suit the search", asyn
 test("a photo's title is cut down to the words that say what it shows", () => {
   assert.equal(mainWords("A woman standing in front of the Eiffel Tower in Paris"), "front eiffel tower");
   assert.equal(mainWords(""), "");
+});
+
+test("one visitor can't use up everyone's searches", () => {
+  const may = makeLimit(2, 1000);
+  assert.deepEqual([may("a", 0), may("a", 1), may("a", 2), may("b", 3), may("a", 1001)], [true, true, false, true, true]);
 });

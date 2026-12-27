@@ -1,0 +1,8 @@
+/* Long reading pages: one comfortable column. */
+.info-page { display: block; max-width: 720px; }
+.info-page h1 { font-size: clamp(44px, 6vw, 68px); }
+.info-page h2 { margin: 36px 0 6px; }
+.info-page p, .info-page li { font-size: 17px; line-height: 1.6; }
+.info-page ul { padding-left: 20px; }
+.info-foot { display: flex; justify-content: center; gap: 26px; padding: 24px; border-top: 1px solid var(--line); }
+.info-page.info-page > * { width: min(720px, 100%); margin-inline: auto; }

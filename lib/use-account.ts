@@ -9,7 +9,7 @@ export type Account =
   /** The Firebase settings haven't been filled in. */
   | { status: "unconfigured" }
   | { status: "signed-out" }
-  | { status: "signed-in"; id: string; email: string; name: string };
+  | { status: "signed-in"; id: string; email: string; name: string; verified: boolean };
 
 const LOADING: Account = { status: "loading" };
 let account: Account = LOADING;
@@ -24,7 +24,7 @@ function set(next: Account) {
 function show(user: User | null) {
   if (!user) return set({ status: "signed-out" });
   const email = user.email ?? "";
-  set({ status: "signed-in", id: user.uid, email, name: user.displayName || email.split("@")[0] });
+  set({ status: "signed-in", id: user.uid, email, name: user.displayName || email.split("@")[0], verified: user.emailVerified });
 }
 
 function start() {
@@ -40,7 +40,9 @@ export function refreshAccount() {
   show(getAccounts()?.currentUser ?? null);
 }
 
-function subscribe(listener: () => void) {
+/** For code outside a page, such as the saving in lib/use-library.ts. */
+export const currentAccount = () => account;
+export function watchAccount(listener: () => void) {
   listeners.add(listener);
   if (!started) start();
   return () => void listeners.delete(listener);
@@ -48,5 +50,5 @@ function subscribe(listener: () => void) {
 
 /** Who is logged in. */
 export function useAccount(): Account {
-  return useSyncExternalStore(subscribe, () => account, () => LOADING);
+  return useSyncExternalStore(watchAccount, () => account, () => LOADING);
 }

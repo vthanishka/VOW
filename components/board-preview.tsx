@@ -2,7 +2,8 @@
 
 import { useId } from "react";
 import { Parts } from "@/components/parts";
-import { cropBox, cutOutline, photoBox } from "@/lib/frames";
+import { cutPart, shownPart, WHOLE } from "@/lib/crop";
+import { cutOutline, fitBox, photoBox } from "@/lib/frames";
 import { materialParts, paperParts } from "@/lib/materials";
 import { shapePath } from "@/lib/shapes";
 import { photoSticker, stickerPath, stickerUrl } from "@/lib/stickers";
@@ -14,8 +15,8 @@ function PreviewImage({ image, element: e }: { image: ImageAsset; element: Extra
   const id = useId();
   const box = photoBox(e.frame, e.width, e.height);
   const cut = cutOutline(e.frame, e.width, e.height);
-  const crop = cropBox(image, box, e.crop);
   const whole = e.fit === "fit";
+  const part = whole ? cutPart(image, e.cut) : shownPart(image, box, e);
   return (
     <>
       {(e.frame === "print" || e.frame === "polaroid") && <rect width={e.width} height={e.height} fill="#fffdfa" />}
@@ -23,7 +24,7 @@ function PreviewImage({ image, element: e }: { image: ImageAsset; element: Extra
       <g clipPath={cut ? `url(#${id})` : undefined}>
         {!url && <rect {...box} fill={image.color} />}
         {url && (
-          <svg {...box} viewBox={whole ? `0 0 ${image.width} ${image.height}` : `${crop.x} ${crop.y} ${crop.width} ${crop.height}`} preserveAspectRatio={whole ? "xMidYMid meet" : "none"}>
+          <svg {...(whole ? fitBox(part, box) : box)} viewBox={`${part.x} ${part.y} ${part.width} ${part.height}`} preserveAspectRatio="none">
             <image href={url} width={image.width} height={image.height} preserveAspectRatio="none" />
           </svg>
         )}
@@ -51,7 +52,14 @@ function PreviewElement({ element: e, images }: { element: BoardElement; images:
         : <rect x={inset} y={inset} width={Math.max(0, e.width - inset * 2)} height={Math.max(0, e.height - inset * 2)} rx={e.radius} fill={e.color} {...line} />;
     }
     case "sticker":
-      if (photoSticker(e.sticker)) return <image href={stickerUrl(e.sticker)} width={e.width} height={e.height} preserveAspectRatio="none" />;
+      if (photoSticker(e.sticker)) {
+        const { x, y, width, height } = e.cut ?? WHOLE;
+        return (
+          <svg width={e.width} height={e.height} viewBox={`${x} ${y} ${width} ${height}`} preserveAspectRatio="none">
+            <image href={stickerUrl(e.sticker)} width={1} height={1} preserveAspectRatio="none" />
+          </svg>
+        );
+      }
       return <path d={stickerPath(e.sticker)} fill={e.color} transform={`scale(${e.width / 100} ${e.height / 100})`} />;
     case "material":
       return <Parts parts={materialParts(e.material, e.width, e.height, e.color)} />;

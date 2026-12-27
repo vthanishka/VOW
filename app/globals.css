@@ -18,14 +18,14 @@
   --muted: #4a5068;
   --line: #dce4f2;
   --danger: #a3271f;
-  --serif: var(--font-serif), "Didot", "Times New Roman", serif;
-  --sans: var(--font-sans), system-ui, sans-serif;
+  --serif: var(--font-display), "Didot", "Times New Roman", serif;
+  --sans: var(--font-body), system-ui, sans-serif;
   /* How curved things are: photos and panels, smaller boxes, windows, and buttons. */
   --round: 20px;
   --soft: 14px;
   --window: 28px;
   --pill: 999px;
-  --hand: var(--font-hand), "Segoe Print", cursive;
+  --hand: var(--font-note), "Segoe Print", cursive;
 }
 
 * { box-sizing: border-box; }
@@ -44,7 +44,7 @@ h2 { margin: 0 0 8px; color: var(--cocoa); font: 400 27px/1.25 var(--serif); }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 label:has(> .visually-hidden:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .skip-link { position: absolute; left: -9999px; }
-.skip-link:focus { border-radius: var(--soft); left: 8px; top: 8px; z-index: 1; padding: 8px 12px; background: var(--bg); }
+.skip-link:focus-visible { border-radius: var(--soft); left: 8px; top: 8px; z-index: 1; padding: 8px 12px; background: var(--bg); }
 
 .app-header { display: flex; align-items: center; gap: 8px 28px; padding: 10px 40px; background: var(--bg); border-bottom: 1px solid var(--line); }
 .app-header a { text-decoration: none; }

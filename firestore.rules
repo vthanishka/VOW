@@ -1,5 +1,5 @@
 rules_version = '2';
-// Who can see and change what in VOW Rooms. Publish these in the Firebase
+// Who can see and change what: each person's own things, and VOW Rooms. Publish these in the Firebase
 // console: Firestore Database > Rules > paste > Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -8,6 +8,33 @@ service cloud.firestore {
     function roomPath(roomId) { return /databases/$(database)/documents/rooms/$(roomId); }
     function invitePath(token) { return /databases/$(database)/documents/invites/$(token); }
     function shortText(value, limit) { return value is string && value.size() <= limit; }
+
+    // What someone keeps in VOW: their boards, saved photos, Yearbooks and uploads. Nobody else can see or change any of it.
+    match /users/{ownerId} {
+      function mine() { return signedIn() && me() == ownerId; }
+      function sent() { return request.resource.data; }
+      match /records/{recordId} {
+        function whole() {
+          return sent().keys().hasOnly(['type', 'data', 'at', 'mark', 'piece', 'pieces']) && sent().keys().hasAll(['type', 'data', 'at'])
+            && (sent().data is string || sent().data is bytes) && sent().data.size() <= 950000
+            && sent().get('mark', '') is string && sent().get('mark', '').size() <= 40
+            && sent().get('piece', 1) is int && sent().get('pieces', 1) is int && sent().get('pieces', 1) <= 20;
+        }
+        // Something deleted leaves a small note behind, so your other devices delete it too.
+        function deleted() { return sent().keys().hasOnly(['type', 'gone', 'at']) && sent().gone == true; }
+        allow read, delete: if mine();
+        allow create, update: if mine() && recordId.size() <= 300 && sent().at == request.time
+          && sent().type in ['workspace', 'group', 'board', 'yearbook', 'collection', 'saved', 'stickers', 'memory', 'achievement']
+          && (whole() || deleted());
+      }
+      match /files/{photoId} {
+        allow read, delete: if mine();
+        allow create, update: if mine() && photoId.matches('upload:[0-9a-f-]{36}')
+          && sent().keys().hasOnly(['data', 'kind', 'at']) && sent().keys().hasAll(['data', 'kind', 'at'])
+          && sent().data is bytes && sent().data.size() <= 1000000
+          && sent().kind in ['image/webp', 'image/png', 'image/jpeg'] && sent().at == request.time;
+      }
+    }
 
     match /rooms/{roomId} {
       function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }

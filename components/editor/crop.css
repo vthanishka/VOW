@@ -1,0 +1,31 @@
+/* Cropping a photo or a sticker. */
+dialog:has(.crop) { width: min(720px, 94vw); }
+.crop { display: grid; gap: 14px; }
+.crop-mat { display: grid; place-items: center; min-height: 200px; padding: 18px; border-radius: var(--round); background: repeating-conic-gradient(#dfe7f7 0 25%, #f3f6fd 0 50%) 0 0 / 22px 22px; }
+.crop-stage { position: relative; max-width: 100%; line-height: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.crop-stage img { display: block; max-width: 100%; max-height: min(440px, 48svh); min-width: 60px; }
+.crop-shade { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.crop-shade i { position: absolute; box-shadow: 0 0 0 9999px #2a0610a8; }
+.crop-box { position: absolute; cursor: move; touch-action: none; outline: 2px solid #fff; box-shadow: 0 0 0 3px #2a061080;
+  background: linear-gradient(#ffffff80, #ffffff80) 33.33% 0 / 1px 100% no-repeat, linear-gradient(#ffffff80, #ffffff80) 66.66% 0 / 1px 100% no-repeat, linear-gradient(#ffffff80, #ffffff80) 0 33.33% / 100% 1px no-repeat, linear-gradient(#ffffff80, #ffffff80) 0 66.66% / 100% 1px no-repeat; }
+.crop-box:focus-visible { outline: 3px solid var(--sky); }
+/* The touch area is much bigger than the mark. */
+.crop-handle { position: absolute; width: 36px; height: 36px; min-height: 0; padding: 0; translate: -50% -50%; border: 0; border-radius: 50%; background: none; touch-action: none; }
+.crop-handle:hover { background: none; }
+.crop-handle::after { content: ""; position: absolute; inset: 0; width: 14px; height: 14px; margin: auto; border: 2px solid var(--cherry); border-radius: 50%; background: #fff; }
+.crop-handle[data-at="n"]::after, .crop-handle[data-at="s"]::after { width: 22px; height: 8px; border-radius: 4px; }
+.crop-handle[data-at="e"]::after, .crop-handle[data-at="w"]::after { width: 8px; height: 22px; border-radius: 4px; }
+.crop-handle[data-at*="n"] { top: 0; } .crop-handle[data-at*="s"] { top: 100%; }
+.crop-handle[data-at="e"], .crop-handle[data-at="w"] { top: 50%; cursor: ew-resize; }
+.crop-handle[data-at*="w"] { left: 0; } .crop-handle[data-at*="e"] { left: 100%; }
+.crop-handle[data-at="n"], .crop-handle[data-at="s"] { left: 50%; cursor: ns-resize; }
+.crop-handle[data-at="nw"], .crop-handle[data-at="se"] { cursor: nwse-resize; }
+.crop-handle[data-at="ne"], .crop-handle[data-at="sw"] { cursor: nesw-resize; }
+/* Corners win where a small box brings the handles together. */
+.crop-handle:is([data-at="nw"], [data-at="ne"], [data-at="sw"], [data-at="se"]) { z-index: 1; }
+.crop-shapes { display: flex; flex-wrap: wrap; gap: 6px; }
+.crop-shapes button { padding: 6px 14px; }
+.crop-shapes button[aria-pressed="true"], .crop-shapes button[aria-pressed="true"]:hover:not(:disabled) { background: var(--sky); color: var(--cocoa); }
+.crop .actions { margin-top: 0; }
+.crop-reset { margin-right: auto; }
+@media (max-width: 800px) { dialog:has(.crop) { width: 100%; } .crop-shapes button { flex: 1 0 28%; justify-content: center; } }

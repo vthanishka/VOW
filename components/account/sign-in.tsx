@@ -1,6 +1,6 @@
 "use client";
 
-import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { PasswordField } from "@/components/account/password-field";
@@ -10,7 +10,7 @@ import { refreshAccount } from "@/lib/use-account";
 
 const WORDS: Record<SignInMode, { title: string; text: string; submit: string; working: string }> = {
   "sign-in": { title: "Welcome back.", text: "Your dreams are waiting for you.", submit: "Log in", working: "Logging in…" },
-  "sign-up": { title: "Begin your little world.", text: "Your boards, photos and Yearbook are saved in this browser, not in your account.", submit: "Create account", working: "Creating your account…" },
+  "sign-up": { title: "Begin your little world.", text: "Your boards, photos and Yearbook are saved to your account, so they’re there on any device.", submit: "Create account", working: "Creating your account…" },
   reset: { title: "Forgot your password?", text: "It happens. We’ll email you a link to choose a new one.", submit: "Email me a link", working: "Sending…" },
 };
 
@@ -54,6 +54,8 @@ export function SignIn({ mode, query }: {
         // The account exists by now. A name that didn't save can be set on the Account page.
         await updateProfile(user, { displayName }).catch(() => {});
         refreshAccount();
+        // It can be sent again from the reminder, so a problem here doesn't matter.
+        void sendEmailVerification(user).catch(() => {});
       } else {
         await sendPasswordResetEmail(accounts, email.trim()).catch((problem) => {
           // For privacy, never say whether an address has an account.

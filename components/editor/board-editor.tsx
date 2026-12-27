@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Copy, Download, Grid3x3, Hand, Images, Layers as LayersIcon, Magnet, Maximize, Minus, MousePointer2,
+  ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Copy, Crop, Download, Eraser, Grid3x3, Hand, Images, Layers as LayersIcon, Magnet, Maximize, Minus, MousePointer2,
   PaintBucket, Pencil, Plus, Redo2, Scissors, Shapes, SlidersHorizontal, Star, StickyNote, Trash2, Type, Undo2, Users, X,
 } from "lucide-react";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import Canvas, { type CanvasControls } from "@/components/editor/canvas";
+import { CropDialog } from "@/components/editor/crop-dialog";
 import { ColorField } from "@/components/editor/fields";
 import { ImagePanel } from "@/components/editor/image-panel";
 import { Inspector } from "@/components/editor/inspector";
@@ -17,17 +18,21 @@ import { Layers } from "@/components/editor/layers";
 import { Menu } from "@/components/menu";
 import { StickerPicker } from "@/components/stickers/sticker-picker";
 import { Parts } from "@/components/parts";
-import { renameBoard } from "@/lib/boards";
+import { keepOnBoard, offBoard, renameBoard } from "@/lib/boards";
+import { applyCut, type CroppedElement } from "@/lib/crop";
 import { elementLabel } from "@/lib/element-label";
 import { FONTS } from "@/lib/fonts";
 import { FRAMES } from "@/lib/frames";
 import { countKept } from "@/lib/images/used";
+import type { LiveLink } from "@/lib/live";
 import { materialParts, MATERIALS, PAPERS, paperParts } from "@/lib/materials";
 import { UserError } from "@/lib/names";
 import { pictureToPdf } from "@/lib/pdf";
 import { isOneOf, useRemembered } from "@/lib/remember";
+import { cutOutImage, isCutOut } from "@/lib/remove-background";
 import { SHAPES } from "@/lib/shapes";
-import type { PhotoSticker } from "@/lib/stickers";
+import { photoSticker, stickerUrl, type PhotoSticker } from "@/lib/stickers";
+import { syncWords, useSync } from "@/lib/sync";
 import type { Board, BoardElement, FontName, ImageAsset, Library } from "@/lib/types";
 import { saveUpload } from "@/lib/uploads";
 import "./editor.css";
@@ -67,11 +72,11 @@ export default function BoardEditor({ board, library, startWith }: {
   /** An item to select on opening, for links from the Yearbook. */
   startWith: string | null;
 }) {
-  const editor = useBoard(board, library.images);
+  const editor = useBoard(board, library.images), sync = useSync();
   const [renaming, setRenaming] = useState(false);
   return (
     <EditorScreen board={board} library={library} editor={editor} startWith={startWith}
-      status={{ saving: "Saving…", saved: "Saved in this browser", problem: editor.problem ?? "" }[editor.status]}
+      status={editor.status === "problem" ? editor.problem : editor.status === "saving" ? "Saving…" : syncWords(sync)}
       start={<>
         <Link href="/boards?all" className="icon-button" aria-label="All boards" title="All boards"><ArrowLeft size={18} aria-hidden /></Link>
         <h1>{board.name}</h1>
@@ -88,7 +93,7 @@ export default function BoardEditor({ board, library, startWith }: {
 }
 
 /** The whole editor. Your own boards and a room's live board both use it, and differ only in where the work is kept. */
-export function EditorScreen({ board, library, editor, startWith = null, start, status, actions, children }: {
+export function EditorScreen({ board, library, editor, startWith = null, start, status, actions, live, memberIds, children }: {
   board: Board;
   library: Library;
   editor: Editor;
@@ -98,6 +103,9 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
   status: ReactNode;
   /** What sits beside Download. */
   actions: ReactNode;
+  /** In a room: what friends are doing this moment. */
+  live?: LiveLink;
+  memberIds?: string[];
   /** Windows that open over the editor. */
   children?: ReactNode;
 }) {
@@ -122,6 +130,8 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
   const [sideSheet, setSideSheet] = useState(false);
   const upload = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
+  const [cropping, setCropping] = useState<string | null>(null);
+  const [cuttingOut, setCuttingOut] = useState(false);
 
   useEffect(() => {
     void loadFonts().then(() => setReady(true));
@@ -131,6 +141,8 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
   const selected = elements.filter((e) => picked.includes(e.id));
   const ids = selected.map((e) => e.id);
   const movable = selected.filter((e) => !e.locked).map((e) => e.id);
+
+  const lost = elements.filter((e) => !e.hidden && !e.locked && offBoard(e, board)).map((e) => e.id);
 
   function openPanel(name: PanelName, button?: HTMLElement) {
     if (button) {
@@ -147,10 +159,10 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
     edit((c) => {
       const n = c.elements.length, turn = n * 2.4, far = n ? Math.min(board.width, board.height) * (0.1 + 0.055 * (n % 5)) : 0;
       const centre = at ?? { x: board.width / 2 + Math.cos(turn) * far * 1.25, y: board.height / 2 + Math.sin(turn) * far };
-      const element = fitText(make({
+      const element = keepOnBoard(fitText(make({
         id, x: Math.round(centre.x - width / 2), y: Math.round(centre.y - height / 2), width, height,
         rotation: 0, opacity: 1, locked: false, hidden: false,
-      }));
+      })), board);
       return { ...c, elements: [...c.elements, element] };
     });
     setPicked([id]);
@@ -201,7 +213,7 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
   function duplicate() {
     if (!ids.length) return;
     const offset = Math.round(unit * 0.03);
-    const copies = selected.map((e) => ({ ...e, id: crypto.randomUUID(), x: e.x + offset, y: e.y + offset, locked: false }));
+    const copies = selected.map((e) => keepOnBoard({ ...e, id: crypto.randomUUID(), x: e.x + offset, y: e.y + offset, locked: false }, board));
     edit((c) => ({ ...c, elements: [...c.elements, ...copies] }));
     setPicked(copies.map((e) => e.id));
   }
@@ -215,6 +227,28 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
       return { ...c, elements: next };
     });
   }
+  /** The one selected picture that can be cropped: a photo, or a sticker that is one. */
+  const only = selected.length === 1 && !selected[0].locked ? selected[0] : null;
+  const picture: CroppedElement | null = only?.type === "image" || (only?.type === "sticker" && photoSticker(only.sticker)) ? only : null;
+  const cropped = elements.find((e): e is CroppedElement => e.id === cropping && (e.type === "image" || e.type === "sticker"));
+  const canCutOut = picture?.type === "image" && images[picture.imageId] && !isCutOut(images[picture.imageId]);
+
+  async function cutOut() {
+    if (picture?.type !== "image" || cuttingOut) return;
+    const { id, imageId } = picture;
+    setCuttingOut(true);
+    try {
+      const image = await cutOutImage(images[imageId], setMessage);
+      editor.addImage(image);
+      // It may have been changed or removed while we worked.
+      editElements([id], (e) => (e.type === "image" && e.imageId === imageId ? { ...e, imageId: image.id } : e));
+      setMessage("Background gone. Undo brings it back.");
+    } catch (error) {
+      setMessage(error instanceof UserError ? error.message : "That photo couldn’t be cut out.");
+    }
+    setCuttingOut(false);
+  }
+
   const reorder = (id: string, by: 1 | -1) => moveTo(id, elements.findIndex((e) => e.id === id) + by);
 
   async function download(kind: "PNG" | "PDF") {
@@ -250,7 +284,7 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
     else if (key === "[" && ids.length === 1) reorder(ids[0], -1);
     else if (arrows[key] && movable.length) {
       const [dx, dy] = arrows[key], far = event.shiftKey ? 10 : 1;
-      editElements(movable, (e) => ({ ...e, x: e.x + dx * far, y: e.y + dy * far }), burst("nudge"));
+      editElements(movable, (e) => keepOnBoard({ ...e, x: e.x + dx * far, y: e.y + dy * far }, board), burst("nudge"));
     } else return;
     event.preventDefault();
   }
@@ -289,7 +323,7 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
       <div className="editor-stage">
         {ready && (
           <Canvas ref={canvas} board={board} elements={elements} background={background} images={images} selected={ids} onSelect={setPicked}
-            editElements={editElements} lockRatio={lockRatio} hand={hand} snap={snap === "on"} grid={grid === "on"} covered={panel === "images" ? 304 : 0}
+            editElements={editElements} lockRatio={lockRatio} hand={hand} snap={snap === "on"} grid={grid === "on"} covered={panel === "images" ? 304 : 0} live={live} memberIds={memberIds}
             onDropFiles={(files, at) => void dropFiles(files, at)}
             onDropImage={(id, at) => {
               const image = found.find((i) => i.id === id) ?? library.images[id];
@@ -314,11 +348,17 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
         {selected.length > 0 && (
           <div className="selected-bar" role="group" aria-label="Selected item">
             <button type="button" className="icon-button" aria-label="Edit this item" title="Edit" onClick={() => { setPanel(null); setSideSheet(true); setSide("on"); }}><SlidersHorizontal size={18} aria-hidden /></button>
+            {picture && <button type="button" className="icon-button" aria-label="Crop" title="Crop" onClick={() => setCropping(picture.id)}><Crop size={18} aria-hidden /></button>}
+            {canCutOut && <button type="button" className="icon-button" aria-label="Remove background" title="Remove background" disabled={cuttingOut} onClick={() => void cutOut()}><Eraser size={18} aria-hidden /></button>}
             <button type="button" className="icon-button" aria-label="Make a copy" title="Copy" onClick={duplicate}><Copy size={18} aria-hidden /></button>
             {ids.length === 1 && <button type="button" className="icon-button" aria-label="Bring forward" title="Bring forward" onClick={() => reorder(ids[0], 1)}><ArrowUp size={18} aria-hidden /></button>}
             {ids.length === 1 && <button type="button" className="icon-button" aria-label="Send back" title="Send back" onClick={() => reorder(ids[0], -1)}><ArrowDown size={18} aria-hidden /></button>}
             <button type="button" className="icon-button" aria-label="Remove" title="Remove" disabled={!movable.length} onClick={remove}><Trash2 size={18} aria-hidden /></button>
           </div>
+        )}
+        {lost.length > 0 && (
+          <p className="stage-lost">{lost.length === 1 ? "One thing is" : `${lost.length} things are`} off the board.
+            <button type="button" onClick={() => { editElements(lost, (e) => keepOnBoard(e, board)); setPicked(lost); }}>Bring {lost.length === 1 ? "it" : "them"} back</button></p>
         )}
         <p role="status" className="stage-message">{message}</p>
         <section className="editor-panel" data-panel={panel ?? undefined} hidden={!panel} aria-label={PANELS.find(([id]) => id === panel)?.[1]} style={{ "--at": `${panelAt}px` } as CSSProperties}>
@@ -456,12 +496,23 @@ export function EditorScreen({ board, library, editor, startWith = null, start, 
               <button type="button" className="icon-button" aria-label="Duplicate" title="Duplicate (Ctrl+D)" onClick={duplicate}><Copy size={16} aria-hidden /></button>
               <button type="button" className="icon-button" aria-label="Delete" title="Delete" disabled={!movable.length} onClick={remove}><Trash2 size={16} aria-hidden /></button>
             </div>
-            <Inspector selected={selected} lockRatio={lockRatio} onLockRatio={setLockRatio} change={(change, step) => editElements(ids, (e) => fitText(change(e)), step ? burst(step) : null)} />
+            {picture && (
+              <div className="button-row">
+                <button type="button" onClick={() => setCropping(picture.id)}><Crop size={16} aria-hidden /> Crop</button>
+                {canCutOut && <button type="button" disabled={cuttingOut} onClick={() => void cutOut()}><Eraser size={16} aria-hidden /> {cuttingOut ? "Cutting out…" : "Remove background"}</button>}
+              </div>
+            )}
+            <Inspector selected={selected} lockRatio={lockRatio} onLockRatio={setLockRatio} change={(change, step) => editElements(ids, (e) => keepOnBoard(fitText(change(e)), board), step ? burst(step) : null)} />
           </section>
         )}
         <Layers elements={elements} images={images} selected={ids} onSelect={setPicked} onMove={moveTo} onChange={(id, change) => editElements([id], change)} />
       </aside>
 
+      {cropped && (
+        <CropDialog key={cropped.id} element={cropped} title={elementLabel(cropped, images)} onClose={() => setCropping(null)}
+          url={cropped.type === "image" ? images[cropped.imageId]?.fullUrl ?? "" : stickerUrl(cropped.sticker)}
+          onApply={(photo, cut) => editElements([cropped.id], (e) => (e.type === "image" || e.type === "sticker" ? keepOnBoard(applyCut(e, photo, cut), board) : e))} />
+      )}
       {children}
     </div>
   );

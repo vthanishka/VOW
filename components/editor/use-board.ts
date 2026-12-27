@@ -8,12 +8,14 @@ import { changeLibrary } from "@/lib/use-library";
 export type Content = { elements: BoardElement[]; background: BoardBackground };
 type Edit = (content: Content) => Content;
 type History = { past: Content[]; now: Content; future: Content[]; step: string | null };
-type Action = { type: "edit"; edit: Edit; step: string | null } | { type: "undo" } | { type: "redo" };
+type Action = { type: "edit"; edit: Edit; step: string | null } | { type: "undo" } | { type: "redo" } | { type: "arrived"; content: Content };
 
 const MAX_STEPS = 100;
 const SAVE_DELAY = 400;
 
 export function historyReducer(h: History, action: Action): History {
+  // Undo starts again from here, as going back would undo what the other device did.
+  if (action.type === "arrived") return { past: [], now: action.content, future: [], step: null };
   if (action.type === "undo") {
     if (!h.past.length) return h;
     return { past: h.past.slice(0, -1), now: h.past[h.past.length - 1], future: [h.now, ...h.future], step: null };
@@ -74,6 +76,17 @@ export function useBoard(board: Board, startingImages: Record<string, ImageAsset
     const timer = setTimeout(save, SAVE_DELAY);
     return () => clearTimeout(timer);
   }, [history.now, save]);
+
+  // The same board was changed on another device. Take that in, unless something here isn't saved yet.
+  useEffect(() => {
+    if (latest.current.content !== savedContent.current) return;
+    const content = { elements: board.elements, background: board.background };
+    if (JSON.stringify(content) === JSON.stringify(savedContent.current)) return;
+    savedContent.current = content;
+    setImages((known) => ({ ...known, ...startingImages }));
+    dispatch({ type: "arrived", content });
+    // Only when the board itself changes.
+  }, [board]);
 
   // Don't lose the last moment of work when leaving.
   useEffect(() => {

@@ -79,6 +79,11 @@ export function parseSearch(params: Pick<URLSearchParams, "get">): ImageSearch {
   };
 }
 
+/** Typing something new looks everywhere. Keeping the old category would turn "India" into "India food". Clicking a category afterwards narrows it. */
+export function newSearch(before: ImageSearch, query: string): ImageSearch {
+  return { ...before, query, category: query.trim() && query.trim() !== before.query ? "" : before.category, page: 1 };
+}
+
 /** The opposite of parseSearch, without the page number. */
 export function searchToQuery({ query, category, orientation, color }: ImageSearch): string {
   const entries = Object.entries({ q: query, category, orientation, color }).filter(([, value]) => value);

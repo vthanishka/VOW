@@ -30,7 +30,7 @@
 .hero-mat { position: absolute; inset: 0; z-index: -1; }
 .hero-copy { position: absolute; z-index: 5; top: 51%; left: 17.5%; display: grid; justify-items: start; gap: clamp(30px, 6.6svh, 60px); width: min(41%, 640px); translate: 0 -50%; pointer-events: none; }
 .hero-copy > * { pointer-events: auto; }
-.landing .hero h1 { position: relative; z-index: 2; display: grid; justify-items: start; width: max-content; margin: 0; color: var(--cocoa); font-size: min(6.9vw, 12.6svh); font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
+.landing .hero h1 { position: relative; z-index: 2; display: grid; justify-items: start; width: max-content; margin: 0; color: var(--cocoa); font-size: min(7.8vw, 14.2svh); font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
 .landing .hero h1 > * { pointer-events: auto; }
 .landing .hero h1 .movable:last-child { margin: .02em 0 0 1.45em; }
 .hero-strip { position: relative; z-index: 1; margin: .1em 0 0 .62em; padding: .24em .5em .28em; rotate: 1.2deg; background: #1d040b; color: #fff; box-shadow: 0 .25em .5em -.2em #12010799; font: 600 .4em/1 var(--sans); letter-spacing: -.02em; clip-path: polygon(0 6%, 34% 0, 71% 5%, 100% 0, 99.2% 96%, 60% 100%, 22% 95%, .8% 100%); }
@@ -343,7 +343,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 @media (max-width: 900px) {
   .hero { height: auto; min-height: 0; padding: 118px var(--gutter) 73vw; }
   .hero-copy { position: relative; top: auto; left: auto; width: 100%; max-width: 620px; margin: 0 auto; translate: none; }
-  .landing .hero h1 { font-size: min(15.2vw, 110px); margin-bottom: 16px; }
+  .landing .hero h1 { font-size: min(17vw, 124px); margin-bottom: 16px; }
   .landing .hero h1 .movable:last-child { margin-left: 1.1em; }
   .thing:not(.thing-journal) { display: none; }
   .thing-journal { --w: 106vw; --x: 46%; --y: calc(100% - 27vw); }

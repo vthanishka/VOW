@@ -15,6 +15,8 @@ export type Change = [id: string, entry: Entry | null];
 
 /** The page is saved among the items, under this name. */
 export const PAGE = "page";
+/** The name of the room's live channel is kept here. It isn't part of the picture. */
+export const LIVE = "live";
 export const BLANK: Page = { width: 1920, height: 1080, background: { color: "#ffffff", pattern: "plain" } };
 
 const PATTERNS = ["plain", "dots", "lined", "grid", "speckled"];
@@ -109,6 +111,9 @@ export class SharedBoard {
   get canRedo() { return this.future.length > 0; }
   get waiting() { return this.mine.size > 0; }
   get hasUnsent() { return this.toSend.size > 0; }
+
+  /** An item as it is now. */
+  at(id: string) { return id === PAGE ? null : (this.entry(id) as { item: BoardElement; z: number } | null); }
 
   private entry(id: string): Entry | null {
     const mine = this.mine.get(id);

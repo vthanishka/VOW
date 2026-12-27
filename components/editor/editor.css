@@ -89,6 +89,14 @@ a.icon-button:hover { background: var(--surface); }
 .stage-hint p { margin: 0 0 4px; color: var(--cocoa); font: italic 400 30px/1.2 var(--serif); }
 .stage-hint .button-row { justify-content: center; gap: 8px; margin-top: 18px; }
 .stage-hint button { pointer-events: auto; }
+.stage-lost { position: absolute; z-index: 2; top: 14px; left: 50%; display: flex; align-items: center; gap: 12px; margin: 0; padding: 6px 6px 6px 18px; translate: -50% 0; border-radius: var(--pill); background: var(--sheet); box-shadow: 0 12px 26px -14px #14020799; white-space: nowrap; }
+.friend-pointers { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.friend-pointer { position: absolute; top: 0; left: 0; transition: transform 80ms linear; will-change: transform; }
+.friend-pointer svg { display: block; margin: -2px 0 0 -3px; filter: drop-shadow(0 2px 2px #14020759); transition: scale .15s; transform-origin: 3px 2px; }
+.friend-pointer[data-holding] svg { scale: .84; }
+.friend-pointer i { position: absolute; top: 17px; left: 14px; padding: 2px 11px 3px; border-radius: 4px 13px 13px; color: #fff; font: 600 14px/1.4 var(--sans); white-space: nowrap; }
+.friend-pointer b { position: absolute; bottom: 4px; left: 10px; font-size: 40px; font-weight: 400; animation: cheer 1.8s cubic-bezier(.2, .7, .2, 1) forwards; }
+@keyframes cheer { 0% { scale: .3; opacity: 0; } 18% { scale: 1.15; opacity: 1; } 65% { opacity: 1; } 100% { translate: 0 -110px; scale: 1; opacity: 0; } }
 .stage-message { border-radius: var(--pill); position: absolute; bottom: 88px; left: 50%; margin: 0; translate: -50% 0; background: var(--charcoal); color: #fff; pointer-events: none; }
 .stage-message:not(:empty) { padding: 8px 16px; }
 
@@ -170,5 +178,6 @@ a.icon-button:hover { background: var(--surface); }
   .note-choices, .frame-choices, .material-choices { grid-template-columns: repeat(3, 1fr); }
   .shape-choices { grid-template-columns: repeat(5, 1fr); }
   .selected-bar { top: auto; bottom: 88px; }
+  .selected-bar ~ .stage-message { bottom: 148px; width: max-content; max-width: 90%; text-align: center; }
   .selected-bar .icon-button { min-width: 44px; min-height: 44px; }
 }

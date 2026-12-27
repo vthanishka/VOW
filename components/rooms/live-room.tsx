@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Ellipsis, UserPlus } from "lucide-react";
+import { ArrowLeft, Ellipsis, SmilePlus, UserPlus } from "lucide-react";
 import type { SignedIn } from "@/components/account/account-gate";
 import { Dialog } from "@/components/dialog";
 import { EditorScreen } from "@/components/editor/board-editor";
+import { useFriends } from "@/components/editor/friends";
 import { Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
 import { keepBoard } from "@/lib/boards";
+import { CHEERS, friendColor } from "@/lib/live";
 import { UserError } from "@/lib/names";
 import { MAX_MEMBERS, namesOf, othersIn, roomMessage, type Room } from "@/lib/rooms";
 import { keepPhotos, leaveRoom, renameRoom } from "@/lib/rooms-store";
@@ -22,11 +24,13 @@ import { useTask } from "./use-task";
 /** A room is one vision board that everyone in it makes together, live. */
 export default function LiveRoom({ room, me, library, onProblem }: { room: Room; me: SignedIn; library: Library; onProblem: (problem: string) => void }) {
   const router = useRouter();
-  const live = useSharedBoard(room.id, me.id);
-  const [dialog, setDialog] = useState<"invite" | "rename" | "leave" | "copied" | null>(null);
+    const [dialog, setDialog] = useState<"invite" | "rename" | "leave" | "copied" | null>(null);
   const { working, notice, run } = useTask();
   const [copying, setCopying] = useState("");
   const others = othersIn(room, me.id), alone = others.length === 0;
+  const live = useSharedBoard(room.id, me.id, me.name, alone);
+  const here = useFriends(live.link);
+  const isHere = (id: string) => id === me.id || here.some((f) => f.id === id);
   // Whoever has been here longest invites, so nobody is surprised by who turns up.
   const canInvite = room.memberIds[0] === me.id && room.memberIds.length < MAX_MEMBERS;
   const close = () => setDialog(null);
@@ -61,21 +65,27 @@ export default function LiveRoom({ room, me, library, onProblem }: { room: Room;
     : live.busy ? `${room.names[live.busy] ?? "Someone"} is adding to it…`
     : live.status === "saving" ? "Sending…"
     : alone ? (room.leftName ? `${room.leftName} left. What they added is still here` : "Just you so far")
-    : "Live with everyone here";
+    : here.length ? `Live with ${namesOf(room, here.map((f) => f.id))}` : live.link?.up() ? "Nobody else is here right now" : "Shared with everyone here";
 
   return (
-    <EditorScreen board={board} library={library} editor={live} status={status}
+    <EditorScreen board={board} library={library} editor={live} status={status} live={live.link} memberIds={room.memberIds}
       start={<>
         <Link href="/rooms" className="icon-button" aria-label="All rooms" title="All rooms"><ArrowLeft size={18} aria-hidden /></Link>
         <h1>{room.name}</h1>
-        <ul className="room-faces" aria-label="Who’s in this room">
+        <ul className="room-faces" data-live={live.link?.up() || undefined} aria-label="Who’s in this room">
           {room.memberIds.map((id) => {
             const name = room.names[id] ?? "Someone";
-            return <li key={id} data-busy={live.busy === id || undefined} title={id === me.id ? `${name} (you)` : name}><span aria-hidden>{[...name][0].toUpperCase()}</span><span className="visually-hidden">{name}{id === me.id && " (you)"}</span></li>;
+            const now = isHere(id) || live.busy === id;
+            return <li key={id} data-busy={live.busy === id || undefined} data-here={now || undefined} title={id === me.id ? `${name} (you)` : now ? `${name} is here` : name} style={{ background: friendColor(room.memberIds, id) }}><span aria-hidden>{[...name][0].toUpperCase()}</span><span className="visually-hidden">{name}{id === me.id ? " (you)" : now && " is here"}</span></li>;
           })}
         </ul>
       </>}
       actions={<>
+        {here.length > 0 && (
+          <Menu label="Send a reaction" className="cheer-menu" button={<SmilePlus size={18} aria-hidden />}>
+            {CHEERS.map((emoji) => <button key={emoji} type="button" aria-label={`Send ${emoji}`} onClick={() => live.link?.cheer(emoji)}>{emoji}</button>)}
+          </Menu>
+        )}
         {canInvite && <button type="button" className={alone ? "primary share-link" : "share-link"} onClick={() => setDialog("invite")}><UserPlus size={16} aria-hidden /> Invite friends</button>}
         <Menu label="Room options" className="room-menu" button={<Ellipsis size={18} aria-hidden />}>
           {canInvite && <button type="button" onClick={() => setDialog("invite")}>Invite friends</button>}

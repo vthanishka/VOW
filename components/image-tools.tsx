@@ -132,8 +132,17 @@ function MoreLike({ image, card, onOpen }: { image: ImageAsset; card: (image: Im
   // Your own photos are never described to a search.
   const words = image.provider === "upload" || image.provider === "room" ? "" : mainWords(image.title);
   const [more, setMore] = useState<ImageAsset[] | null>(null);
+  const ref = useRef<HTMLElement>(null);
+  const [near, setNear] = useState(false);
+  // Asked for only once someone scrolls towards it, to save the hourly requests.
   useEffect(() => {
-    if (!words) return;
+    if (!ref.current) return;
+    const observer = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { root: ref.current.closest("dialog"), rootMargin: "200px" });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    if (!words || !near) return;
     const controller = new AbortController();
     fetch(`/api/images?q=${encodeURIComponent(words)}`, { signal: controller.signal })
       .then(async (response) => {
@@ -143,10 +152,10 @@ function MoreLike({ image, card, onOpen }: { image: ImageAsset; card: (image: Im
       })
       .catch(() => !controller.signal.aborted && setMore([]));
     return () => controller.abort();
-  }, [words, image.id]);
+  }, [words, near, image.id]);
   if (!words || more?.length === 0) return null;
   return (
-    <section className="more-like" aria-labelledby="more-like">
+    <section ref={ref} className="more-like" aria-labelledby="more-like">
       <h2 id="more-like">More like this</h2>
       {more ? <Masonry images={more} actions={card} onOpen={onOpen} /> : <MasonrySkeleton />}
     </section>
