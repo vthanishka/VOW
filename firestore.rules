@@ -36,6 +36,25 @@ service cloud.firestore {
       }
     }
 
+    // Who uses VOW and when, for the owner's People page. You write only your own line. Only the owner, with a
+    // confirmed email address, can read them all.
+    match /members/{memberId} {
+      function mine() { return signedIn() && me() == memberId; }
+      function owner() { return signedIn() && request.auth.token.email == 'thanishkavtsd@gmail.com' && request.auth.token.email_verified == true; }
+      function line() { return request.resource.data; }
+      function fits() {
+        return line().keys().hasOnly(['name', 'email', 'how', 'first', 'last', 'visits']) && line().keys().hasAll(['name', 'email', 'how', 'first', 'last', 'visits'])
+          && shortText(line().name, 40) && line().email == request.auth.token.email && line().how in ['google', 'password'];
+      }
+      allow get: if mine() || owner();
+      allow list: if owner();
+      allow create: if mine() && fits() && line().visits == 1 && line().first == request.time && line().last == request.time;
+      allow update: if mine() && fits() && line().first == resource.data.first
+        && (line().visits == resource.data.visits && line().last == resource.data.last
+          || line().visits == resource.data.visits + 1 && line().last == request.time);
+      allow delete: if mine();
+    }
+
     // A board shared by link. Anyone who has the link can look at it, but nobody can look through a list of them.
     match /shares/{token} {
       function fits() {
