@@ -4,8 +4,8 @@ import { STARTER_PHOTOS, type StarterPhoto } from "./starter-photos.ts";
 
 /**
  * Searches the photos that come with VOW. Used until a Pexels key is added.
- * Photos that fit the words come first and the rest follow, so a search never
- * ends on an empty page. `matches` says how many really fit.
+ * Photos that fit the words and the category come first and the rest follow, so
+ * a small category still fills the page. `matches` says how many really fit.
  */
 
 const PAGE_SIZE = 40;
@@ -59,17 +59,19 @@ export const starterProvider: ImageProvider = {
     const fits = (word: string, words: string[]) => words.some((w) => w === word || (word.length > 3 && w.startsWith(word)));
     const ranked = PHOTOS
       .filter(({ photo }) =>
-        (!category || photo.category === category) &&
         (!orientation || orientationOf(photo) === orientation) &&
         (!color || photo.color === color))
-      .map(({ photo, words }) => ({ photo, score: asked.filter((word) => fits(word, words)).length }))
-      .sort((a, b) => b.score - a.score);
+      .map(({ photo, words }) => {
+        const score = asked.filter((word) => fits(word, words)).length, inside = !category || photo.category === category;
+        return { photo, score, inside, matches: inside && (score > 0 || !query) };
+      })
+      .sort((a, b) => Number(b.matches) - Number(a.matches) || b.score - a.score || Number(b.inside) - Number(a.inside));
     const end = page * PAGE_SIZE;
     return {
       images: ranked.slice(end - PAGE_SIZE, end).map(({ photo }) => toAsset(photo)),
       total: ranked.length,
       nextPage: end < ranked.length ? page + 1 : null,
-      ...(query && { matches: ranked.filter((r) => r.score > 0).length }),
+      ...((query || category) && { matches: ranked.filter((r) => r.matches).length }),
     };
   },
 };

@@ -2,6 +2,7 @@
    buttons, then its content on a surface. Long lists scroll inside their surface, not the page. */
 
 .page-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 14px; }
+.page-top button { white-space: nowrap; }
 .page-top h1 { margin: 0; overflow-wrap: anywhere; }
 .page-top > p { margin: 6px 0 0; }
 .top-tools { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }

@@ -102,7 +102,8 @@ function Results({ query }: { query: string }) {
   const images = result?.images ?? [];
   // The starter photos put real matches first and other ideas after them.
   const matches = result?.matches;
-  const words = new URLSearchParams(query).get("q");
+  const asked = parseSearch(new URLSearchParams(query)), words = asked.query;
+  const category = asked.category && CATEGORIES.find((c) => c.id === asked.category)?.label;
 
   return (
     <>
@@ -114,8 +115,8 @@ function Results({ query }: { query: string }) {
       {matches !== undefined && images.length > 0 && (
         <p className="match-count">
           {matches === 0
-            ? <>None of the starter photos match “{words}”, so here are some others.</>
-            : <>{matches} {matches === 1 ? "photo matches" : "photos match"} “{words}”.</>}
+            ? <>None of the {category || "starter"} photos match “{words}”, so here are some others.</>
+            : <>{matches} {matches === 1 ? "photo" : "photos"}{category && ` in ${category}`}{words && <> {matches === 1 ? "matches" : "match"} “{words}”</>}.</>}
         </p>
       )}
       {matches ? <Masonry images={images.slice(0, matches)} actions={tools.card} onOpen={tools.open} /> : null}

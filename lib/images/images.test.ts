@@ -90,7 +90,11 @@ test("starter photos: every page is distinct and every file exists", async () =>
   assert.equal(ids.length, STARTER_PHOTOS.length);
   assert.equal(new Set(ids).size, ids.length);
   for (const { id } of CATEGORIES.filter((c) => c.id)) {
-    assert.ok((await starterProvider.search(search(`category=${id}`))).total >= 8, id);
+    const first = await starterProvider.search(search(`category=${id}`)), inside = STARTER_PHOTOS.filter((p) => p.category === id).map((p) => `starter:${p.id}`);
+    assert.ok(inside.length >= 8, id);
+    assert.equal(first.matches, inside.length, id);
+    assert.ok(first.images.slice(0, inside.length).every((i) => inside.includes(i.id)), id);
+    assert.equal(first.total, STARTER_PHOTOS.length, id);
   }
 });
 
