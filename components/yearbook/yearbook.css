@@ -6,7 +6,7 @@
 .books li:nth-child(3n+2) .book { background-color: var(--cocoa); }
 .books li:nth-child(3n) .book { background-color: #2f57b8; }
 .books a:hover .book { translate: 0 -6px; }
-.book-year { display: block; color: #fff; font: 400 60px/1 var(--serif); letter-spacing: -.03em; }
+.book-year { display: block; color: #fff; font: 400 60px/1 var(--serif); letter-spacing: 0; }
 .book-photo { overflow: hidden; border-radius: var(--soft); position: absolute; right: 24px; bottom: 26px; left: 42px; height: 54%; border: 6px solid var(--sheet); }
 .book-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 
@@ -165,8 +165,8 @@
 .scrapbook { min-height: 0; }
 .scrapbook .page { border-radius: 1.3cqw; }
 .scrap-title { position: absolute; top: 3cqw; left: 5cqw; right: 6cqw; }
-.page .scrap-title h2 { margin: 0; font-size: 6.6cqw; line-height: 1; letter-spacing: -.035em; }
-.page .scrap-title[data-style="hand"] h2 { font: 700 7.6cqw/.95 var(--hand); letter-spacing: -.02em; }
+.page .scrap-title h2 { margin: 0; font-size: 6.6cqw; line-height: 1; letter-spacing: 0; }
+.page .scrap-title[data-style="hand"] h2 { font: 700 7.6cqw/.95 var(--hand); letter-spacing: 0; }
 .scrap-title .chapter-month { font-size: 2cqw; }
 .scrap-title .chapter-subtitle { font-size: 1.5cqw; }
 .page .scrap-title:is([data-style]):has(.chapter-month) h2 { font-size: 4.6cqw; }

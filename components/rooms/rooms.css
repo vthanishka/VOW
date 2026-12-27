@@ -9,7 +9,7 @@
 
 /* Before the first room: a few words, and a board that three friends fill together. */
 .rooms-hello { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(20px, 3vw, 56px); padding: 32px clamp(28px, 5vw, 84px); overflow: hidden; background: radial-gradient(ellipse 80% 110% at 88% 40%, #a51c40, var(--cherry-dark) 75%); color: #fff; }
-.rooms-words h2 { margin: 0 0 20px; color: #fff; font: 400 clamp(46px, 5.6vw, 88px)/1 var(--serif); letter-spacing: -.03em; }
+.rooms-words h2 { margin: 0 0 20px; color: #fff; font: 400 clamp(46px, 5.6vw, 88px)/1 var(--serif); letter-spacing: 0; }
 .rooms-words h2 em { display: block; color: var(--sky); }
 .rooms-words p { max-width: 34ch; margin: 0; color: #fbe3e9; font-size: 18px; }
 .steps-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 30px; }

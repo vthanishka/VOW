@@ -1,7 +1,7 @@
 /* The home page: a scrapbooker's desk at night, then clean white pages. */
 .landing { --gutter: clamp(20px, 5vw, 84px); --ease: cubic-bezier(.2, .7, .2, 1); overflow: clip; background: #fff; color: var(--charcoal); font-size: 18px; }
 .landing main { max-width: none; margin: 0; padding: 0; }
-.landing h1, .landing h2 { margin: 0; color: var(--cocoa); font-family: var(--serif); font-weight: 400; letter-spacing: -.03em; text-wrap: balance; }
+.landing h1, .landing h2 { margin: 0; color: var(--cocoa); font-family: var(--serif); font-weight: 400; letter-spacing: 0; text-wrap: balance; }
 .landing h1:focus { outline: none; }
 .landing h2 { font-size: clamp(40px, 6.4vw, 96px); line-height: 1; }
 .landing p { margin: 0; line-height: 1.6; text-wrap: pretty; }
@@ -30,7 +30,7 @@
 .hero-mat { position: absolute; inset: 0; z-index: -1; }
 .hero-copy { position: absolute; z-index: 5; top: 51%; left: 17.5%; display: grid; justify-items: start; gap: clamp(30px, 6.6svh, 60px); width: min(41%, 640px); translate: 0 -50%; pointer-events: none; }
 .hero-copy > * { pointer-events: auto; }
-.landing .hero h1 { position: relative; z-index: 2; display: grid; justify-items: start; width: max-content; margin: 0; color: var(--cocoa); font-size: min(7.8vw, 14.2svh); font-weight: 500; line-height: 1; white-space: nowrap; pointer-events: none; }
+.landing .hero h1 { position: relative; z-index: 2; display: grid; justify-items: start; width: max-content; margin: 0; color: var(--cocoa); font-size: min(7.8vw, 14.2svh); font-weight: 400; line-height: 1; white-space: nowrap; pointer-events: none; }
 .landing .hero h1 > * { pointer-events: auto; }
 .landing .hero h1 .movable:last-child { margin: .02em 0 0 1.45em; }
 .hero-strip { position: relative; z-index: 1; margin: .1em 0 0 .62em; padding: .24em .5em .28em; rotate: 1.2deg; background: #1d040b; color: #fff; box-shadow: 0 .25em .5em -.2em #12010799; font: 600 .4em/1 var(--sans); letter-spacing: -.02em; clip-path: polygon(0 6%, 34% 0, 71% 5%, 100% 0, 99.2% 96%, 60% 100%, 22% 95%, .8% 100%); }
@@ -161,7 +161,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 @keyframes snipping { to { transform: scale(.9, 1); } }
 
 /* How it works. First the headline, as big as it goes. */
-.landing .journey-title { display: grid; gap: .04em; padding: clamp(70px, 15svh, 150px) var(--gutter) clamp(80px, 17svh, 170px); font-size: min(14.4vw, 34svh); line-height: .96; letter-spacing: -.045em; white-space: nowrap; }
+.landing .journey-title { display: grid; gap: .04em; padding: clamp(70px, 15svh, 150px) var(--gutter) clamp(80px, 17svh, 170px); font-size: min(14.4vw, 34svh); line-height: .96; letter-spacing: 0; white-space: nowrap; }
 .journey-title em { justify-self: end; color: var(--cherry); }
 /* Then each step fills the screen. The section is much taller than the screen while its contents stay put,
    so all four steps play before the page moves on. --at runs from 0 to 4. */
@@ -172,14 +172,14 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 /* A new mat slides up for every step. */
 .stage-mat { position: absolute; inset: 0; clip-path: inset(100% 0 0 0 round 90px 90px 0 0); transition: clip-path .9s cubic-bezier(.6, 0, .1, 1); }
 .stage-mat[data-laid] { clip-path: inset(0 0 0 0 round 0 0 0 0); }
-.landing .journey-word, .journey-it { position: absolute; margin: 0; color: var(--tint); font: 400 min(23vw, 45svh)/.86 var(--serif); letter-spacing: -.055em; transition: color .7s; }
-.landing .journey-word { top: 5svh; left: calc(var(--gutter) - .04em); width: 3em; height: .86em; overflow: clip; overflow-clip-margin: .02em; translate: calc(var(--at) * .7vw) 0; }
+.landing .journey-word, .journey-it { position: absolute; margin: 0; color: var(--tint); font: 400 min(23vw, 45svh)/.86 var(--serif); letter-spacing: 0; transition: color .7s; }
+.landing .journey-word { top: 6.5svh; left: calc(var(--gutter) - .04em); width: 3em; height: .86em; translate: calc(var(--at) * .7vw) 0; }
 .journey-it { right: var(--gutter); bottom: 5svh; font-style: italic; translate: calc(var(--at) * -.7vw) 0; }
-/* The verbs roll over letter by letter, like a departures board. */
+/* The verbs change letter by letter: one drifts up and fades as the next comes in. Nothing is trimmed, so the long strokes stay whole. */
 .journey-verb { position: absolute; inset: 0; white-space: nowrap; }
-.journey-verb > span { display: inline-block; transition: transform .75s cubic-bezier(.6, 0, .1, 1) calc(var(--n) * 45ms); }
-.journey-verb[data-place="above"] > span { transform: translateY(-110%); }
-.journey-verb[data-place="below"] > span { transform: translateY(110%); }
+.journey-verb > span { display: inline-block; transition: transform .75s cubic-bezier(.6, 0, .1, 1) calc(var(--n) * 45ms), opacity .4s calc(var(--n) * 45ms); }
+.journey-verb[data-place="above"] > span { transform: translateY(-45%); opacity: 0; }
+.journey-verb[data-place="below"] > span { transform: translateY(45%); opacity: 0; }
 .journey-stage { position: absolute; bottom: 5svh; left: 59%; width: min(42vw, 75svh); aspect-ratio: 6 / 5; translate: -50% 0; container-type: inline-size; }
 .mat-blush { --lines: #ffffffd9; --fine: #ffffff8c; --mat: radial-gradient(ellipse 70% 75% at 50% 45%, #fde4eb, #f7c3d2); }
 .journey-photo { position: absolute; z-index: 2; overflow: hidden; border: 1.1cqw solid #fff; border-radius: var(--soft); background: #fff; box-shadow: 0 2px 4px #1a040b2e, 0 22px 34px -18px #1a040b99; transition: all .9s cubic-bezier(.5, 0, .1, 1); }
@@ -192,13 +192,13 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .prop-folder { inset: 26% 16% 8%; }
 .prop-folder .folder-back { inset: 0; width: 100%; height: 100%; fill: #4d0d20; }
 
-.prop-folder-front { top: 48%; z-index: 3; display: flex; align-items: flex-end; padding: 5cqw 6cqw; border-radius: 22px; background: radial-gradient(ellipse 80% 90% at 50% 30%, #a11638, #7a1230); box-shadow: inset 0 1px 0 #ffffff33, 0 -6px 18px -6px #1a040b80; color: #fff; font: 400 clamp(26px, 7.4cqw, 50px)/1 var(--serif); letter-spacing: -.02em; }
+.prop-folder-front { top: 48%; z-index: 3; display: flex; align-items: flex-end; padding: 5cqw 6cqw; border-radius: 22px; background: radial-gradient(ellipse 80% 90% at 50% 30%, #a11638, #7a1230); box-shadow: inset 0 1px 0 #ffffff33, 0 -6px 18px -6px #1a040b80; color: #fff; font: 400 clamp(26px, 7.4cqw, 50px)/1 var(--serif); letter-spacing: 0; }
 .prop-paper { inset: 7% 8%; border-radius: 10px; background: #fff; box-shadow: 0 30px 44px -34px #1a040b; }
-.prop-paper b { position: absolute; right: 7%; bottom: 8%; color: var(--cherry); font: italic 400 clamp(20px, 6.6cqw, 46px)/1 var(--serif); letter-spacing: -.02em; opacity: 0; translate: 0 12px; transition: opacity .5s, translate .6s var(--ease); }
+.prop-paper b { position: absolute; right: 7%; bottom: 8%; color: var(--cherry); font: italic 400 clamp(20px, 6.6cqw, 46px)/1 var(--serif); letter-spacing: 0; opacity: 0; translate: 0 12px; transition: opacity .5s, translate .6s var(--ease); }
 [data-step="2"][data-beat="1"] .prop-paper b { opacity: 1; translate: 0 0; }
 .prop-journal { inset: 7% 8%; border: 9px solid var(--cherry); border-radius: 20px; background: linear-gradient(90deg, transparent calc(50% - 1px), #dce4f2 0 calc(50% + 1px), transparent 0) #fff; box-shadow: 0 30px 44px -34px #1a040b; }
 .prop-journal::after { content: ""; position: absolute; inset: 12px auto 12px calc(50% - 32px); width: 64px; background: url("/journal/coil.svg") center top / 64px 34px no-repeat round; }
-.prop-journal b { position: absolute; top: 7%; left: 60%; color: var(--cocoa); font: 400 clamp(24px, 7.4cqw, 50px)/1 var(--serif); letter-spacing: -.03em; }
+.prop-journal b { position: absolute; top: 7%; left: 60%; color: var(--cocoa); font: 400 clamp(24px, 7.4cqw, 50px)/1 var(--serif); letter-spacing: 0; }
 .prop-journal em { position: absolute; bottom: 8%; left: 7%; color: var(--cocoa); font: italic 400 clamp(13px, 3.7cqw, 25px)/1.1 var(--serif); opacity: 0; transition: opacity .6s; }
 [data-step="3"][data-beat="1"] .prop-journal em { opacity: 1; }
 .saved-badge, .extra-count { position: absolute; opacity: 0; translate: 0 8px; transition: opacity .3s, translate .4s var(--ease); }
@@ -275,7 +275,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 
 /* The end: a question, and a paper plane that takes the answer away. */
 .finale { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto; justify-items: center; align-items: center; gap: clamp(18px, 4svh, 44px); min-height: 100svh; padding: clamp(60px, 9svh, 110px) var(--gutter) 20px; overflow: clip; background: radial-gradient(ellipse 65% 60% at 50% 42%, #d7e5fe, var(--sky)); }
-.landing .finale h2 { position: relative; z-index: 1; margin: 0; color: var(--cocoa); font-size: min(15.5vw, 30svh); line-height: .92; letter-spacing: -.045em; text-align: center; pointer-events: none; }
+.landing .finale h2 { position: relative; z-index: 1; margin: 0; color: var(--cocoa); font-size: min(15.5vw, 30svh); line-height: .92; letter-spacing: 0; text-align: center; pointer-events: none; }
 .finale h2 em { display: block; color: var(--cherry); }
 .sky { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; pointer-events: none; }
 .sky-front { z-index: 3; }
@@ -295,7 +295,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .vow-answer p { text-align: center; min-height: 1.5em; color: var(--cocoa); font-size: 17px; }
 .vow-answer a { color: inherit; text-underline-offset: 4px; }
 .finale-end { position: relative; z-index: 2; width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 32px; }
-.landing .footer-tagline { color: var(--cocoa); font: 400 17px/1.3 var(--serif); letter-spacing: .2em; text-transform: uppercase; }
+.landing .footer-tagline { color: var(--cocoa); font: 500 14px/1.3 var(--sans); letter-spacing: .2em; text-transform: uppercase; }
 .finale-end nav { display: flex; flex-wrap: wrap; gap: 0 26px; }
 .finale-end nav :is(a, button) { min-height: 44px; padding: 10px 0; border: 0; background: none; font-size: 16px; text-decoration: none; }
 .finale-end nav :is(a, button):hover { background: none; text-decoration: underline; text-underline-offset: 6px; }
@@ -369,7 +369,7 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
     .hero .suggestions ul { columns: 1; }
     .landing-search > button > span { display: none; }
     .landing-search > button > span + svg { display: block; }
-  .landing .journey-word, .journey-it { font-size: min(37vw, 24svh); }
+  .landing .journey-word, .journey-it { font-size: min(33vw, 23svh); }
   .landing .journey-word { top: 6svh; }
   .journey-it { bottom: 21svh; }
   .journey-stage { top: 21svh; bottom: auto; left: 50%; width: min(90vw, 51svh); }

@@ -1,20 +1,21 @@
 import type { Metadata } from "next";
-import { Bodoni_Moda, Caveat, Instrument_Sans, Nanum_Pen_Script, Schibsted_Grotesk } from "next/font/google";
+import { Bodoni_Moda, Caveat, Instrument_Sans, Nanum_Pen_Script, Outfit } from "next/font/google";
 import localFont from "next/font/local";
 import { SITE } from "@/lib/site";
 import { boardFonts } from "./fonts";
 import "./globals.css";
 import "./sections.css";
 
-/** The site's own fonts: a tall, high-contrast serif, a plain newspaper sans, and handwriting for the journal and notes. */
+/** The site's own fonts: a romantic script for headings, a soft plain font for reading, and handwriting for the journal and notes. */
 const display = localFont({
-  src: [{ path: "./font-files/libre-caslon-condensed-normal.woff2", style: "normal", weight: "400 700" }, { path: "./font-files/libre-caslon-condensed-italic.woff2", style: "italic", weight: "400 700" }],
-  variable: "--font-display",
+  src: "./font-files/style-script.woff2", weight: "400", variable: "--font-display",
+  // Scripts draw small for their size, so this one is enlarged everywhere at once.
+  declarations: [{ prop: "size-adjust", value: "116%" }, { prop: "ascent-override", value: "84%" }, { prop: "descent-override", value: "30%" }, { prop: "line-gap-override", value: "0%" }],
 });
-const body = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-body" });
+const body = Outfit({ subsets: ["latin"], variable: "--font-body" });
 const note = Nanum_Pen_Script({ subsets: ["latin"], weight: "400", variable: "--font-note", preload: false });
-// Three board fonts that the site used before. Boards people made keep them, so they never change by themselves.
-const serif = Bodoni_Moda({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-serif", preload: false });
+// Three board fonts that the site used before. Boards people made keep them, so they never change by themselves. The first also draws the logo.
+const serif = Bodoni_Moda({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-serif" });
 const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans", preload: false });
 const hand = Caveat({ subsets: ["latin"], variable: "--font-hand", preload: false });
 
