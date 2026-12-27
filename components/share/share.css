@@ -1,0 +1,30 @@
+.share-window { display: grid; justify-items: start; gap: 14px; }
+.share-window p { margin: 0; overflow-wrap: anywhere; }
+.share-window p:empty { display: none; }
+.share-address { display: flex; gap: 8px; width: 100%; }
+.share-address input { flex: 1; min-width: 0; min-height: 46px; padding: 8px 16px; border: 1px solid #64779f; border-radius: var(--pill); background: #fff; color: inherit; font: inherit; text-overflow: ellipsis; }
+.share-window .actions { width: 100%; }
+.shared-links { margin-bottom: 44px; padding-top: 24px; border-top: 1px solid var(--edge); }
+.shared-links ul { display: grid; gap: 10px; max-width: 560px; margin: 0; padding: 0; list-style: none; }
+.shared-links li { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.shared-links a { min-width: 0; overflow-wrap: anywhere; }
+.shared-links button { flex: none; }
+
+/* The page a link opens. */
+.info-page.info-page:has(.shared-sheet, .shared-empty) { max-width: none; }
+.info-page:has(.shared-sheet) { background: radial-gradient(ellipse 60% 60% at 50% 40%, #dfe9fd, var(--sky)); }
+.info-page.info-page > .shared-sheet { width: min(1120px, 100%, calc((100svh - 340px) * var(--shape))); min-width: min(300px, 100%); }
+.shared-top { text-align: center; }
+.info-page .shared-top h1 { margin: 0; overflow-wrap: anywhere; }
+.info-page .shared-top p { margin: 0 0 18px; color: var(--cocoa); }
+.shared-sheet { overflow: hidden; border: 10px solid #fff; border-radius: var(--soft); background: #fff; box-shadow: 0 34px 60px -34px #1c2f5eb3; touch-action: manipulation; animation: shared-in .7s cubic-bezier(.2, .8, .2, 1); }
+.shared-sheet .board-preview { display: block; width: 100%; height: auto; }
+.shared-next { display: grid; justify-items: center; gap: 14px; padding: 44px 0 20px; text-align: center; }
+.info-page .shared-next h2 { margin: 0; }
+.shared-credits { padding: 12px 0 28px; text-align: center; color: var(--muted); font-size: 14px; }
+.shared-credits .credit { display: inline-block; margin: 6px 10px 0; }
+.shared-empty { display: grid; justify-items: center; align-content: center; gap: 12px; min-height: 55svh; text-align: center; }
+.shared-empty h1, .shared-empty p { margin: 0; }
+@keyframes shared-in { from { opacity: 0; transform: translateY(30px) rotate(-1deg) scale(.97); } }
+@media (max-width: 480px) { .shared-links li { align-items: start; } .shared-sheet { border-width: 6px; } }
+@media (prefers-reduced-motion: reduce) { .shared-sheet { animation: none; } }

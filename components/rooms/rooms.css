@@ -50,6 +50,11 @@
 .cheer-menu .menu-items button { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; font-size: 24px; }
 .room-faces li[data-busy] { z-index: 1; scale: 1.18; box-shadow: 0 0 0 3px var(--sky); }
 .room-menu { margin: 0 4px; }
+.room-faces .more-faces { display: none; background: var(--haze); color: var(--cocoa); }
+@media (max-width: 700px) {
+  .room-faces:has(.more-faces) li:nth-child(n+4):not(.more-faces) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .room-faces .more-faces { display: grid; opacity: 1; font-size: 12px; }
+}
 .invite-link { display: flex; gap: 8px; margin: 14px 0 8px; }
 .invite-link input { flex: 1; width: 0; min-width: 0; text-overflow: ellipsis; }
 .link-button, .link-button:hover:not(:disabled) { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-decoration: underline; }

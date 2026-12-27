@@ -39,8 +39,9 @@ export const isImage = shape({
 });
 const flag: Check = (v) => typeof v === "boolean";
 const oneOf = (...allowed: unknown[]): Check => (v) => allowed.includes(v);
+const isDate: Check = (v) => text(v) && /^\d{4}-\d{2}-\d{2}$/.test(v as string);
 const isPlaced = shape({
-  id, x: number, y: number, width: size, height: size, rotation: number, opacity: number, locked: flag, hidden: flag, name: optional(text),
+  id, x: number, y: number, width: size, height: size, rotation: number, opacity: number, locked: flag, hidden: flag, name: optional(text), cameTrue: optional(isDate),
 });
 const isFont = oneOf(...FONTS.map((f) => f.id));
 const isPaper = oneOf("plain", "dots", "lined", "grid", "speckled");
@@ -66,7 +67,6 @@ export const isElement: Check = (v) => {
   const type = (v as { type?: string } | null)?.type ?? "";
   return isPlaced(v) && Object.hasOwn(kinds, type) && kinds[type](v);
 };
-const isDate: Check = (v) => text(v) && /^\d{4}-\d{2}-\d{2}$/.test(v as string);
 const isMonth: Check = (v) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 11;
 const isChapter = shape({
   month: isMonth, title: text, subtitle: text, reflection: text, paper: isPaper,
@@ -99,6 +99,7 @@ export const isAchievement = shape({
   id, yearbookId: id, month: isMonth, category: text, title: text, note: text, date: (v) => v === "" || isDate(v),
   imageId: textOrNull, memoryId: textOrNull, createdAt: text, updatedAt: text,
 });
+export const isVow = shape({ id, text, createdAt: id, kept: optional(isDate), asked: optional(text) });
 export const isIds = list(id);
 const isLibrary = shape({
   workspaces: list(isWorkspace),
@@ -111,6 +112,7 @@ const isLibrary = shape({
   yearbooks: list(isYearbook),
   memories: list(isMemory),
   achievements: list(isAchievement),
+  vows: optional(list(isVow)),
 });
 
 /** Brings data from earlier versions up to today's shape. */

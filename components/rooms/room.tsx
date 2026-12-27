@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AccountGate, type SignedIn } from "@/components/account/account-gate";
+import { beenInRoom } from "@/components/account/first-steps";
 import { LibraryGate } from "@/components/library-gate";
 import { roomMessage, type Room } from "@/lib/rooms";
 import { watchRoom } from "@/lib/rooms-store";
@@ -24,6 +25,9 @@ function Loaded({ id, me }: { id: string; me: SignedIn }) {
     setProblem("");
     return watchRoom(id, (next) => { setRoom(next); setProblem(""); }, (error) => setProblem(roomMessage(error)));
   }, [id, tries]);
+
+  const withFriends = (room?.memberIds.length ?? 0) > 1;
+  useEffect(() => { if (withFriends) beenInRoom(me.id); }, [withFriends, me.id]);
 
   if (problem) return <Closed problem={problem} onRetry={() => setTries(tries + 1)} />;
   if (!room) return <Opening />;

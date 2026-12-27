@@ -14,3 +14,22 @@
 @keyframes note-in { from { opacity: 0; transform: translateY(12px); } }
 @media (max-width: 800px) { .account-notes { right: 16px; bottom: 84px; } }
 @media (prefers-reduced-motion: reduce) { .account-notes section { animation: none; } }
+
+/* First steps: a little list that ticks itself. One card at a time: the email reminder waits until this is small or gone. */
+.account-notes:has(.first-steps) section:has(#check-email) { display: none; }
+.first-steps { width: 100%; }
+.first-steps-tools { position: absolute; top: 10px; right: 10px; display: flex; }
+.account-notes .first-steps h2 { padding-right: 84px; }
+.first-steps progress { width: 100%; height: 8px; border: 0; border-radius: 9px; overflow: hidden; background: #dfe9fd; appearance: none; }
+.first-steps progress::-webkit-progress-bar { background: #dfe9fd; }
+.first-steps progress::-webkit-progress-value { border-radius: 9px; background: var(--cherry); transition: inline-size .5s cubic-bezier(.3, 1.5, .5, 1); }
+.first-steps progress::-moz-progress-bar { border-radius: 9px; background: var(--cherry); }
+.first-steps ol { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.first-steps li { display: flex; align-items: center; gap: 10px; min-height: 34px; }
+.first-steps li i { display: grid; place-items: center; flex: none; width: 21px; height: 21px; border: 1.5px solid var(--cherry); border-radius: 50%; color: #fff; }
+.first-steps li[data-done] { color: var(--muted); text-decoration: line-through; }
+.first-steps li[data-done] i { background: var(--cherry); animation: tick-in .4s cubic-bezier(.3, 1.8, .5, 1); }
+.first-steps-pill { justify-self: end; border-color: var(--cherry); background: var(--sheet); box-shadow: 0 12px 26px -12px #1c2f5e80; }
+.first-steps-pill span { color: var(--muted); }
+@keyframes tick-in { from { scale: 0; } }
+@media (prefers-reduced-motion: reduce) { .first-steps li[data-done] i { animation: none; } .first-steps progress::-webkit-progress-value { transition: none; } }

@@ -1,3 +1,5 @@
+import type { ImageAsset } from "../types.ts";
+
 /**
  * Photos that come with VOW, so Discover works without a Pexels key.
  * All are free to use (CC0, first shared on Unsplash). `page` is where each one came from.
@@ -16,6 +18,24 @@ export type StarterPhoto = {
   artist: string | null;
   page: string | null;
 };
+
+/** The same photo the way the rest of VOW describes pictures. */
+export function starterAsset(photo: StarterPhoto): ImageAsset {
+  const url = `/photos/starter/${photo.id}.webp`;
+  return {
+    id: `starter:${photo.id}`,
+    provider: "starter",
+    title: photo.title,
+    thumbUrl: url,
+    fullUrl: url,
+    sourceUrl: photo.page,
+    creator: photo.artist,
+    creatorUrl: photo.page,
+    width: photo.width,
+    height: photo.height,
+    color: photo.hex,
+  };
+}
 
 export const STARTER_PHOTOS: StarterPhoto[] = [
   { id: "flower-market-in-bloom", category: "nature", title: "Flower market in bloom", color: "pink", hex: "#8a796c", width: 1100, height: 733, words: "flowers roses tulips bouquet spring market shop", artist: "Bianka Csenki", page: "https://commons.wikimedia.org/wiki/File:Tulips_in_the_flowermarket_(Unsplash).jpg" },

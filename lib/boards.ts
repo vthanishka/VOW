@@ -7,6 +7,7 @@ export const BOARD_SIZES = [
   { id: "portrait", label: "Portrait", width: 1080, height: 1350 },
   { id: "landscape", label: "Landscape", width: 1920, height: 1080 },
   { id: "a4", label: "A4 page", width: 1240, height: 1754 },
+  { id: "phone", label: "Phone wallpaper", width: 1080, height: 2340 },
 ] as const;
 
 export const DEFAULT_BACKGROUND: BoardBackground = { color: "#ffffff", pattern: "plain" };
@@ -66,7 +67,8 @@ export function duplicateBoard(library: Library, id: string): Library {
     name,
     createdAt: now,
     updatedAt: now,
-    elements: board.elements.map((e) => ({ ...e, id: crypto.randomUUID() })),
+    // A dream only comes true once, so the copy starts without stamps.
+    elements: board.elements.map((e) => ({ ...e, id: crypto.randomUUID(), cameTrue: undefined })),
   };
   return { ...library, boards: [...library.boards, copy] };
 }

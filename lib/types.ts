@@ -62,6 +62,8 @@ type Placed = {
   hidden: boolean;
   /** The name someone gave it in Layers. */
   name?: string;
+  /** The day this dream came true, like "2026-12-27". It gets a stamp. */
+  cameTrue?: string;
 };
 
 export type { FontName };
@@ -204,6 +206,9 @@ export type Memory = {
 };
 
 /** Everything VOW saves. Saved is shared by all workspaces. */
+/** `kept` is the day it came true. `asked` is when VOW last brought it up again. */
+export type Vow = { id: string; text: string; createdAt: string; kept?: string; asked?: string };
+
 export type Library = {
   workspaces: Workspace[];
   activeId: string;
@@ -217,4 +222,6 @@ export type Library = {
   yearbooks: Yearbook[];
   memories: Memory[];
   achievements: Achievement[];
+  /** Promises to yourself, newest first. Added later, so older data has none. */
+  vows?: Vow[];
 };

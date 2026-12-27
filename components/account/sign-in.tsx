@@ -3,6 +3,7 @@
 import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { GoogleButton } from "@/components/account/google-button";
 import { PasswordField } from "@/components/account/password-field";
 import { accountMessage, checkAccountForm, cleanDisplayName, MAX_DISPLAY_NAME, MIN_PASSWORD, type AccountFormErrors, type SignInMode } from "@/lib/accounts";
 import { getAccounts } from "@/lib/firebase";
@@ -73,6 +74,7 @@ export function SignIn({ mode, query }: {
     <form className="sign-in" onSubmit={submit} noValidate>
       <h1>{words.title}</h1>
       <p>{words.text}</p>
+      {mode !== "reset" && <GoogleButton working={working} onWorking={setWorking} onProblem={setError} />}
       {mode === "sign-up" && (
         <label>Full name
           <input name="name" autoComplete="name" maxLength={MAX_DISPLAY_NAME} required aria-invalid={errors.name ? true : undefined} aria-describedby="name-error" />

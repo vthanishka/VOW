@@ -8,10 +8,12 @@ import { changesSince, missingFrom, readItem, receive, type Incoming, type Item,
 import { accountKey, load, parse, write } from "./repository.ts";
 import { readRoom } from "./rooms.ts";
 import { db, leaveRoom } from "./rooms-store.ts";
+import { stopAll } from "./share-store.ts";
 import { currentSync, setSync, type Sync } from "./sync.ts";
 import type { Library } from "./types.ts";
 import { forgetPhoto, PREFIX, setPhotoSource, storedPhoto } from "./uploads.ts";
 import { libraryChanged, onLibraryChange } from "./use-library.ts";
+import { forgetVersions } from "./versions.ts";
 import { emptyLibrary } from "./workspaces.ts";
 
 /**
@@ -439,6 +441,7 @@ export async function deleteEverything(id: string): Promise<void> {
   start(null);
   const rooms = await getDocs(query(collection(db(), "rooms"), where("memberIds", "array-contains", id)));
   for (const room of rooms.docs) await leaveRoom(readRoom(room.id, room.data()), id);
+  await stopAll(id);
   for (const list of [recordsOf(id), filesOf(id)]) {
     // A photo is close to a megabyte, so only a few are read at once.
     const size = list.id === "files" ? 10 : 300;
@@ -452,6 +455,7 @@ export async function deleteEverything(id: string): Promise<void> {
   }
   const library = readLibrary(id);
   for (const key of Object.keys(localStorage)) if (key === stateKey(id) || key.startsWith(accountKey(id))) localStorage.removeItem(key);
+  for (const board of library?.boards ?? []) await forgetVersions(board.id).catch(() => {});
   const others = Object.keys(localStorage).map((key) => localStorage.getItem(key) ?? "");
   for (const photo of Object.keys(library?.images ?? {})) {
     if (photo.startsWith(PREFIX) && !others.some((text) => text.includes(photo))) await forgetPhoto(photo).catch(() => {});

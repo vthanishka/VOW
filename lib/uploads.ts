@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { UserError } from "./names.ts";
 import { OLD_STORAGE_KEY, STORAGE_KEY } from "./repository.ts";
 import type { ImageAsset } from "./types.ts";
+import { tidyVersions } from "./versions.ts";
 
 /**
  * Your own photos. They're too big for the storage the rest of the library
@@ -154,12 +155,13 @@ export function useImageUrl(url: string): string | null | undefined {
 /** Every library kept in this browser, backups included, whoever it belongs to. */
 const everyLibrary = () => Object.keys(localStorage).filter((key) => key.startsWith(STORAGE_KEY) || key === OLD_STORAGE_KEY).map((key) => localStorage.getItem(key) ?? "");
 
-/** Deletes photos no library in this browser has used for a day. */
+/** Deletes photos that no library, and no older version of a board, in this browser has used for a day. */
 export async function removeUnusedUploads() {
   try {
     const keys = await files("readonly", (store) => store.getAllKeys());
+    const libraries = everyLibrary(), older = await tidyVersions((boardId) => libraries.some((text) => text.includes(boardId)), PREFIX);
     for (const key of keys) {
-      if (typeof key !== "string" || everyLibrary().some((text) => text.includes(key))) continue;
+      if (typeof key !== "string" || older.has(key) || everyLibrary().some((text) => text.includes(key))) continue;
       const stored = await files<StoredFile | undefined>("readonly", (store) => store.get(key));
       if (stored && Date.now() - stored.addedAt > DAY) await forgetPhoto(key);
     }

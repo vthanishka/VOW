@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Bookmark, ExternalLink, FolderPlus, LayoutDashboard, X } from "lucide-react";
 import { AddToDialog, type AddTo } from "@/components/add-to-dialog";
+import { heartPop, littleHearts } from "@/components/cute";
 import { Notice } from "@/components/library-gate";
 import { Masonry, MasonrySkeleton } from "@/components/masonry";
 import { Credit, Picture, titleOf } from "@/components/picture";
@@ -37,13 +38,21 @@ export function useImageTools(library: Library | null) {
     ));
   }
 
-  function toggleSaved(image: ImageAsset) {
-    if (!mayKeep()) return;
+  /** Says whether it was saved just now. */
+  function toggleSaved(image: ImageAsset): boolean {
+    if (!mayKeep()) return false;
     if (saved.has(image.id)) unsave([image], `“${titleOf(image)}”`);
     else {
       countKept([image]);
       run((l) => saveImages(l, [image]), `Saved “${titleOf(image)}”. Immaculate taste.`);
+      return true;
     }
+    return false;
+  }
+  /** Two quick taps on a photo save it. They never take it out again, as that's easy to do by accident. */
+  function love(image: ImageAsset, x: number, y: number) {
+    if (!library || (!saved.has(image.id) && !toggleSaved(image))) return;
+    heartPop(x, y);
   }
   const add = (to: AddTo, images: ImageAsset[], done?: () => void) => mayKeep() && setAdding({ to, images, done });
 
@@ -51,7 +60,7 @@ export function useImageTools(library: Library | null) {
     const title = titleOf(image), isSaved = saved.has(image.id);
     return (
       <>
-        <button type="button" className="save-button" disabled={!library} aria-pressed={isSaved} aria-label={`Save ${title}`} title={isSaved ? "Remove from Saved" : "Save"} onClick={() => toggleSaved(image)}>
+        <button type="button" className="save-button" disabled={!library} aria-pressed={isSaved} aria-label={`Save ${title}`} title={isSaved ? "Remove from Saved" : "Save"} onClick={(e) => { if (toggleSaved(image)) littleHearts(e.currentTarget); }}>
           <Bookmark size={16} aria-hidden fill={isSaved ? "currentColor" : "none"} /> {words && (isSaved ? "Saved" : "Save")}
         </button>
         <button type="button" disabled={!library} aria-label={`Add ${title} to a collection`} title="Add to a collection" onClick={() => add("collection", [image])}>
@@ -68,7 +77,7 @@ export function useImageTools(library: Library | null) {
     <>
       <div className="toast"><Notice notice={notice} /></div>
       {open && (
-        <ImageDetails image={open} actions={buttons(open, true)} card={(image) => buttons(image, false)} notice={<Notice notice={notice} />}
+        <ImageDetails image={open} actions={buttons(open, true)} card={(image) => buttons(image, false)} notice={<Notice notice={notice} />} onLove={(x, y) => love(open, x, y)}
           onOpen={(image) => setTrail([...trail, image])} onBack={trail.length > 1 ? () => setTrail(trail.slice(0, -1)) : null} onClose={() => setTrail([])} />
       )}
       {adding && library && (
@@ -82,9 +91,9 @@ export function useImageTools(library: Library | null) {
 }
 
 /** A closer look at one picture, with more like it underneath to fall into. The page behind keeps its place. */
-function ImageDetails({ image, actions, card, notice, onOpen, onBack, onClose }: {
+function ImageDetails({ image, actions, card, notice, onLove, onOpen, onBack, onClose }: {
   image: ImageAsset; actions: ReactNode; card: (image: ImageAsset) => ReactNode; notice: ReactNode;
-  onOpen: (image: ImageAsset) => void; onBack: (() => void) | null; onClose: () => void;
+  onLove: (x: number, y: number) => void; onOpen: (image: ImageAsset) => void; onBack: (() => void) | null; onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const url = useImageUrl(image.fullUrl);
@@ -110,7 +119,7 @@ function ImageDetails({ image, actions, card, notice, onOpen, onBack, onClose }:
       </div>
       <div className="closeup-main" key={image.id}>
         {failed || url === null ? <Picture image={image} /> : (
-          <img className="closeup-photo" src={url} alt={titleOf(image)} width={image.width} height={image.height}
+          <img className="closeup-photo" title="Double-tap to save" onDoubleClick={(e) => onLove(e.clientX, e.clientY)} src={url} alt={titleOf(image)} width={image.width} height={image.height}
             style={{ backgroundColor: image.color }} onError={() => setFailed(true)} />
         )}
         <div className="closeup-words">

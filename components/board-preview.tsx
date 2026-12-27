@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { Parts } from "@/components/parts";
+import { STAMP, stampSpot } from "@/lib/came-true";
 import { cutPart, shownPart, WHOLE } from "@/lib/crop";
 import { cutOutline, fitBox, photoBox } from "@/lib/frames";
 import { materialParts, paperParts } from "@/lib/materials";
@@ -93,6 +94,11 @@ export const NOTE_SIZE = 28;
 export const NOTE_INK = "#292520";
 export const LINE_HEIGHT = 1.2;
 
+function Stamp({ element, board }: { element: BoardElement; board: Board }) {
+  const { x, y, size, rotation } = stampSpot(element, board);
+  return <g transform={`rotate(${element.rotation} ${element.x + element.width / 2} ${element.y + element.height / 2}) translate(${element.x + x} ${element.y + y}) rotate(${rotation}) scale(${size / 100}) translate(-50 -50)`}><Parts parts={STAMP} /></g>;
+}
+
 /** Draws a board at any size. SVG scales the board's own units for us. */
 export function BoardPreview({ board, images }: { board: Board; images: Library["images"] }) {
   return (
@@ -105,6 +111,7 @@ export function BoardPreview({ board, images }: { board: Board; images: Library[
             <PreviewElement element={e} images={images} />
           </g>
         ))}
+        {board.elements.filter((e) => e.cameTrue && !e.hidden).map((e) => <Stamp key={`stamp-${e.id}`} element={e} board={board} />)}
       </svg>
     </svg>
   );

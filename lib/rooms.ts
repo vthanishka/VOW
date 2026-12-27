@@ -52,6 +52,10 @@ export const openTo = (room: Room, me: string) => othersIn(room, me).filter((id)
 /** "Ben", "Ben and Cara", "Ben, Cara and Dan". */
 export const namesOf = (room: Room, ids: string[]) => new Intl.ListFormat("en-GB").format(ids.map((id) => room.names[id] ?? "Someone"));
 
+/** Someone's name as the room knows it. Whoever has left keeps the name on what they wrote. */
+export const nameIn = (room: Room, id: string, written = "Someone who left") => room.names[id] ?? written;
+export const firstName = (name: string) => name.split(" ")[0];
+
 /** The same for both people, so each pair has one place. */
 export const linkId = (a: string, b: string) => [a, b].sort().join("_");
 

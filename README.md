@@ -54,7 +54,8 @@ These use a free Firebase project:
 4. Run `npm run connect` and paste the block when asked. Never use a service account key here.
 5. For saving and Rooms, open **Firestore Database** and create a database in production mode. Then open its **Rules** tab, replace what's there with the contents of `firestore.rules`, and press **Publish**. These rules let only you see your own things, and only a room's members see or change its board. **Without them, nobody can load their boards after logging in.** Publish them again whenever `firestore.rules` changes.
 6. For the smoothest Rooms, open **Realtime Database**, create one in locked mode, paste `database.rules.json` into its **Rules** tab and press **Publish**. Copy its address into `NEXT_PUBLIC_FIREBASE_DATABASE_URL` in `.env.local`. Without it, friends still see drags, a few steps a second and without pointers.
-7. Restart the site.
+7. For “Continue with Google”, open **Authentication > Sign-in method**, turn on **Google**, and add your website’s address under **Settings > Authorised domains**. Then put `NEXT_PUBLIC_GOOGLE_LOGIN=1` in `.env.local` and in Vercel.
+8. Restart the site.
 
 Firebase sends the password reset emails.
 

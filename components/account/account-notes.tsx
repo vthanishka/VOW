@@ -11,19 +11,25 @@ import { findOldLibrary, leaveOldLibrary, takeOldLibrary } from "@/lib/old-libra
 import type { Library } from "@/lib/types";
 import { refreshAccount, useAccount } from "@/lib/use-account";
 import { useLibrary } from "@/lib/use-library";
+import "@/lib/install";
+import { FirstSteps } from "./first-steps";
+import { VowNotes } from "./vow-notes";
 import "./account-notes.css";
 
 /** Small cards in the corner for people who are logged in. They wait, and never cover a board that's being made. */
 export function AccountNotes() {
   const account = useAccount();
-  const ready = useLibrary().status === "ready";
+  const snapshot = useLibrary();
+  const library = snapshot.status === "ready" ? snapshot.library : null;
   // The Account page shows the email reminder itself.
-  const away = /^\/((boards|rooms)\/.|account)/.test(usePathname());
+  const away = /^\/((boards|rooms|yearbook)\/.|account)/.test(usePathname());
   if (account.status !== "signed-in" || away) return null;
   return (
     <aside className="account-notes" aria-label="About your account">
-      {ready && <OldThings key={account.id} id={account.id} />}
+      {library && <VowNotes key={`vows-${account.id}`} id={account.id} library={library} />}
+      {library && <OldThings key={account.id} id={account.id} />}
       {!account.verified && <CheckEmail key={`email-${account.id}`} email={account.email} />}
+      {library && <FirstSteps key={`steps-${account.id}`} id={account.id} library={library} />}
     </aside>
   );
 }

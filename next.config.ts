@@ -4,12 +4,14 @@ const FIREBASE = "https://*.googleapis.com https://*.firebaseio.com https://*.fi
 /** What pages may load, and from where. It stops a stranger's script from running here. "wasm-unsafe-eval" is for the background remover. */
 const POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://*.firebaseio.com https://*.firebasedatabase.app",
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://apis.google.com https://*.firebaseio.com https://*.firebasedatabase.app",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' data: blob: https://images.unsplash.com https://images.pexels.com ${FIREBASE}`,
   "worker-src 'self' blob:",
+  // Google's login window talks to the page through a hidden frame of Firebase's.
+  `frame-src 'self' https://${process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN || "vow.invalid"} https://*.firebaseio.com https://*.firebasedatabase.app`,
   "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join("; ");
 const HEADERS = [

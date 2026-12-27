@@ -269,6 +269,7 @@ dialog .pick { border-radius: var(--soft); display: flex; align-items: center; g
 dialog .choices.board-choices { max-height: 260px; }
 
 .tiles { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 40px 28px; }
+.tiles { align-content: start; align-items: start; }
 .tiles li { position: relative; }
 .tiles .menu { position: absolute; right: 0; bottom: 6px; }
 .tiles strong { padding-right: 40px; }

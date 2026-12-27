@@ -1,5 +1,5 @@
 import {
-  forgetUnusedImages, isAchievement, isBoard, isCollection, isEntry, isGroup, isIds, isImage, isMemory, isWorkspace, isYearbook,
+  forgetUnusedImages, isAchievement, isBoard, isCollection, isEntry, isGroup, isIds, isImage, isMemory, isVow, isWorkspace, isYearbook,
 } from "./repository.ts";
 import type { ImageAsset, Library } from "./types.ts";
 import { emptyLibrary } from "./workspaces.ts";
@@ -11,7 +11,7 @@ import { emptyLibrary } from "./workspaces.ts";
  */
 
 /** Parents come first, so nothing ever arrives before the thing it belongs to. */
-export const TYPES = ["workspace", "group", "board", "yearbook", "collection", "saved", "stickers", "memory", "achievement"] as const;
+export const TYPES = ["workspace", "group", "board", "yearbook", "collection", "saved", "stickers", "memory", "achievement", "vow"] as const;
 export type RecordType = (typeof TYPES)[number];
 /** A record carries the details of its own pictures, so it never depends on another one arriving. */
 export type Item = { type: RecordType; value: unknown; images: ImageAsset[] };
@@ -22,7 +22,7 @@ export type Known = Record<string, string>;
 
 const LISTS = {
   workspace: ["workspaces", isWorkspace], group: ["groups", isGroup], board: ["boards", isBoard], yearbook: ["yearbooks", isYearbook],
-  collection: ["collections", isCollection], memory: ["memories", isMemory], achievement: ["achievements", isAchievement],
+  collection: ["collections", isCollection], memory: ["memories", isMemory], achievement: ["achievements", isAchievement], vow: ["vows", isVow],
 } as const;
 type ListType = keyof typeof LISTS;
 const isListType = (type: string): type is ListType => Object.hasOwn(LISTS, type);
@@ -68,7 +68,7 @@ export function toRecords(library: Library): Map<string, Item> {
     records.set(`${type}:${id}`, { type, value, images });
   };
   for (const type of TYPES) {
-    if (isListType(type)) for (const value of library[LISTS[type][0]]) put(type, value.id, value);
+    if (isListType(type)) for (const value of library[LISTS[type][0]] ?? []) put(type, value.id, value);
     else if (type === "saved") for (const entry of library.saved) put("saved", entry.imageId, entry);
     else if (library.stickers?.length) put("stickers", "all", library.stickers);
   }
@@ -119,10 +119,11 @@ export function applyRecords(library: Library, changes: Incoming[]): Library {
     return [...merged, ...[...left.values()].flatMap((item) => (item ? [item.value as T] : []))];
   };
   for (const [type, incoming] of byType) {
-    if (isListType(type)) (next as any)[LISTS[type][0]] = merge<{ id: string }>(library[LISTS[type][0]], (v) => v.id, incoming);
+    if (isListType(type)) (next as any)[LISTS[type][0]] = merge<{ id: string }>(library[LISTS[type][0]] ?? [], (v) => v.id, incoming);
     else if (type === "saved") next.saved = merge(library.saved, (e) => e.imageId, incoming).sort((a, b) => b.addedAt.localeCompare(a.addedAt));
     else if (type === "stickers") next.stickers = (incoming.get("all")?.value as string[] | undefined) ?? [];
   }
+  if (byType.has("vow")) next.vows = [...next.vows!].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   next.yearbooks = [...next.yearbooks].sort((a, b) => b.year - a.year);
   if (!next.workspaces.length) next.workspaces = emptyLibrary().workspaces;
   if (!next.workspaces.some((w) => w.id === next.activeId)) next.activeId = next.workspaces[0].id;
@@ -173,7 +174,7 @@ const both = <T,>(mine: T[], theirs: T[], id: (value: T) => string) => {
 };
 /** Whether there's anything in it that someone would miss. */
 export const hasThings = (l: Library) =>
-  l.saved.length + l.boards.length + l.collections.length + l.groups.length + l.yearbooks.length + (l.stickers?.length ?? 0) > 0 || l.workspaces.length > 1;
+  l.saved.length + l.boards.length + l.collections.length + l.groups.length + l.yearbooks.length + (l.stickers?.length ?? 0) + (l.vows?.length ?? 0) > 0 || l.workspaces.length > 1;
 
 /**
  * Adds what was made before accounts to someone's own library. Doing it twice
@@ -219,5 +220,6 @@ export function addOldLibrary(library: Library, old: Library): Library {
     yearbooks: [...yearbooks, ...old.yearbooks.filter((y) => !yearOf.has(y.year))].sort((a, b) => b.year - a.year),
     memories: both(library.memories, moved(old.memories), sameId),
     achievements: both(library.achievements, moved(old.achievements), sameId),
+    ...((library.vows ?? old.vows) && { vows: both(library.vows ?? [], old.vows ?? [], sameId) }),
   });
 }

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Caveat, Instrument_Sans, Nanum_Pen_Script, Outfit } from "next/font/google";
 import localFont from "next/font/local";
 import { SITE } from "@/lib/site";
@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   openGraph: { type: "website", siteName: "VOW", title: "VOW, a space to manifest", description: "Your dreams deserve a space of their own. Make vision boards alone or live with friends." },
   twitter: { card: "summary_large_image" },
 };
+
+export const viewport: Viewport = { themeColor: "#b4cdf6" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { updateBoard } from "@/lib/boards";
 import type { Board, BoardBackground, BoardElement, ImageAsset } from "@/lib/types";
 import { changeLibrary } from "@/lib/use-library";
+import { keepVersion } from "@/lib/versions";
 
 export type Content = { elements: BoardElement[]; background: BoardBackground };
 type Edit = (content: Content) => Content;
@@ -67,7 +68,10 @@ export function useBoard(board: Board, startingImages: Record<string, ImageAsset
     const error = changeLibrary((library) => updateBoard(library, board.id, content, used));
     setProblem(error);
     setSaving(false);
-    if (!error) savedContent.current = content;
+    if (error) return;
+    // How it looked until now goes into its older versions. A board that can't keep them still saves.
+    keepVersion(board.id, savedContent.current, content, known).catch(() => {});
+    savedContent.current = content;
   }, [board.id]);
 
   useEffect(() => {
@@ -82,6 +86,7 @@ export function useBoard(board: Board, startingImages: Record<string, ImageAsset
     if (latest.current.content !== savedContent.current) return;
     const content = { elements: board.elements, background: board.background };
     if (JSON.stringify(content) === JSON.stringify(savedContent.current)) return;
+    keepVersion(board.id, savedContent.current, null, latest.current.images).catch(() => {});
     savedContent.current = content;
     setImages((known) => ({ ...known, ...startingImages }));
     dispatch({ type: "arrived", content });

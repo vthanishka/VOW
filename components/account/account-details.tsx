@@ -1,10 +1,12 @@
 "use client";
 
-import { deleteUser, EmailAuthProvider, reauthenticateWithCredential, signOut, updatePassword, updateProfile } from "firebase/auth";
+import { browserPopupRedirectResolver, deleteUser, EmailAuthProvider, GoogleAuthProvider, reauthenticateWithCredential, reauthenticateWithPopup, signOut, updatePassword, updateProfile, type User } from "firebase/auth";
 import { useState, type FormEvent } from "react";
 import { AccountGate, type SignedIn } from "@/components/account/account-gate";
 import { CheckEmail } from "@/components/account/account-notes";
+import { InstallVow } from "@/components/account/install-vow";
 import { PasswordField } from "@/components/account/password-field";
+import { SharedLinks } from "@/components/share/shared-links";
 import { Dialog } from "@/components/dialog";
 import { Notice } from "@/components/library-gate";
 import { accountMessage, checkNewPassword, cleanDisplayName, MAX_DISPLAY_NAME, MIN_PASSWORD } from "@/lib/accounts";
@@ -23,6 +25,7 @@ function Details({ account }: { account: SignedIn }) {
   const [deleting, setDeleting] = useState(false);
   const sync = useSync();
   const accounts = getAccounts()!;
+  const hasPassword = usesPassword(accounts.currentUser);
 
   async function run(action: () => Promise<unknown>, success: string) {
     setWorking(true);
@@ -71,15 +74,18 @@ function Details({ account }: { account: SignedIn }) {
           <label>What friends see in Rooms <input name="name" autoComplete="name" maxLength={MAX_DISPLAY_NAME} defaultValue={account.name} required /></label>
           <button type="submit" disabled={working}>Save name</button>
         </form>
-        <form onSubmit={savePassword}>
+        {hasPassword && <form onSubmit={savePassword}>
           <h2>Change password</h2>
           {/* Helps password managers update the right account. */}
           <input type="email" autoComplete="username" value={account.email} readOnly hidden />
           <PasswordField label="Current password" name="current" autoComplete="current-password" />
           <PasswordField label="New password" autoComplete="new-password" help={`At least ${MIN_PASSWORD} characters.`} />
           <button type="submit" disabled={working}>Change password</button>
-        </form>
+        </form>}
+        {!hasPassword && <section className="google-account"><h2>Logging in</h2><p>You log in with Google, so there’s no VOW password to look after.</p></section>}
       </div>
+      <SharedLinks id={account.id} />
+      <InstallVow />
       <div className="button-row">
         <button type="button" disabled={working} onClick={() => void run(async () => { await loadCloud().then((c) => c.finish()).catch(() => {}); await signOut(accounts); }, "")}>{working ? "One moment…" : "Log out"}</button>
         <button type="button" className="danger" disabled={working} onClick={() => setDeleting(true)}>Delete account…</button>
@@ -90,23 +96,27 @@ function Details({ account }: { account: SignedIn }) {
   );
 }
 
+const usesPassword = (user: User | null) => !user || user.providerData.some((p) => p.providerId === "password");
+
 /** Asks for the password first, then removes everything before the account itself, so nothing is left behind without an owner. */
 function DeleteAccount({ email, id, onClose }: { email: string; id: string; onClose: () => void }) {
   const [step, setStep] = useState<"ask" | "working" | "stuck">("ask");
   const [problem, setProblem] = useState("");
+  const byPassword = usesPassword(getAccounts()?.currentUser ?? null);
 
   async function remove(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const user = getAccounts()?.currentUser;
-    const password = String(new FormData(event.currentTarget).get("password"));
+    const password = String(new FormData(event.currentTarget).get("password") ?? "");
     if (!user) return onClose();
-    if (!password) return setProblem("Type your password.");
+    if (byPassword && !password) return setProblem("Type your password.");
     setStep("working");
     setProblem("");
     try {
-      await reauthenticateWithCredential(user, EmailAuthProvider.credential(email, password));
+      if (byPassword) await reauthenticateWithCredential(user, EmailAuthProvider.credential(email, password));
+      else await reauthenticateWithPopup(user, new GoogleAuthProvider(), browserPopupRedirectResolver);
     } catch (error) {
-      setProblem(["auth/invalid-credential", "auth/wrong-password"].includes((error as { code?: string }).code ?? "") ? "That isn’t your password." : accountMessage(error));
+      setProblem(byPassword && ["auth/invalid-credential", "auth/wrong-password"].includes((error as { code?: string }).code ?? "") ? "That isn’t your password." : accountMessage(error));
       return setStep("ask");
     }
     try {
@@ -124,10 +134,10 @@ function DeleteAccount({ email, id, onClose }: { email: string; id: string; onCl
   return (
     <Dialog title="Delete your account?" onClose={() => step !== "working" && onClose()}>
       <form onSubmit={remove} className="delete-account" noValidate>
-        <p>This deletes your boards, saved photos, uploads and Yearbooks for good, on every device. You also leave your Rooms: what you added stays there for your friends, and a room with only you in it is deleted.</p>
+        <p>This deletes your boards, saved photos, uploads, Yearbooks and share links for good, on every device. You also leave your Rooms: what you added stays there for your friends, and a room with only you in it is deleted.</p>
         <p>To keep a board, download it first.</p>
         <input type="email" autoComplete="username" value={email} readOnly hidden />
-        <PasswordField label="Your password" autoComplete="current-password" />
+        {byPassword ? <PasswordField label="Your password" autoComplete="current-password" /> : <p>Google will ask you to confirm that it’s you.</p>}
         {problem && <p role="alert" className="error">{problem}</p>}
         <div className="actions">
           <button type="button" disabled={step === "working"} onClick={onClose}>Keep my account</button>
