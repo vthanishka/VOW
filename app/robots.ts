@@ -3,5 +3,5 @@ import { SITE } from "@/lib/site";
 
 /** Search engines may read the public pages. Everything else needs an account anyway. */
 export default function robots(): MetadataRoute.Robots {
-  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/account", "/boards", "/collections", "/rooms/", "/saved", "/workspaces", "/yearbook"] }, sitemap: `${SITE}/sitemap.xml` };
+  return { rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/account", "/boards", "/collections", "/discover", "/people", "/rooms/", "/saved", "/workspaces", "/yearbook"] }, sitemap: `${SITE}/sitemap.xml` };
 }
