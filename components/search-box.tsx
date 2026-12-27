@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowRight, Clock, Search, X } from "lucide-react";
 import { ALL_IDEAS, FIRST_IDEAS } from "@/lib/images/ideas";
-import { forgetSearches, recentSearches, rememberSearch } from "@/lib/recent-searches";
+import { forgetSearch, forgetSearches, recentSearches, rememberSearch } from "@/lib/recent-searches";
 
 /** The search on Home and Discover: suggestions, recent searches and a clear button. */
 export function SearchBox({ value = "", placeholder, onSearch, onText, action, most = 7, className = "" }: {
@@ -48,11 +48,20 @@ export function SearchBox({ value = "", placeholder, onSearch, onText, action, m
     setRecent(recentSearches());
     setOpen(true);
   }
+  function forget(query: string) {
+    forgetSearch(query);
+    setRecent(recentSearches());
+    setActive(-1);
+    input.current?.focus();
+  }
   function onKeyDown(event: KeyboardEvent) {
     if (event.key === "Escape" && shown) {
       event.preventDefault();
       setOpen(false);
       setActive(-1);
+    } else if (event.key === "Delete" && shown && active >= 0 && active < past.length) {
+      event.preventDefault();
+      forget(past[active]);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       if (!shown) return show();
@@ -80,7 +89,9 @@ export function SearchBox({ value = "", placeholder, onSearch, onText, action, m
           {options.map((option, i) => (
             // Pressing, not clicking, so the box doesn't lose focus and close first.
             <li key={option} id={`${listId}-${i}`} role="option" aria-selected={i === active} onPointerDown={(e) => { e.preventDefault(); search(option); }}>
-              {i < past.length ? <Clock size={15} aria-hidden /> : <Search size={15} aria-hidden />} {option}
+              {i < past.length ? <Clock size={15} aria-hidden /> : <Search size={15} aria-hidden />} <span>{option}</span>
+              {/* With a keyboard, the Delete key does this. */}
+              {i < past.length && <button type="button" className="forget" tabIndex={-1} aria-label={`Delete recent search: ${option}`} title="Delete this search" onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }} onClick={() => forget(option)}><X size={15} aria-hidden /></button>}
             </li>
           ))}
         </ul>

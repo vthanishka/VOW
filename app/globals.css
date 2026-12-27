@@ -148,6 +148,10 @@ dialog textarea { display: block; width: 100%; }
 .suggestions ul { margin: 0; padding: 0; list-style: none; }
 .suggestions li { border-radius: var(--soft); display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 4px 12px; cursor: pointer; }
 .suggestions li svg { flex-shrink: 0; color: var(--muted); }
+.suggestions li > span { min-width: 0; overflow-wrap: anywhere; }
+.suggestions li .forget { flex: none; display: grid; place-items: center; width: 36px; min-height: 36px; margin: 0 -8px 0 auto; padding: 0; border-radius: 50%; }
+.suggestions li .forget:hover:not(:disabled) { background: #fff; color: var(--cherry); }
+.suggestions li .forget svg { color: inherit; }
 .suggestions li:is(:hover, [aria-selected="true"]) { background: var(--surface); }
 .suggestions button, .suggestions button:hover:not(:disabled) { border: 0; background: none; color: var(--muted); font-size: 14px; }
 .idea-links { display: flex; flex-wrap: wrap; gap: 8px; }

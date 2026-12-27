@@ -5,6 +5,23 @@ import { MAX_NAME_LENGTH } from "@/lib/names";
 import type { Library } from "@/lib/types";
 import { changeLibrary } from "@/lib/use-library";
 
+/** React takes a closed window off the page at once, so a still copy fades out in its place. */
+function fadeAway(dialog: HTMLDialogElement) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = dialog.getBoundingClientRect(), copy = document.createElement("div"), window_ = document.createElement("div");
+  copy.className = "dialog-leaving";
+  copy.inert = true;
+  window_.className = dialog.className;
+  window_.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
+  window_.append(...[...dialog.childNodes].map((node) => node.cloneNode(true)));
+  for (const el of window_.querySelectorAll("[id]")) el.removeAttribute("id");
+  for (const el of window_.querySelectorAll("[role=alert], [role=status]")) el.removeAttribute("role");
+  copy.append(window_);
+  document.body.append(copy);
+  window_.scrollTop = dialog.scrollTop;
+  setTimeout(() => copy.remove(), 220);
+}
+
 /** A pop-up that traps focus and closes with Escape. Render it only while open. */
 export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -12,9 +29,14 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 
   useLayoutEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
+    if (!dialog) return;
+    dialog.showModal();
+    const opened = performance.now();
     // Closing before removal lets the browser return focus to the opening button.
-    return () => dialog?.close();
+    return () => {
+      if (performance.now() - opened > 150) fadeAway(dialog);
+      dialog.close();
+    };
   }, []);
 
   return (

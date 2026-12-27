@@ -48,8 +48,8 @@
 .hero .landing-search > button[type="submit"]:is(:hover, :focus-visible) { transform: translateX(5px) rotate(4deg); }
 .hero .landing-search > button[type="submit"]:active { transform: translateX(9px) rotate(7deg); }
 .hero .landing-search > button[type="submit"]:focus-visible { outline: 3px solid #4d0d20; outline-offset: -9px; }
-/* Two columns, so the list ends before the desk does. Clearing recent searches is done in Discover. */
-.hero .suggestions > button { display: none; }
+/* Two columns, so the list ends before the desk does. */
+.hero .suggestions > button { min-height: 34px; padding-block: 2px; }
 .hero .landing-search .suggestions { rotate: 1.2deg; color: var(--charcoal); }
 .hero .suggestions ul { columns: 2; column-gap: 4px; }
 .hero .suggestions li { min-height: 38px; font-size: 16px; line-height: 1.25; break-inside: avoid; }
@@ -367,6 +367,8 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
     .hero .landing-search { --stub: 66px; padding-left: 18px; }
     .hero .landing-search input { font-size: 25px; }
     .hero .suggestions ul { columns: 1; }
+    /* So the whole list fits above the end of the desk. */
+    .hero .suggestions li:nth-child(n+6) { display: none; }
     .landing-search > button > span { display: none; }
     .landing-search > button > span + svg { display: block; }
   .landing .journey-word, .journey-it { font-size: min(37vw, 24svh); }

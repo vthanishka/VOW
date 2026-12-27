@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { SITE } from "@/lib/site";
 import { boardFonts } from "./fonts";
 import "./globals.css";
+import "./motion.css";
 import "./sections.css";
 
 /** The site's own fonts: a romantic script for headings, a soft plain font for reading, and handwriting for the journal and notes. */
