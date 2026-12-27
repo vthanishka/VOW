@@ -8,6 +8,7 @@ import { changesSince, missingFrom, readItem, receive, type Incoming, type Item,
 import { accountKey, load, parse, write } from "./repository.ts";
 import { readRoom } from "./rooms.ts";
 import { db, leaveRoom } from "./rooms-store.ts";
+import { forgetMember } from "./members.ts";
 import { stopAll } from "./share-store.ts";
 import { currentSync, setSync, type Sync } from "./sync.ts";
 import type { Library } from "./types.ts";
@@ -442,6 +443,7 @@ export async function deleteEverything(id: string): Promise<void> {
   const rooms = await getDocs(query(collection(db(), "rooms"), where("memberIds", "array-contains", id)));
   for (const room of rooms.docs) await leaveRoom(readRoom(room.id, room.data()), id);
   await stopAll(id);
+  await forgetMember(id);
   for (const list of [recordsOf(id), filesOf(id)]) {
     // A photo is close to a megabyte, so only a few are read at once.
     const size = list.id === "files" ? 10 : 300;
