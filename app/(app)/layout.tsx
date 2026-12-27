@@ -1,3 +1,4 @@
+import { AccountNotes } from "@/components/account/account-notes";
 import { LoginRequired } from "@/components/account/login-required";
 import { AppNav } from "@/components/app-nav";
 
@@ -8,6 +9,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <a href="#content" className="skip-link">Skip to content</a>
       <AppNav />
       <main id="content" tabIndex={-1}><LoginRequired>{children}</LoginRequired></main>
+      <AccountNotes />
     </>
   );
 }

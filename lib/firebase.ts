@@ -16,9 +16,13 @@ const config = {
 /** Whether the settings are filled in. */
 export const accountsConnected = Object.values(config).every(Boolean);
 
+/** The Realtime Database, which carries pointers and drags in Rooms. Without it Rooms still work, a little less smoothly. */
+const databaseURL = process.env.NEXT_PUBLIC_FIREBASE_DATABASE_URL?.trim();
+export const liveConfigured = Boolean(databaseURL);
+
 /** For tests only: "1" uses Firebase's emulators on this computer instead of the real project. */
 export const usingEmulators = process.env.NEXT_PUBLIC_FIREBASE_EMULATORS === "1";
-export const firebaseApp = () => getApps()[0] ?? initializeApp(config);
+export const firebaseApp = () => getApps()[0] ?? initializeApp({ ...config, ...(databaseURL && { databaseURL }) });
 
 let auth: Auth | undefined;
 

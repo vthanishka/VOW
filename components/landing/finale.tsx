@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
+import { currentAccount } from "@/lib/use-account";
+import { holdVow, LONGEST } from "@/lib/vows";
 
-/** The most that still reads well behind the plane. */
-const LONGEST = 80;
 /** Space between the plane and the words it pulls. */
 const ROPE = 74;
 
@@ -43,6 +43,8 @@ const Plane = () => (
 export function Finale({ children }: { children: ReactNode }) {
   const footer = useRef<HTMLElement>(null);
   const [sent, setSent] = useState(false);
+  /** Whether this browser could hold on to it. */
+  const [kept, setKept] = useState(false);
   const [flying, setFlying] = useState(false);
   const busy = useRef(false);
   const fly = useRef<(words: string) => void>(() => {});
@@ -149,6 +151,9 @@ export function Finale({ children }: { children: ReactNode }) {
     const form = event.currentTarget, vow = String(new FormData(form).get("vow") ?? "").trim();
     if (!vow || busy.current) return;
     form.reset();
+    // The library isn't opened here, so it waits until someone is inside.
+    const account = currentAccount();
+    setKept(holdVow(localStorage, vow, account.status === "signed-in" ? account.id : null));
     (document.activeElement as HTMLElement | null)?.blur();
     fly.current(vow);
   }
@@ -173,7 +178,7 @@ export function Finale({ children }: { children: ReactNode }) {
           <input name="vow" aria-label="Your vow" placeholder="this year, I will…" maxLength={LONGEST} autoComplete="off" />
           <button type="submit" className="primary" disabled={flying}>Let it fly <ArrowRight size={18} aria-hidden /></button>
         </form>
-        <p role="status">{sent ? <>It’s out there now. To keep it, <Link href="/boards">put it on a board</Link>.</> : "Write it down and watch it go."}</p>
+        <p role="status">{sent ? kept ? <>It’s out there now, and <Link href="/yearbook">in your Yearbook</Link> once you’re logged in.</> : <>It’s out there now. To keep it, <Link href="/boards">put it on a board</Link>.</> : "Write it down and watch it go."}</p>
       </div>
       {children}
     </footer>

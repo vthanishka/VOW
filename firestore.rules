@@ -1,5 +1,5 @@
 rules_version = '2';
-// Who can see and change what in VOW Rooms. Publish these in the Firebase
+// Who can see and change what: each person's own things, and VOW Rooms. Publish these in the Firebase
 // console: Firestore Database > Rules > paste > Publish.
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -8,6 +8,55 @@ service cloud.firestore {
     function roomPath(roomId) { return /databases/$(database)/documents/rooms/$(roomId); }
     function invitePath(token) { return /databases/$(database)/documents/invites/$(token); }
     function shortText(value, limit) { return value is string && value.size() <= limit; }
+
+    // What someone keeps in VOW: their boards, saved photos, Yearbooks and uploads. Nobody else can see or change any of it.
+    match /users/{ownerId} {
+      function mine() { return signedIn() && me() == ownerId; }
+      function sent() { return request.resource.data; }
+      match /records/{recordId} {
+        function whole() {
+          return sent().keys().hasOnly(['type', 'data', 'at', 'mark', 'piece', 'pieces']) && sent().keys().hasAll(['type', 'data', 'at'])
+            && (sent().data is string || sent().data is bytes) && sent().data.size() <= 950000
+            && sent().get('mark', '') is string && sent().get('mark', '').size() <= 40
+            && sent().get('piece', 1) is int && sent().get('pieces', 1) is int && sent().get('pieces', 1) <= 20;
+        }
+        // Something deleted leaves a small note behind, so your other devices delete it too.
+        function deleted() { return sent().keys().hasOnly(['type', 'gone', 'at']) && sent().gone == true; }
+        allow read, delete: if mine();
+        allow create, update: if mine() && recordId.size() <= 300 && sent().at == request.time
+          && sent().type in ['workspace', 'group', 'board', 'yearbook', 'collection', 'saved', 'stickers', 'memory', 'achievement', 'vow']
+          && (whole() || deleted());
+      }
+      match /files/{photoId} {
+        allow read, delete: if mine();
+        allow create, update: if mine() && photoId.matches('upload:[0-9a-f-]{36}')
+          && sent().keys().hasOnly(['data', 'kind', 'at']) && sent().keys().hasAll(['data', 'kind', 'at'])
+          && sent().data is bytes && sent().data.size() <= 1000000
+          && sent().kind in ['image/webp', 'image/png', 'image/jpeg'] && sent().at == request.time;
+      }
+    }
+
+    // A board shared by link. Anyone who has the link can look at it, but nobody can look through a list of them.
+    match /shares/{token} {
+      function fits() {
+        return request.resource.data.keys().hasOnly(['owner', 'by', 'boardId', 'title', 'data', 'at'])
+          && request.resource.data.owner == me() && shortText(request.resource.data.by, 40)
+          && shortText(request.resource.data.boardId, 60) && shortText(request.resource.data.title, 60)
+          && shortText(request.resource.data.data, 950000) && request.resource.data.at == request.time;
+      }
+      function ownsShare() { return signedIn() && get(/databases/$(database)/documents/shares/$(token)).data.owner == me(); }
+      allow get: if true;
+      allow list: if signedIn() && resource.data.owner == me();
+      allow create: if signedIn() && token.matches('[0-9a-f]{48}') && fits();
+      allow update: if signedIn() && resource.data.owner == me() && fits();
+      allow delete: if signedIn() && resource.data.owner == me();
+      match /photos/{photoId} {
+        allow read: if true;
+        allow create, update: if ownsShare() && photoId.matches('upload:[0-9a-f-]{36}') && request.resource.data.keys().hasOnly(['data'])
+          && request.resource.data.data is string && request.resource.data.data.size() <= 900000 && request.resource.data.data.matches('data:image/(webp|jpeg|png);base64,.*');
+        allow delete: if ownsShare();
+      }
+    }
 
     match /rooms/{roomId} {
       function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
@@ -92,6 +141,56 @@ service cloud.firestore {
       match /photos/{photoId} {
         allow read, delete: if inRoom();
         allow create, update: if inRoom() && madeByMe();
+      }
+      // The chat. Nobody can change a message's words or write one as someone else. You can delete your own,
+      // and the last person here clears them all when they close the room. A reply only names the message it
+      // answers, so nobody can be quoted saying something they didn't.
+      match /chat/{messageId} {
+        allow read: if inRoom();
+        allow create: if inRoom()
+          && request.resource.data.keys().hasOnly(['text', 'by', 'name', 'at', 're']) && request.resource.data.keys().hasAll(['text', 'by', 'name', 'at'])
+          && request.resource.data.get('re', 'none').matches('[A-Za-z0-9_-]{1,40}')
+          && shortText(request.resource.data.text, 500) && request.resource.data.text.size() > 0
+          && shortText(request.resource.data.name, 40)
+          && request.resource.data.by == me() && request.resource.data.at == request.time;
+        // The only thing that can change afterwards is your own reactions.
+        function reacts() {
+          let now = request.resource.data;
+          let mine = now.reactions.get(me(), []);
+          return now.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+            && now.reactions.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([me()])
+            && mine is list && mine.size() <= 6 && mine.hasOnly(['love', 'laugh', 'fire', 'aww', 'clap', 'wow']);
+        }
+        allow update: if inRoom() && reacts();
+        allow delete: if inRoom() && (resource.data.by == me() || room().memberIds == [me()]);
+      }
+      // Hearts on items. One document for each person, listing what they love, so it's one vote each.
+      match /hearts/{personId} {
+        function mine() { return request.resource.data.items; }
+        allow read: if inRoom();
+        allow create, update: if inRoom() && personId == me() && request.resource.data.keys().hasOnly(['items'])
+          && mine() is list && mine().size() <= 400 && mine().toSet().size() == mine().size() && mine().join('').size() <= 20000;
+        allow delete: if inRoom() && (personId == me() || room().memberIds == [me()]);
+      }
+      // Notes on items, always signed with your own name. Nobody can change one, and you can delete your own.
+      // "Done" is a small marker of its own, one for each item, that anyone here can set or take away.
+      match /notes/{noteId} {
+        function note() { return request.resource.data; }
+        function signed() {
+          return note().by == me() && note().name == room().names[me()] && note().at == request.time
+            && shortText(note().item, 200) && note().item.size() > 0;
+        }
+        function finishes() {
+          return note().keys().hasOnly(['item', 'by', 'name', 'at']) && noteId == 'done_' + note().item;
+        }
+        function says() {
+          return note().keys().hasOnly(['item', 'text', 'by', 'name', 'at']) && !noteId.matches('done_.*')
+            && shortText(note().text, 300) && note().text.size() > 0;
+        }
+        allow read: if inRoom();
+        allow create: if inRoom() && signed() && (says() || finishes());
+        allow update: if inRoom() && signed() && finishes();
+        allow delete: if inRoom() && (resource.data.by == me() || noteId == 'done_' + resource.data.item || room().memberIds == [me()]);
       }
 
       // From before the live board, kept so older rooms can still be tidied up when someone leaves.

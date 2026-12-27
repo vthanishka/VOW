@@ -9,7 +9,7 @@ import type { ImageAsset, Library } from "@/lib/types";
 import { saveUpload } from "@/lib/uploads";
 
 /** Pictures to put on the board: click one to add it, or drag it where you want it. */
-export function ImagePanel({ library, workspaceId, source, onSource, found, onFound, onAdd }: {
+export function ImagePanel({ library, workspaceId, source, onSource, found, onFound, onAdd, swapping = false }: {
   library: Library;
   workspaceId: string;
   /** "search", "saved" or a collection's id. */
@@ -19,6 +19,8 @@ export function ImagePanel({ library, workspaceId, source, onSource, found, onFo
   found: ImageAsset[];
   onFound: (images: ImageAsset[]) => void;
   onAdd: (image: ImageAsset) => void;
+  /** Choosing one picture to take another's place. */
+  swapping?: boolean;
 }) {
   const collections = library.collections.filter((c) => c.workspaceId === workspaceId);
   const [message, setMessage] = useState("");
@@ -88,8 +90,8 @@ export function ImagePanel({ library, workspaceId, source, onSource, found, onFo
   return (
     <>
       <label className="button upload-button">
-        <Upload size={16} aria-hidden /> Upload photos
-        <input type="file" accept="image/*" multiple className="visually-hidden" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
+        <Upload size={16} aria-hidden /> {swapping ? "Upload a photo" : "Upload photos"}
+        <input type="file" accept="image/*" multiple={!swapping} className="visually-hidden" onChange={(e) => { void upload(e.target.files); e.target.value = ""; }} />
       </label>
       <label className="panel-select">From
         <select value={source} onChange={(e) => { onSource(e.target.value); setMessage(""); }}>
@@ -111,7 +113,7 @@ export function ImagePanel({ library, workspaceId, source, onSource, found, onFo
       <ul className="panel-images">
         {images.map((image) => (
           <li key={image.id}>
-            <button type="button" aria-label={`Add ${titleOf(image)}`} title="Click to add, or drag onto the board" draggable
+            <button type="button" aria-label={`${swapping ? "Swap in" : "Add"} ${titleOf(image)}`} title={swapping ? "Swap to this one" : "Click to add, or drag onto the board"} draggable
               onDragStart={(e) => { e.dataTransfer.setData(IMAGE_DRAG_TYPE, image.id); e.dataTransfer.effectAllowed = "copy"; dragged.image = image; }}
               onDragEnd={() => { dragged.image = null; }}
               onClick={() => onAdd(image)}>

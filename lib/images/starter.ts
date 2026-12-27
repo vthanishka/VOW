@@ -1,7 +1,6 @@
-import type { ImageAsset } from "../types.ts";
 import { nearWords } from "./near.ts";
 import { CATEGORIES, type ImageProvider } from "./search.ts";
-import { STARTER_PHOTOS, type StarterPhoto } from "./starter-photos.ts";
+import { starterAsset, STARTER_PHOTOS, type StarterPhoto } from "./starter-photos.ts";
 
 /**
  * Searches the photos that come with VOW. Used without a photo key, and whenever the photo source is resting.
@@ -34,23 +33,6 @@ const PHOTOS = STARTER_PHOTOS.map((photo) => ({
   words: wordsIn(`${photo.title} ${photo.words} ${photo.color} ${photo.category} ${labelOf(photo.category)}`),
 })).sort((a, b) => a.turn - b.turn);
 
-function toAsset(photo: StarterPhoto): ImageAsset {
-  const url = `/photos/starter/${photo.id}.webp`;
-  return {
-    id: `starter:${photo.id}`,
-    provider: "starter",
-    title: photo.title,
-    thumbUrl: url,
-    fullUrl: url,
-    sourceUrl: photo.page,
-    creator: photo.artist,
-    creatorUrl: photo.page,
-    width: photo.width,
-    height: photo.height,
-    color: photo.hex,
-  };
-}
-
 function orientationOf({ width, height }: StarterPhoto) {
   return width === height ? "square" : width > height ? "landscape" : "portrait";
 }
@@ -76,7 +58,7 @@ export const starterProvider: ImageProvider = {
     const close = matches >= ENOUGH ? 0 : Math.min(MOST_CLOSE, ranked.filter((r) => !r.matches && r.nearness > 0).length);
     const end = page * PAGE_SIZE;
     return {
-      images: ranked.slice(end - PAGE_SIZE, end).map(({ photo }) => toAsset(photo)),
+      images: ranked.slice(end - PAGE_SIZE, end).map(({ photo }) => starterAsset(photo)),
       total: ranked.length,
       nextPage: end < ranked.length ? page + 1 : null,
       ...((query || category) && { matches, close }),

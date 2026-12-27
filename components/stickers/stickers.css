@@ -28,3 +28,7 @@ dialog:has(.maker) { width: min(520px, 94vw); }
 .maker-edge { display: flex; align-items: center; gap: 8px; }
 .maker .actions { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .sticker-sheet img { transition: none; } }
+.maker-view[data-working] canvas { opacity: .45; }
+.maker .actions { flex-wrap: wrap; }
+.maker .actions button { white-space: nowrap; }
+@media (max-width: 800px) { dialog:has(.maker) { width: 100%; } }

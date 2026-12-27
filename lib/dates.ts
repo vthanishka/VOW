@@ -9,3 +9,6 @@ export function dayLabel(iso: string, now = new Date()): string {
   const year = date.getFullYear() === now.getFullYear() ? undefined : ("numeric" as const);
   return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year });
 }
+
+/** A day as "2027-01-31", by this person's own clock. */
+export const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

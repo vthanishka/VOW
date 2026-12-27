@@ -62,9 +62,13 @@ type Placed = {
   hidden: boolean;
   /** The name someone gave it in Layers. */
   name?: string;
+  /** The day this dream came true, like "2026-12-27". It gets a stamp. */
+  cameTrue?: string;
 };
 
 export type { FontName };
+/** Which part of a picture is kept, as shares of the whole picture from 0 to 1. */
+export type Cut = { x: number; y: number; width: number; height: number };
 export type FrameName = "none" | "print" | "polaroid" | "thin" | "arch" | "oval";
 export type PaperName = "plain" | "dots" | "lined" | "grid" | "speckled";
 
@@ -79,6 +83,7 @@ export type BoardElement = Placed &
         fit?: "fill" | "fit";
         /** Which part of a trimmed photo shows. x and y go from 0 to 1, zoom from 1. */
         crop?: { x: number; y: number; zoom: number };
+        cut?: Cut;
       }
     | {
         type: "text";
@@ -101,7 +106,7 @@ export type BoardElement = Placed &
         /** Rounded corners, for rectangles. */
         radius?: number;
       }
-    | { type: "sticker"; sticker: string; color: string }
+    | { type: "sticker"; sticker: string; color: string; cut?: Cut }
     | { type: "material"; material: string; color: string }
   );
 
@@ -201,6 +206,9 @@ export type Memory = {
 };
 
 /** Everything VOW saves. Saved is shared by all workspaces. */
+/** `kept` is the day it came true. `asked` is when VOW last brought it up again. */
+export type Vow = { id: string; text: string; createdAt: string; kept?: string; asked?: string };
+
 export type Library = {
   workspaces: Workspace[];
   activeId: string;
@@ -214,4 +222,6 @@ export type Library = {
   yearbooks: Yearbook[];
   memories: Memory[];
   achievements: Achievement[];
+  /** Promises to yourself, newest first. Added later, so older data has none. */
+  vows?: Vow[];
 };

@@ -1,0 +1,22 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "live": {
+      "$channel": {
+        ".read": "auth != null && $channel.matches(/^[0-9a-f]{48}$/)",
+        "$person": {
+          ".write": "auth != null && auth.uid === $person && $channel.matches(/^[0-9a-f]{48}$/)",
+          ".validate": "newData.hasChildren(['n'])",
+          "n": { ".validate": "newData.isString() && newData.val().length <= 40" },
+          "c": { ".validate": "newData.isString() && newData.val().length <= 24" },
+          "m": { ".validate": "newData.isString() && newData.val().length <= 6000" },
+          "e": { ".validate": "newData.isString() && newData.val().length <= 32" },
+          "t": { ".validate": "newData.val() === 1" },
+          "b": { ".validate": "newData.isNumber()" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

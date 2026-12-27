@@ -32,6 +32,7 @@ type UnsplashPhoto = {
   alt_description: string | null;
   urls: { raw: string };
   links: { html: string; download_location: string };
+  likes?: number;
   user: { name: string; links: { html: string } };
 };
 type Found = { total: number; total_pages: number; results: UnsplashPhoto[] };
@@ -46,7 +47,7 @@ function toAsset(photo: UnsplashPhoto): ImageAsset {
     id: `unsplash:${photo.id}`,
     provider: "unsplash",
     title: words.charAt(0).toUpperCase() + words.slice(1, 100),
-    thumbUrl: sized(photo.urls.raw, 500),
+    thumbUrl: sized(photo.urls.raw, 640),
     fullUrl: sized(photo.urls.raw, 1600),
     sourceUrl: credited(photo.links.html),
     creator: photo.user.name,
@@ -76,6 +77,11 @@ async function ask(url: string, key: string, fetcher: typeof fetch, keepFor: num
   return response;
 }
 
+/** Unsplash puts the closest photos first. Well-loved ones move up a few places, but never past clearly closer ones. */
+function lovedFirst(photos: UnsplashPhoto[]): UnsplashPhoto[] {
+  return photos.map((photo, i) => ({ photo, place: i - Math.min(8, Math.log2((photo.likes ?? 0) + 1)) })).sort((a, b) => a.place - b.place).map((p) => p.photo);
+}
+
 /** One from each list in turn, each photo once. */
 function mix(lists: UnsplashPhoto[][]): UnsplashPhoto[] {
   const mixed = new Map<string, UnsplashPhoto>();
@@ -87,7 +93,7 @@ export function unsplashProvider(accessKey: string, fetcher: typeof fetch = fetc
   async function find(query: string, page: number, orientation: string): Promise<Found> {
     const params = new URLSearchParams({ query, page: String(page), per_page: String(PAGE_SIZE), content_filter: "high" });
     if (orientation) params.set("orientation", orientation === "square" ? "squarish" : orientation);
-    const body = await (await ask(`https://api.unsplash.com/search/photos?${params}`, accessKey, fetcher, 6 * 3600)).json().catch(() => null);
+    const body = await (await ask(`https://api.unsplash.com/search/photos?${params}`, accessKey, fetcher, 24 * 3600)).json().catch(() => null);
     if (!Array.isArray(body?.results)) throw new ProviderError(502, "Unsplash sent something unexpected. Try again in a moment.");
     return body;
   }
@@ -102,7 +108,7 @@ export function unsplashProvider(accessKey: string, fetcher: typeof fetch = fetc
         for (const [i, wanted] of tries.entries()) {
           const found = await find(wanted, page, orientation);
           if (found.total >= ENOUGH || i === tries.length - 1) {
-            return { images: found.results.map(toAsset), total: found.total, nextPage: page < found.total_pages ? page + 1 : null };
+            return { images: lovedFirst(found.results).map(toAsset), total: found.total, nextPage: page < found.total_pages ? page + 1 : null };
           }
         }
       }

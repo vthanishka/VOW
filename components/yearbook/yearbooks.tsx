@@ -12,6 +12,7 @@ import { useNotice } from "@/lib/use-library";
 import { createYearbook, deleteYearbook, memoriesOf } from "@/lib/yearbooks";
 import { BookCover } from "./book-cover";
 import { CoverDialog } from "./cover-dialog";
+import { Vows } from "./vows";
 import "./yearbook.css";
 
 export function Yearbooks() {
@@ -29,6 +30,7 @@ export function Yearbooks() {
           </PageTop>
           <div className="toast"><Notice notice={notice} /></div>
           <div className="pane book-shelf">
+          <Vows library={library} say={say} />
           {library.yearbooks.length === 0 && <Empty title="No yearbooks yet">Every era deserves a book. Start one for this year, or go back to a year you’d like to remember.</Empty>}
           <ul className="books">
             {library.yearbooks.map((yearbook) => {

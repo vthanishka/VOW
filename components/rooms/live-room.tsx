@@ -2,31 +2,53 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Ellipsis, UserPlus } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Ellipsis, Heart, SmilePlus, UserPlus } from "lucide-react";
 import type { SignedIn } from "@/components/account/account-gate";
+import { heartPop } from "@/components/cute";
 import { Dialog } from "@/components/dialog";
 import { EditorScreen } from "@/components/editor/board-editor";
+import { useFriends } from "@/components/editor/friends";
 import { Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
 import { keepBoard } from "@/lib/boards";
+import { CHEERS, friendColor } from "@/lib/live";
 import { UserError } from "@/lib/names";
 import { MAX_MEMBERS, namesOf, othersIn, roomMessage, type Room } from "@/lib/rooms";
 import { keepPhotos, leaveRoom, renameRoom } from "@/lib/rooms-store";
 import type { Board, Library } from "@/lib/types";
 import { changeLibrary } from "@/lib/use-library";
+import { RoomToastView, useArrivals, useToast } from "./arrivals";
+import { ChatButton, ChatPanel, useChat } from "./chat";
+import { LovedPanel, useHearts } from "./hearts";
 import { InviteDialog } from "./invite";
+import { ItemButtons, Marks } from "./marks";
+import { NotesPanel, ThreadPanel, useNotes } from "./notes";
 import { useSharedBoard } from "./use-shared-board";
 import { useTask } from "./use-task";
 
 /** A room is one vision board that everyone in it makes together, live. */
 export default function LiveRoom({ room, me, library, onProblem }: { room: Room; me: SignedIn; library: Library; onProblem: (problem: string) => void }) {
   const router = useRouter();
-  const live = useSharedBoard(room.id, me.id);
   const [dialog, setDialog] = useState<"invite" | "rename" | "leave" | "copied" | null>(null);
   const { working, notice, run } = useTask();
   const [copying, setCopying] = useState("");
   const others = othersIn(room, me.id), alone = others.length === 0;
+  const live = useSharedBoard(room.id, me.id, me.name, alone);
+  const here = useFriends(live.link);
+  const chat = useChat(room, me.id);
+  const { toast, show, hide } = useToast();
+  useArrivals(room, me.id, here, live.link?.up() ?? false, live.busy, show);
+  const hearts = useHearts(room, me.id, live.elements, useCallback((error: unknown) => show({ text: roomMessage(error), error: true }), [show]));
+  const threads = useNotes(room);
+  // The chat, the hearts and the notes share one place at the side, so only one is open at a time.
+  const [card, setCard] = useState<"loved" | "notes" | { item: string } | null>(null);
+  const pick = useRef<(id: string) => void>(() => {});
+  const { open: chatting, setOpen: setChatting } = chat;
+  useEffect(() => { if (chatting) setCard(null); }, [chatting]);
+  const openCard = (next: typeof card) => { setChatting(false); setCard(next); };
+  const openNotes = (item: string) => openCard({ item });
+  const isHere = (id: string) => id === me.id || here.some((f) => f.id === id);
   // Whoever has been here longest invites, so nobody is surprised by who turns up.
   const canInvite = room.memberIds[0] === me.id && room.memberIds.length < MAX_MEMBERS;
   const close = () => setDialog(null);
@@ -40,6 +62,12 @@ export default function LiveRoom({ room, me, library, onProblem }: { room: Room;
   }), [room.id, room.name, library.activeId, page]);
 
   if (live.live === null) return <><h1 className="visually-hidden">Room</h1><p role="status" className="editor-loading">Opening the board…</p></>;
+
+  /** On phones the list covers the board, so it steps aside. */
+  function lookAt(id: string) {
+    if (matchMedia("(max-width: 700px)").matches) setCard(null);
+    pick.current(id);
+  }
 
   async function keepCopy() {
     setDialog("copied");
@@ -61,29 +89,54 @@ export default function LiveRoom({ room, me, library, onProblem }: { room: Room;
     : live.busy ? `${room.names[live.busy] ?? "Someone"} is adding to it…`
     : live.status === "saving" ? "Sending…"
     : alone ? (room.leftName ? `${room.leftName} left. What they added is still here` : "Just you so far")
-    : "Live with everyone here";
+    : here.length ? `Live with ${namesOf(room, here.map((f) => f.id))}` : live.link?.up() ? "Nobody else is here right now" : "Shared with everyone here";
 
   return (
-    <EditorScreen board={board} library={library} editor={live} status={status}
+    <EditorScreen board={board} library={library} editor={live} status={status} live={live.link} memberIds={room.memberIds}
+      room={{
+        pick,
+        marks: (layer, selected) => <Marks layer={layer} elements={live.elements} hearts={hearts} threads={threads} selected={selected} room={room} me={me.id} onNotes={openNotes} />,
+        buttons: (id) => <ItemButtons id={id} hearts={hearts} threads={threads} room={room} me={me.id} onNotes={openNotes} />,
+        onLove: (id, x, y) => { heartPop(x, y, 90); hearts.love(id, true); },
+      }}
       start={<>
         <Link href="/rooms" className="icon-button" aria-label="All rooms" title="All rooms"><ArrowLeft size={18} aria-hidden /></Link>
         <h1>{room.name}</h1>
-        <ul className="room-faces" aria-label="Who’s in this room">
+        <ul className="room-faces" data-live={live.link?.up() || undefined} aria-label="Who’s in this room">
           {room.memberIds.map((id) => {
             const name = room.names[id] ?? "Someone";
-            return <li key={id} data-busy={live.busy === id || undefined} title={id === me.id ? `${name} (you)` : name}><span aria-hidden>{[...name][0].toUpperCase()}</span><span className="visually-hidden">{name}{id === me.id && " (you)"}</span></li>;
+            const now = isHere(id) || live.busy === id;
+            return <li key={id} data-busy={live.busy === id || undefined} data-here={now || undefined} title={id === me.id ? `${name} (you)` : now ? `${name} is here` : name} style={{ background: friendColor(room.memberIds, id) }}><span aria-hidden>{[...name][0].toUpperCase()}</span><span className="visually-hidden">{name}{id === me.id ? " (you)" : now && " is here"}</span></li>;
           })}
+          {room.memberIds.length > 4 && <li className="more-faces" aria-hidden>+{room.memberIds.length - 3}</li>}
         </ul>
       </>}
       actions={<>
+        <ChatButton chat={chat} />
+        <button type="button" className="icon-button loved-door" aria-label="Most loved" title="Most loved" aria-expanded={card === "loved"} onClick={() => openCard(card === "loved" ? null : "loved")}><Heart size={19} aria-hidden /></button>
+        {here.length > 0 && (
+          <Menu label="Send a reaction" className="cheer-menu" button={<SmilePlus size={18} aria-hidden />}>
+            {CHEERS.map((emoji) => <button key={emoji} type="button" aria-label={`Send ${emoji}`} onClick={() => live.link?.cheer(emoji)}>{emoji}</button>)}
+          </Menu>
+        )}
         {canInvite && <button type="button" className={alone ? "primary share-link" : "share-link"} onClick={() => setDialog("invite")}><UserPlus size={16} aria-hidden /> Invite friends</button>}
         <Menu label="Room options" className="room-menu" button={<Ellipsis size={18} aria-hidden />}>
           {canInvite && <button type="button" onClick={() => setDialog("invite")}>Invite friends</button>}
+          <button type="button" onClick={() => openCard("loved")}>Most loved</button>
+          <button type="button" onClick={() => openCard("notes")}>Comments</button>
           <button type="button" onClick={() => setDialog("rename")}>Rename room</button>
           <button type="button" onClick={() => void keepCopy()}>Save a copy to my boards</button>
           <button type="button" onClick={() => setDialog("leave")}>{alone ? "Delete room" : "Leave room"}</button>
         </Menu>
       </>}>
+      {chat.open && <ChatPanel chat={chat} room={room} me={me} link={live.link} />}
+      {card === "loved" && <LovedPanel room={room} elements={live.elements} images={live.images} loved={hearts.loved} onPick={lookAt} onClose={() => setCard(null)} />}
+      {card === "notes" && <NotesPanel threads={threads} elements={live.elements} images={live.images} room={room} onOpen={openNotes} onClose={() => setCard(null)} />}
+      {card !== null && typeof card === "object" && (
+        <ThreadPanel item={card.item} element={live.elements.find((e) => e.id === card.item)} thread={threads.get(card.item)} room={room} me={me.id} images={live.images}
+          onAll={() => openCard("notes")} onShow={() => lookAt(card.item)} onClose={() => setCard(null)} />
+      )}
+      <RoomToastView toast={toast} room={room} onHello={() => { hide(); setChatting(true); }} />
       {dialog === "invite" && <InviteDialog room={room} me={me} onClose={close} />}
       {dialog === "copied" && (
         <Dialog title="A copy for you" onClose={close}>

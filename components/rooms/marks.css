@@ -1,0 +1,85 @@
+/* Hearts and notes on the items of a room's board. */
+.marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.mark { position: absolute; top: 0; left: 0; display: flex; gap: 3px; visibility: hidden; will-change: transform; }
+.mark[data-selected] { z-index: 1; }
+.mark button, .mark button:hover:not(:disabled) { flex-shrink: 0; gap: 4px; min-height: 28px; padding: 0 10px 0 8px; border: 2px solid #fff; background: #fff; color: var(--cherry); font: 700 14px/1 var(--sans); box-shadow: 0 4px 10px -3px #14020780; pointer-events: auto; transition: scale .15s; }
+.mark button:hover { scale: 1.1; }
+.mark button > span { display: inline-flex; animation: mark-pop .45s cubic-bezier(.2, 1.9, .4, 1); }
+.mark .mark-heart[data-mine], .mark .mark-heart[data-mine]:hover:not(:disabled) { background: var(--cherry); color: #fff; }
+.mark .mark-notes, .mark .mark-notes:hover:not(:disabled) { background: var(--sky); color: var(--cocoa); }
+.mark em { max-width: 200px; padding: 3px 0; font-style: normal; font-weight: 600; line-height: 1.3; text-align: left; overflow-wrap: anywhere; }
+.mark[data-selected] { align-items: flex-end; }
+.mark[data-selected] button { border-radius: 15px; }
+@keyframes mark-pop { from { scale: .2; } 50% { scale: 1.45; } }
+
+/* The same two on the selected item's bar, and in the side panel. */
+.item-heart, .item-notes { position: relative; }
+.item-heart svg { overflow: visible; }
+.item-heart[aria-pressed="false"] path { fill: none; stroke: currentColor; stroke-width: 10; }
+.item-heart[aria-pressed="true"], .item-heart[aria-pressed="true"]:hover:not(:disabled) { border-color: transparent; background: #ffe3ec; color: var(--cherry); }
+:is(.item-heart, .item-notes) b { position: absolute; top: -1px; right: -2px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: var(--pill); background: var(--cherry); color: #fff; font: 700 11px/17px var(--sans); text-align: center; }
+.item-notes b { background: var(--sky); color: var(--cocoa); }
+.item-notes b[data-done] { background: var(--haze); }
+.room-buttons { display: flex; gap: 8px; margin: -6px 0 12px; }
+
+/* The lists: most loved, and every note. They share the chat's card. */
+.item-lists { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+.item-lists .item-rows { overflow: visible; }
+.item-lists summary { margin: 4px 14px 0; padding: 10px; border-radius: 10px; color: var(--muted); font-size: 15px; cursor: pointer; }
+.chat .item-rows { padding: 4px 10px 14px; }
+.chat .item-rows li { display: block; margin: 0; }
+.item-rows button, .item-rows button:hover:not(:disabled) { gap: 14px; width: 100%; padding: 8px 10px; border: 0; border-radius: var(--soft); background: none; text-align: left; }
+.item-rows button:hover:not(:disabled) { background: var(--surface); }
+.item-look { display: grid; flex-shrink: 0; place-items: center; width: 62px; height: 62px; padding: 5px; overflow: hidden; border-radius: 12px; background: var(--haze); transition: rotate .25s; }
+.item-rows button:hover .item-look { rotate: -4deg; }
+.item-look .board-preview { width: 100%; height: 100%; min-height: 0; }
+.item-words { display: grid; flex: 1; gap: 3px; min-width: 0; line-height: 1.35; }
+.item-words > strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.item-words > span:not(.visually-hidden, .tiny-faces) { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: 15px; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.tiny-faces { display: flex; padding-left: 5px; }
+.tiny-faces i { display: grid; place-items: center; width: 23px; height: 23px; margin-left: -5px; border: 2px solid var(--sheet); border-radius: 50%; color: #fff; font: 600 11px/1 var(--sans); }
+.item-rows b { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; color: var(--cherry); font-size: 17px; }
+.item-rows b[data-notes] { justify-content: center; min-width: 27px; height: 27px; border-radius: var(--pill); background: var(--sky); color: var(--cocoa); font-size: 14px; }
+.card-empty { display: grid; justify-items: center; gap: 2px; margin: 0; padding: 36px 34px 44px; color: var(--muted); text-align: center; }
+.card-empty strong { color: var(--cocoa); font: 400 25px/1.3 var(--serif); }
+.card-empty::before { content: ""; width: 54px; height: 50px; margin-bottom: 12px; background: #ffa9cb; clip-path: path("M27 48C10 34 3 25 3 16 3 8 9 3 16 3c5 0 9 3 11 7 2-4 6-7 11-7 7 0 13 5 13 13 0 9-7 18-24 32z"); rotate: -8deg; }
+.chat.loved { bottom: auto; max-height: min(640px, calc(100dvh - 170px)); }
+
+/* Notes on one item, written by hand on slips of paper. */
+.chat.thread { bottom: auto; min-height: 340px; max-height: min(560px, calc(100dvh - 170px)); }
+.thread header { gap: 4px; padding: 10px 10px 8px; border-bottom: 1px solid var(--line); }
+.thread-item, .thread-item:hover:not(:disabled) { flex: 1; gap: 10px; min-width: 0; padding: 2px; border: 0; border-radius: 12px; background: none; }
+.thread-item strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.thread-item .item-look { width: 42px; height: 42px; padding: 3px; border-radius: 10px; }
+.thread-done, .thread-done:hover:not(:disabled) { flex-shrink: 0; gap: 5px; min-height: 36px; padding: 0 13px 0 10px; border: 0; background: var(--haze); color: var(--cocoa); font-size: 15px; }
+.thread ol li { margin-top: 14px; }
+.thread ol li p { max-width: 88%; padding: 9px 16px 10px; border-radius: 3px 14px 14px; background: linear-gradient(200deg, #fff0f5, #ffdce8); color: var(--cocoa); font: 24px/1.12 var(--hand); box-shadow: 0 7px 12px -9px #6b0c2399; rotate: -.6deg; animation: chat-in .3s cubic-bezier(.2, 1.3, .4, 1); }
+.thread ol li[data-mine] p { border-radius: 14px 3px 14px 14px; background: linear-gradient(160deg, #eaf1fe, #cfdffa); rotate: .6deg; }
+.thread ol li[data-sending] p { opacity: .6; }
+.note-who { display: flex; align-items: center; gap: 5px; max-width: 100%; min-height: 30px; margin: 1px 6px 0; color: var(--muted); font-size: 13px; }
+.note-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-who .icon-button { min-width: 30px; min-height: 30px; color: var(--cherry); }
+.thread-gone { margin: 0; padding: 8px 20px; color: var(--muted); font-size: 14px; }
+
+/* A friend coming in. */
+.room-toast { position: fixed; z-index: 6; top: 76px; left: 16px; max-width: calc(100vw - 32px); pointer-events: none; }
+.room-toast p { display: flex; align-items: center; gap: 11px; width: max-content; max-width: min(380px, 100%); margin: 0; padding: 7px 20px 7px 8px; border-radius: var(--pill); background: var(--sheet); color: var(--cocoa); box-shadow: 0 16px 34px -14px #140207b3, 0 0 0 1px #1402070f; animation: toast-in .45s cubic-bezier(.2, 1.3, .4, 1); }
+.room-toast p > span:not(.toast-face) { overflow: hidden; text-overflow: ellipsis; }
+.toast-face { display: grid; flex-shrink: 0; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: #fff; font-weight: 600; }
+.room-toast [data-warm] { padding-right: 8px; background: linear-gradient(100deg, #fff, #ffe3ec); font-weight: 600; }
+.room-toast [data-error] { padding: 11px 20px; border-radius: var(--round); background: var(--charcoal); color: #fff; }
+.room-toast button { flex-shrink: 0; min-height: 34px; padding: 0 15px; border: 0; background: var(--cherry); color: #fff; font-size: 15px; pointer-events: auto; }
+.room-toast button:hover:not(:disabled) { background: var(--cherry-dark); }
+@keyframes toast-in { from { translate: -20px 0; opacity: 0; } }
+
+@media (max-width: 1150px) { .editor-tools .loved-door { display: none; } }
+@media (max-width: 900px) { .selected-bar:has(.item-heart) { max-width: calc(100% - 12px); overflow-x: auto; scrollbar-width: none; } .selected-bar:has(.item-heart) .icon-button { min-width: 39px; } }
+@media (max-width: 700px) {
+  .chat:is(.thread, .loved) { top: auto; bottom: 0; height: auto; min-height: 0; max-height: min(58dvh, 480px); }
+  .chat.thread { height: min(58dvh, 480px); }
+  .room-toast { top: 60px; left: 8px; max-width: calc(100vw - 16px); }
+  /* Below the newest message, which shows in the same corner. */
+  .editor:has(.chat-peek) .room-toast { top: 134px; }
+  .mark button, .mark button:hover:not(:disabled) { min-height: 25px; padding: 0 8px 0 6px; font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .mark button:hover { scale: 1; } .item-rows button:hover .item-look { rotate: 0deg; } }

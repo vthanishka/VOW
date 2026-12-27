@@ -64,9 +64,13 @@ const MESSAGES: Record<string, string> = {
   "auth/user-token-expired": "You’ve been logged out. Log in again.",
   "auth/network-request-failed": "VOW can’t reach its account service. Check your connection and try again.",
   "auth/timeout": "VOW can’t reach its account service. Check your connection and try again.",
+  "auth/popup-blocked": "Your browser blocked Google’s window. Allow pop-ups for VOW, then try again.",
+  "auth/account-exists-with-different-credential": "That email already has a VOW account. Log in with your password.",
+  "auth/user-mismatch": "That’s a different Google account. Choose the one you use for VOW.",
+  "auth/unauthorized-domain": "Google login isn’t set up for this address yet.",
   // These four mean the Firebase project needs setting up, which only its owner can do.
-  "auth/operation-not-allowed": "Email login isn’t turned on in Firebase yet.",
-  "auth/configuration-not-found": "Email login isn’t turned on in Firebase yet.",
+  "auth/operation-not-allowed": "This way of logging in isn’t turned on yet.",
+  "auth/configuration-not-found": "This way of logging in isn’t turned on yet.",
   "auth/invalid-api-key": "The Firebase settings aren’t right. Copy them again.",
   "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "The Firebase settings aren’t right. Copy them again.",
 };

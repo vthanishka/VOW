@@ -1,4 +1,4 @@
-/** Fonts for words on boards. app/fonts.ts loads them, and only the ones in use are downloaded. The site itself uses the first three. */
+/** Fonts for words on boards. app/fonts.ts loads them, and only the ones in use are downloaded. */
 export const FONTS = [
   { id: "serif", label: "Elegant", sample: "A lovely title", generic: "serif" },
   { id: "sans", label: "Simple", sample: "Write a few words here.", generic: "sans-serif" },

@@ -9,7 +9,7 @@
 
 /* Before the first room: a few words, and a board that three friends fill together. */
 .rooms-hello { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; gap: clamp(20px, 3vw, 56px); padding: 32px clamp(28px, 5vw, 84px); overflow: hidden; background: radial-gradient(ellipse 80% 110% at 88% 40%, #a51c40, var(--cherry-dark) 75%); color: #fff; }
-.rooms-words h2 { margin: 0 0 20px; color: #fff; font: 400 clamp(46px, 5.6vw, 88px)/1 var(--serif); letter-spacing: -.03em; }
+.rooms-words h2 { margin: 0 0 20px; color: #fff; font: 400 clamp(46px, 5.6vw, 88px)/1 var(--serif); letter-spacing: 0; }
 .rooms-words h2 em { display: block; color: var(--sky); }
 .rooms-words p { max-width: 34ch; margin: 0; color: #fbe3e9; font-size: 18px; }
 .steps-end { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 30px; }
@@ -45,13 +45,16 @@
 /* Inside a room: who's here, and the ways in and out. */
 .room-faces { display: flex; margin: 0 0 0 8px; padding: 0; list-style: none; }
 .room-faces li { display: grid; place-items: center; width: 34px; height: 34px; margin-left: -7px; border: 2px solid var(--sheet); border-radius: 50%; background: var(--cherry); color: #fff; font-weight: 600; font-size: 15px; transition: scale .25s; }
-.room-faces li:nth-child(2) { background: #2d57a8; }
-.room-faces li:nth-child(3) { background: #b0416a; }
-.room-faces li:nth-child(4) { background: #5a6785; }
-.room-faces li:nth-child(5) { background: #4a1020; }
-.room-faces li:nth-child(6) { background: #1f6f8b; }
+.room-faces[data-live] li:not([data-here]) { opacity: .38; }
+.cheer-menu .menu-items { display: flex; min-width: 0; padding: 6px; }
+.cheer-menu .menu-items button { min-width: 44px; min-height: 44px; justify-content: center; padding: 0; font-size: 24px; }
 .room-faces li[data-busy] { z-index: 1; scale: 1.18; box-shadow: 0 0 0 3px var(--sky); }
 .room-menu { margin: 0 4px; }
+.room-faces .more-faces { display: none; background: var(--haze); color: var(--cocoa); }
+@media (max-width: 700px) {
+  .room-faces:has(.more-faces) li:nth-child(n+4):not(.more-faces) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .room-faces .more-faces { display: grid; opacity: 1; font-size: 12px; }
+}
 .invite-link { display: flex; gap: 8px; margin: 14px 0 8px; }
 .invite-link input { flex: 1; width: 0; min-width: 0; text-overflow: ellipsis; }
 .link-button, .link-button:hover:not(:disabled) { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; text-decoration: underline; }

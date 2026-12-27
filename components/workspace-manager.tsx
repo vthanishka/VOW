@@ -30,7 +30,7 @@ export function WorkspaceManager() {
     <LibraryGate title="Workspaces">
       {(library) => (
         <>
-          <PageTop title="Workspaces" note="Separate spaces for your boards and collections, saved in this browser only.">
+          <PageTop title="Workspaces" note="Separate spaces for your boards and collections.">
             <button type="button" className="primary" onClick={() => setDialog({ type: "create" })}>
               <Plus size={16} aria-hidden /> New workspace
             </button>

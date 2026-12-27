@@ -2,25 +2,32 @@
 
 import Konva from "konva";
 import {
-  useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode, type Ref, type TouchEvent,
+  useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type DragEvent, type ReactNode, type Ref, type RefObject, type TouchEvent,
 } from "react";
 import { flushSync } from "react-dom";
 import { Ellipse, Group, Image as KonvaImage, Layer, Line, Path, Rect, Shape, Stage, Text, Transformer } from "react-konva";
 import { LINE_HEIGHT, NOTE_INK, NOTE_PADDING, NOTE_SIZE } from "@/components/board-preview";
 import { dragged, IMAGE_DRAG_TYPE } from "@/components/editor/drag";
+import { FriendPointers, useFriendsMotion } from "@/components/editor/friends";
 import { fitText, fontFamily, fontStyle } from "@/components/editor/text";
-import { cropBox, cutOutline, fitBox, photoBox } from "@/lib/frames";
+import { keepOnBoard } from "@/lib/boards";
+import { STAMP, stampSpot } from "@/lib/came-true";
+import { cutPart, shownPart } from "@/lib/crop";
+import { cutOutline, fitBox, photoBox } from "@/lib/frames";
+import type { LiveLink, Spot } from "@/lib/live";
 import { materialParts, paperParts, type Part } from "@/lib/materials";
 import { shapePath } from "@/lib/shapes";
 import { photoSticker, stickerPath, stickerUrl } from "@/lib/stickers";
-import type { BoardBackground, BoardElement, ImageAsset } from "@/lib/types";
+import type { BoardBackground, BoardElement, Cut, ImageAsset } from "@/lib/types";
 import { useImageUrl } from "@/lib/uploads";
 
 export type CanvasControls = {
   zoomBy(factor: number): void;
   fit(): void;
-  /** A picture of just the board, at its full size. */
-  picture(type?: "image/png" | "image/jpeg"): Promise<Blob | null>;
+  /** A picture of just the board, at its full size unless told otherwise. */
+  picture(type?: "image/png" | "image/jpeg", scale?: number): Promise<Blob | null>;
+  /** Moves the view, if it has to, so an item can be seen. */
+  show(id: string): void;
 };
 
 type Point = { x: number; y: number };
@@ -79,8 +86,8 @@ function Photo({ asset, element: e }: { asset: ImageAsset | undefined; element: 
         {!natural && <Rect {...box} fill={asset?.color ?? "#d3e2fc"} />}
         {missing && <Text text="This image couldn’t load" {...box} align="center" verticalAlign="middle" fontSize={20} fill={NOTE_INK} />}
         {natural && (e.fit === "fit"
-          ? <KonvaImage image={image} {...fitBox(natural, box)} />
-          : <KonvaImage image={image} {...box} crop={cropBox(natural, box, e.crop)} />)}
+          ? <KonvaImage image={image} {...fitBox(cutPart(natural, e.cut), box)} crop={cutPart(natural, e.cut)} />
+          : <KonvaImage image={image} {...box} crop={shownPart(natural, box, e)} />)}
       </Group>
       {e.frame === "thin" && <Rect x={line / 2} y={line / 2} width={width - line} height={height - line} stroke="#493024" strokeWidth={line} />}
     </>
@@ -107,9 +114,9 @@ function PathShape({ d, width, height, fill, border }: { d: string; width: numbe
   );
 }
 
-function StickerPhoto({ url, width, height }: { url: string; width: number; height: number }) {
+function StickerPhoto({ url, width, height, cut }: { url: string; width: number; height: number; cut?: Cut }) {
   const { image } = useLoadedImage(url);
-  return <><Rect width={width} height={height} fill="transparent" />{image && <KonvaImage image={image} width={width} height={height} />}</>;
+  return <><Rect width={width} height={height} fill="transparent" />{image && <KonvaImage image={image} width={width} height={height} crop={cut && cutPart({ width: image.naturalWidth, height: image.naturalHeight }, cut)} />}</>;
 }
 
 function Material({ element: e }: { element: Extract<BoardElement, { type: "material" }> }) {
@@ -145,7 +152,7 @@ function Content({ element: e, images, editing }: { element: BoardElement; image
         : <Rect x={inset} y={inset} width={Math.max(0, width - inset * 2)} height={Math.max(0, height - inset * 2)} cornerRadius={Math.min(e.radius ?? 0, width / 2, height / 2)} fill={e.color} {...line} />;
     }
     case "sticker":
-      if (photoSticker(e.sticker)) return <StickerPhoto url={stickerUrl(e.sticker)} width={width} height={height} />;
+      if (photoSticker(e.sticker)) return <StickerPhoto url={stickerUrl(e.sticker)} width={width} height={height} cut={e.cut} />;
       return (
         <>
           <Rect width={width} height={height} />
@@ -185,6 +192,37 @@ function Settle({ active, width, height, onMove, children }: {
   return <Group ref={ref} x={width / 2} y={height / 2} offsetX={width / 2} offsetY={height / 2}>{children}</Group>;
 }
 
+/** "It happened". It sits above everything, goes wherever its item goes, and lands with a thump when it's new. */
+function Stamp({ element: e, board, lands }: { element: BoardElement; board: { width: number; height: number }; lands: boolean }) {
+  const ref = useRef<Konva.Group>(null), mark = useRef<Konva.Group>(null);
+  const { x, y, size, rotation } = stampSpot(e, board), scale = size / 100;
+  useEffect(() => {
+    const item = ref.current?.getLayer()?.findOne(`#${e.id}`);
+    // While it's being dragged or turned, only the canvas knows where it is.
+    item?.on("xChange.stamp yChange.stamp rotationChange.stamp", () => ref.current?.setAttrs({ x: item.x(), y: item.y(), rotation: item.rotation() }));
+    return () => void item?.off(".stamp");
+  }, [e.id]);
+  useLayoutEffect(() => {
+    const node = mark.current;
+    if (!node || !lands || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    node.scale({ x: scale * 2.6, y: scale * 2.6 });
+    node.opacity(0);
+    const tween = new Konva.Tween({ node, scaleX: scale, scaleY: scale, opacity: 1, duration: 0.42, easing: Konva.Easings.BackEaseOut });
+    tween.play();
+    return () => {
+      tween.destroy();
+      node.scale({ x: scale, y: scale });
+      node.opacity(1);
+    };
+    // Only when the stamp first appears.
+  }, []);
+  return (
+    <Group ref={ref} x={e.x + e.width / 2} y={e.y + e.height / 2} offsetX={e.width / 2} offsetY={e.height / 2} rotation={e.rotation} listening={false}>
+      <Group ref={mark} x={x} y={y} offsetX={50} offsetY={50} scaleX={scale} scaleY={scale} rotation={rotation}><PartsShape parts={STAMP} /></Group>
+    </Group>
+  );
+}
+
 /** The green cutting mat under the board, with its grid and rulers. The same green fills the rest of the screen. Never part of the exported picture. */
 function CuttingMat({ width, height }: { width: number; height: number }) {
   const small = Math.max(20, Math.round(Math.min(width, height) / 40 / 10) * 10), big = small * 5;
@@ -217,8 +255,10 @@ function CuttingMat({ width, height }: { width: number; height: number }) {
 /** The room the toolbar takes at the bottom. */
 const TOOLBAR = 92;
 
+const NO_ONE: string[] = [];
+
 export default function Canvas({
-  ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio, hand, snap, grid, covered, children,
+  ref, board, elements, background, images, selected, onSelect, editElements, onDropImage, onDropFiles, lockRatio, hand, snap, grid, covered, live, memberIds = NO_ONE, marks, onLove, children,
 }: {
   ref: Ref<CanvasControls>;
   board: { width: number; height: number; name: string };
@@ -237,6 +277,13 @@ export default function Canvas({
   grid: boolean;
   /** How much of the left side a panel covers. */
   covered: number;
+  /** In a room: friends' pointers and what they're dragging. */
+  live?: LiveLink;
+  memberIds?: string[];
+  /** In a room: what sits on the items' corners. Drawn over the board, so it's never in the picture. */
+  marks?: (layer: RefObject<Konva.Layer | null>) => ReactNode;
+  /** In a room: something without words was double-clicked. */
+  onLove?: (id: string, x: number, y: number) => void;
   /** Words shown in the middle of the paper. Inside the canvas, so photos can be dropped on them. */
   children?: ReactNode;
 }) {
@@ -249,6 +296,7 @@ export default function Canvas({
   const gesture = useRef(0);
   const pinch = useRef<{ distance: number; at: Point } | null>(null);
   const firstIds = useRef(new Set(elements.map((e) => e.id)));
+  const firstStamps = useRef(new Set(elements.filter((e) => e.cameTrue).map((e) => e.id)));
   const [editing, setEditing] = useState<string | null>(null);
   const [ghost, setGhost] = useState<Point | null>(null);
   const [guides, setGuides] = useState<{ x: number | null; y: number | null }>({ x: null, y: null });
@@ -321,7 +369,19 @@ export default function Canvas({
       touched.current = false;
       fitIn(box.width, box.height);
     },
-    async picture(type = "image/png") {
+    show(id) {
+      const e = elements.find((item) => item.id === id);
+      if (!e) return;
+      // On wide screens a card covers the right side.
+      const free = { width: box.width - (box.width > 700 ? 372 : 0), height: box.height - TOOLBAR }, edge = 50;
+      setView((v) => {
+        const x = v.x + (e.x + e.width / 2) * v.scale, y = v.y + (e.y + e.height / 2) * v.scale;
+        if (x > edge && x < free.width - edge && y > edge && y < free.height - edge) return v;
+        touched.current = true;
+        return { ...v, x: v.x + free.width / 2 - x, y: v.y + free.height / 2 - y };
+      });
+    },
+    async picture(type = "image/png", scale = 1) {
       const layer = layerRef.current;
       const stage = layer?.getStage();
       if (!layer || !stage) return null;
@@ -330,13 +390,13 @@ export default function Canvas({
       stage.setAttrs({ x: 0, y: 0, scaleX: 1, scaleY: 1 });
       let canvas: HTMLCanvasElement;
       try {
-        canvas = layer.toCanvas({ x: 0, y: 0, width: board.width, height: board.height, pixelRatio: 1 });
+        canvas = layer.toCanvas({ x: 0, y: 0, width: board.width, height: board.height, pixelRatio: scale });
       } finally {
         stage.setAttrs(before);
       }
       return new Promise((resolve) => canvas.toBlob(resolve, type, 0.92));
     },
-  }), [box, view, board.width, board.height, fitIn, zoomAt]);
+  }), [box, view, elements, board.width, board.height, fitIn, zoomAt]);
 
   // Show handles on whatever is selected and movable.
   const usable = elements.filter((e) => selected.includes(e.id) && !e.locked && !e.hidden && e.id !== editing);
@@ -350,6 +410,12 @@ export default function Canvas({
   const refreshHandles = useCallback(() => handlesRef.current?.forceUpdate(), []);
   // The handles don't notice when an item is changed from the side panel.
   useLayoutEffect(refreshHandles, [elements, refreshHandles]);
+  /** What your own hand is on. Nothing from outside may move it. */
+  const busy = useRef(new Set<string>());
+  const held = useRef(new Map<string, Spot>());
+  /** While dragging, an item is drawn from where it was picked up, so news from friends can't pull it out of your hand. */
+  const pickedUp = useRef(new Map<string, { x: number; y: number }>());
+  const settled = useFriendsMotion(layerRef, elements, live, busy, refreshHandles);
   const onlyText = usable.length === 1 && usable[0].type === "text";
 
   function resized(element: BoardElement, node: Konva.Node) {
@@ -357,6 +423,7 @@ export default function Canvas({
     const anchor = handlesRef.current?.getActiveAnchor() ?? "";
     node.scale({ x: 1, y: 1 });
     const width = Math.max(MIN_SIDE, element.width * sx), height = Math.max(MIN_SIDE, element.height * sy);
+    busy.current.add(element.id);
     let next: BoardElement = { ...element, width, height, rotation: Math.round(node.rotation() * 10) / 10 };
     if (next.type === "text") {
       // Side handles re-wrap the words. Corner handles make them bigger or smaller.
@@ -370,7 +437,10 @@ export default function Canvas({
       y: node.y() + Math.cos(turn) * grown - next.height / 2,
     };
     // The canvas must be redrawn before the next mouse movement, or the item flickers.
-    flushSync(() => editElements([element.id], () => ({ ...next, ...at }), `resize-${gesture.current}`));
+    const done = keepOnBoard({ ...next, ...at }, board);
+    settled(element.id, done);
+    flushSync(() => editElements([element.id], () => done, `resize-${gesture.current}`));
+    if (live) { held.current.set(element.id, done); live.move(held.current); }
   }
 
   /** Lines an item up with the board and with other items when it comes close. */
@@ -397,6 +467,12 @@ export default function Canvas({
       }
     }
     if (next.x !== guides.x || next.y !== guides.y) setGuides(next);
+    // The middle never leaves the board, so nothing can be dragged out of sight.
+    if (alone) node.position({ x: Math.max(0, Math.min(board.width, node.x())), y: Math.max(0, Math.min(board.height, node.y())) });
+    if (live) {
+      held.current.set(element.id, { x: node.x() - element.width / 2, y: node.y() - element.height / 2, width: element.width, height: element.height, rotation: element.rotation });
+      live.move(held.current);
+    }
   }
 
   const pointOf = (event: DragEvent) => {
@@ -419,6 +495,11 @@ export default function Canvas({
 
   return (
     <div ref={boxRef} className="canvas" data-dropping={ghost ? true : undefined} data-panning={panning || undefined}
+      onPointerMove={live && ((e) => {
+        const rect = boxRef.current!.getBoundingClientRect();
+        live.point({ x: (e.clientX - rect.left - view.x) / view.scale, y: (e.clientY - rect.top - view.y) / view.scale });
+      })}
+      onPointerLeave={live && (() => live.point(null))}
       onTouchMove={onTouchMove} onTouchEnd={() => { pinch.current = null; }}
       onDragOver={(e) => {
         if (![IMAGE_DRAG_TYPE, "Files"].some((type) => e.dataTransfer.types.includes(type))) return;
@@ -458,22 +539,33 @@ export default function Canvas({
             <PartsShape parts={paper} />
             <Group listening={!panning}>
               {elements.filter((e) => !e.hidden).map((e) => (
-                <Group key={e.id} id={e.id} x={e.x + e.width / 2} y={e.y + e.height / 2} offsetX={e.width / 2} offsetY={e.height / 2}
+                <Group key={e.id} id={e.id} x={(pickedUp.current.get(e.id)?.x ?? e.x) + e.width / 2} y={(pickedUp.current.get(e.id)?.y ?? e.y) + e.height / 2} offsetX={e.width / 2} offsetY={e.height / 2}
                   rotation={e.rotation} opacity={e.opacity} draggable={!e.locked}
                   onPointerDown={(event) => {
                     if (event.evt.shiftKey) onSelect(selected.includes(e.id) ? selected.filter((id) => id !== e.id) : [...selected, e.id]);
                     else if (!selected.includes(e.id)) onSelect([e.id]);
                   }}
-                  onDblClick={() => (e.type === "text" || e.type === "note") && !e.locked && setEditing(e.id)}
-                  onDblTap={() => (e.type === "text" || e.type === "note") && !e.locked && setEditing(e.id)}
-                  onDragStart={() => { gesture.current++; }}
+                  onDblClick={(event) => (e.type === "text" || e.type === "note" ? !e.locked && setEditing(e.id) : onLove?.(e.id, event.evt.clientX, event.evt.clientY))}
+                  onDblTap={(event) => {
+                    if (e.type === "text" || e.type === "note") return void (!e.locked && setEditing(e.id));
+                    const { clientX, clientY } = (event.evt as globalThis.TouchEvent).changedTouches?.[0] ?? event.evt;
+                    onLove?.(e.id, clientX, clientY);
+                  }}
+                  onDragStart={() => { gesture.current++; busy.current.add(e.id); pickedUp.current.set(e.id, { x: e.x, y: e.y }); }}
                   onDragMove={(event) => moved(e, event.currentTarget, usable.length < 2, event.evt.altKey)}
                   onDragEnd={(event) => {
                     const node = event.currentTarget;
-                    const at = { x: node.x() - e.width / 2, y: node.y() - e.height / 2 };
+                    const { x, y } = keepOnBoard({ ...e, x: node.x() - e.width / 2, y: node.y() - e.height / 2 }, board), at = { x, y };
+                    node.position({ x: x + e.width / 2, y: y + e.height / 2 });
+                    settled(e.id, { ...e, ...at });
+                    pickedUp.current.delete(e.id);
+                    busy.current.delete(e.id);
                     editElements([e.id], (old) => ({ ...old, ...at }), `drag-${gesture.current}`);
                     setGuides({ x: null, y: null });
+                    held.current.delete(e.id);
+                    live?.move(held.current);
                   }}
+                  onTransformEnd={() => { busy.current.delete(e.id); held.current.delete(e.id); live?.move(held.current); }}
                   onTransform={(event) => resized(e, event.currentTarget)}>
                   <Settle active={!firstIds.current.has(e.id)} width={e.width} height={e.height} onMove={refreshHandles}>
                     <Content element={e} images={images} editing={e.id === editing} />
@@ -481,6 +573,7 @@ export default function Canvas({
                 </Group>
               ))}
             </Group>
+            {elements.filter((e) => e.cameTrue && !e.hidden).map((e) => <Stamp key={e.id} element={e} board={board} lands={!firstStamps.current.has(e.id)} />)}
           </Layer>
           <Layer listening={!panning}>
             {grid && <PartsShape parts={gridLines} />}
@@ -497,6 +590,8 @@ export default function Canvas({
           </Layer>
         </Stage>
       </div>
+      {live && <FriendPointers live={live} view={view} memberIds={memberIds} />}
+      {marks?.(layerRef)}
       {children && (
         <div className="stage-middle" style={{ left: view.x + (board.width / 2) * view.scale, top: view.y + (board.height / 2) * view.scale }}>{children}</div>
       )}

@@ -1,0 +1,90 @@
+/* Things around the board: coming true, lining up, wallpapers, older versions and shortcuts. */
+.selected-bar > * { flex-shrink: 0; }
+.selected-bar .menu > summary { min-width: 36px; min-height: 36px; }
+.selected-bar .cosy { display: none; }
+.happened-button { justify-content: center; border-color: var(--cherry); background: var(--cherry); color: #fff; white-space: nowrap; }
+.selected-bar .happened-button { min-height: 36px; margin-left: 4px; padding: 4px 14px 4px 11px; font-size: 15px; }
+.editor-side .happened-button { width: 100%; margin-bottom: 12px; }
+.happened-button:hover:not(:disabled) { border-color: var(--cherry-dark); background: var(--cherry-dark); }
+.happened-button[aria-pressed="true"], .happened-button[aria-pressed="true"]:hover:not(:disabled) { border-color: #ffc9d9; background: #ffe3ec; color: var(--cherry); }
+.side-actions { gap: 6px; margin-bottom: 14px; }
+.side-actions button { padding-inline: 12px; font-size: 15px; }
+.swap-words { margin: 0 0 12px; font-size: 14px; }
+
+.line-up { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.line-up .icon-button { width: 100%; }
+.line-up .icon-button:hover { background: var(--haze); }
+.line-up .space-out { grid-column: span 3; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 8px; font-size: 14px; white-space: nowrap; }
+.line-up-menu .menu-items { right: auto; left: 50%; width: 292px; max-width: calc(100vw - 24px); padding: 10px; translate: -50% 0; }
+.menu-items > .line-up { display: grid; padding: 0; border-radius: 0; background: none; }
+.editor-side .line-up { margin-bottom: 14px; padding: 8px; border-radius: var(--soft); background: var(--sheet); box-shadow: 0 0 0 1px var(--line); }
+.editor-side .line-up .icon-button { min-width: 0; }
+.editor-side .line-up .space-out { grid-column: 1 / -1; }
+
+.stamp-look { position: absolute; top: 18px; right: 22px; width: 104px; rotate: 9deg; filter: drop-shadow(0 6px 8px #1c2f5e59); animation: stamp-down .45s .15s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+@keyframes stamp-down { from { scale: 2.4; opacity: 0; } }
+.stamp-words { max-width: calc(100% - 100px); margin: 0 0 18px; color: var(--muted); }
+
+dialog:has(.shortcuts) { width: min(780px, 94vw); }
+.shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 0 36px; }
+.shortcuts h3 { margin-top: 0; }
+.shortcuts dl { margin: 0; }
+.shortcuts dl > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 15px; }
+.shortcuts dd { display: flex; flex-shrink: 0; gap: 4px; margin: 0; }
+.shortcuts kbd { padding: 1px 8px 2px; border: 1px solid var(--edge); border-bottom-width: 3px; border-radius: 7px; background: var(--mist); font: 14px/1.4 var(--sans); }
+
+dialog:has(.versions) { width: min(860px, 94vw); }
+.versions { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 20px 16px; margin: 18px 0 8px; padding: 2px; list-style: none; }
+.versions li { display: grid; justify-items: start; min-width: 0; }
+.versions strong { margin-top: 8px; font-weight: 600; }
+.versions .muted { font-size: 14px; }
+.versions button { justify-content: center; width: 100%; min-height: 38px; margin-top: 8px; padding: 4px 8px; font-size: 14px; }
+.version-look { display: grid; width: 100%; height: 170px; padding: 12px; place-items: center; border-radius: var(--soft); background: #4f7a63; }
+.version-look .lazy-preview { overflow: hidden; }
+.no-versions { padding: 28px 20px; border-radius: var(--soft); background: var(--surface); text-align: center; }
+
+dialog:has(.wallpaper) { width: min(760px, 94vw); }
+.wallpaper { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 32px; }
+.wallpaper-phone { position: relative; container-type: size; height: min(60vh, 560px); aspect-ratio: 1080 / 2340; overflow: hidden; border: 7px solid #2b2226; border-radius: 36px; background: var(--haze); box-shadow: 0 24px 40px -22px #1c2f5ecc; }
+.wallpaper-phone canvas { display: block; width: 100%; height: 100%; }
+.wallpaper-phone canvas[data-slides] { cursor: grab; touch-action: none; }
+.wallpaper-phone canvas[data-slides]:active { cursor: grabbing; }
+.wallpaper-phone > p { position: absolute; inset: 45% 0 auto; margin: 0; text-align: center; }
+.wallpaper-clock { position: absolute; inset: 9cqh 0 auto; display: grid; justify-items: center; color: #fff; text-shadow: 0 0 10px #0007, 0 1px 3px #0009; opacity: .82; pointer-events: none; }
+.wallpaper-clock span { font: 500 2.5cqh/1.3 var(--sans); }
+.wallpaper-clock b { font: 600 10cqh/1.05 var(--sans); }
+.wallpaper-choices { display: grid; align-content: center; gap: 20px; min-width: 0; }
+.wallpaper-choices fieldset { margin: 0; }
+.wallpaper-choices small { display: block; font-size: 14px; }
+.wallpaper-ways { display: grid; gap: 8px; }
+.wallpaper-ways label { position: relative; margin: 0; }
+.wallpaper-ways input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.wallpaper-ways span { display: block; padding: 10px 16px; border-radius: var(--soft); box-shadow: 0 0 0 1px var(--edge); }
+.wallpaper-ways strong { font-weight: 600; }
+.wallpaper-ways input:checked + span { background: var(--haze); box-shadow: 0 0 0 2px var(--cherry); }
+.wallpaper-ways input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 3px; }
+dialog .wallpaper-part input { display: block; width: 100%; margin: 6px 0 2px; padding: 0; border: 0; accent-color: var(--cherry); }
+.wallpaper-behind { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.wallpaper-behind .swatch, .wallpaper-behind .swatch:hover:not(:disabled) { width: 38px; min-height: 38px; padding: 0; border-color: #0003; border-radius: 50%; }
+.wallpaper-behind .swatch[aria-pressed="true"] { border-color: #fff; box-shadow: 0 0 0 2px var(--cherry); }
+
+/* It's in the board's own menu too. */
+@media (max-width: 1080px) { .editor-tools a.share-link { display: none; } }
+@media (max-width: 900px) {
+  .help-button { display: none; }
+  .selected-bar .roomy { display: none; }
+  .selected-bar .cosy { display: block; }
+  .selected-bar .menu > summary { min-width: 42px; min-height: 44px; }
+  .selected-bar .happened-button { min-width: 44px; min-height: 44px; padding: 0; }
+  .selected-bar .happened-button span { display: none; }
+}
+@media (max-width: 600px) {
+  .shortcuts { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .versions { grid-template-columns: 1fr 1fr; gap: 18px 12px; }
+  .version-look { height: 150px; }
+  .wallpaper { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .wallpaper-phone { height: 42dvh; margin: 0 auto; border-width: 5px; border-radius: 28px; }
+}
+@media (max-width: 800px) { dialog:is(:has(.shortcuts), :has(.versions), :has(.wallpaper)) { width: 100%; } }
+/* It is in the menu beside it too, and a phone has no room to spare. */
+@media (max-width: 560px) { .editor-tools .share-icon { display: none; } }

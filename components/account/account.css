@@ -69,3 +69,11 @@
   .login-page *, .login-page *::before { animation: none !important; transition: none !important; }
   .dreamer .pupil { transform: none !important; }
 }
+
+/* Google first, as it's the quickest. */
+.google-button { justify-content: center; width: 100%; min-height: 50px; border-color: #64779f; background: #fff; }
+.google-note { padding: 12px 16px; border-radius: var(--soft); background: var(--haze); font-size: 15px; }
+.sign-in .or { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 15px; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--edge); }
+.install-vow { display: grid; justify-items: start; gap: 10px; margin-bottom: 44px; padding-top: 24px; border-top: 1px solid var(--edge); }
+.install-vow h2, .install-vow p { margin: 0; }

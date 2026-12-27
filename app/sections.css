@@ -3,6 +3,7 @@
 
 .page-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 14px; }
 .page-top button { white-space: nowrap; }
+.page-top .top-tools, .page-top .search-box { min-width: 0; max-width: 100%; }
 .page-top h1 { margin: 0; overflow-wrap: anywhere; }
 .page-top > p { margin: 6px 0 0; }
 .top-tools { display: flex; flex: 1; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
@@ -134,7 +135,8 @@ main:has(> .boards-table) { max-width: none; padding: 0; }
 @media (max-width: 900px), (max-height: 559px) {
   .folder-pane, .board-wall { padding: 20px 16px; }
   .top-tools { justify-content: flex-start; }
-  .top-tools .search-box { flex: 1 1 100%; max-width: none; }
+  .page-top .top-tools:has(.search-box) { flex: 1 1 100%; }
+  .top-tools .search-box { flex: 1 1 100%; max-width: 100%; }
   .board-wall .tiles[data-few] { grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); }
 }
 @media (max-width: 600px) {
@@ -146,3 +148,6 @@ main:has(> .boards-table) { max-width: none; padding: 0; }
   .workspace-list { grid-template-columns: minmax(0, 1fr); }
   .pane-tools { flex-wrap: wrap; }
 }
+
+.lost-page { display: block; }
+.lost-page .button { width: max-content; }

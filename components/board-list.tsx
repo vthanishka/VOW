@@ -1,65 +1,33 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { MoreHorizontal, Plus } from "lucide-react";
+import { useState } from "react";
+import { Heart, MoreHorizontal, Plus } from "lucide-react";
 import { BoardPreview } from "@/components/board-preview";
 import { FormDialog, NameField, nameFrom } from "@/components/dialog";
 import { Notice } from "@/components/library-gate";
 import { Menu } from "@/components/menu";
+import { NewBoardDialog } from "@/components/new-board";
 import { PageTop } from "@/components/page-top";
-import { BOARD_SIZES, createBoard, deleteBoard, duplicateBoard, MAX_SIDE, MIN_SIDE, moveBoard, renameBoard } from "@/lib/boards";
+import { ShareDialog } from "@/components/share/share-dialog";
+import { deleteBoard, duplicateBoard, moveBoard, renameBoard } from "@/lib/boards";
+import { cameTrueCount } from "@/lib/came-true";
 import { dayLabel } from "@/lib/dates";
 import { count } from "@/lib/names";
 import { isOneOf, useRemembered } from "@/lib/remember";
 import { sorted, SORTS, type Sort } from "@/lib/sorting";
 import type { Board, Library } from "@/lib/types";
+import { currentAccount } from "@/lib/use-account";
 import { useNotice } from "@/lib/use-library";
+import { forgetVersions } from "@/lib/versions";
 
-function SizeFields() {
-  const [size, setSize] = useState<string>(BOARD_SIZES[0].id);
-  return (
-    <fieldset>
-      <legend>Size</legend>
-      {BOARD_SIZES.map((s) => (
-        <label key={s.id} className="check">
-          <input type="radio" name="size" value={s.id} checked={size === s.id} onChange={() => setSize(s.id)} /> {s.label} <span className="muted">{s.width} × {s.height}</span>
-        </label>
-      ))}
-      <label className="check"><input type="radio" name="size" value="custom" checked={size === "custom"} onChange={() => setSize("custom")} /> Custom</label>
-      {size === "custom" && (
-        <div className="custom-size">
-          <label>Width <input type="number" name="width" min={MIN_SIDE} max={MAX_SIDE} defaultValue={1200} required /></label>
-          <label>Height <input type="number" name="height" min={MIN_SIDE} max={MAX_SIDE} defaultValue={800} required /></label>
-        </div>
-      )}
-    </fieldset>
-  );
+/** A deleted board shouldn't live on behind its link. If this can't get through, the link is still listed on the Account page. */
+function unshare(boardId: string) {
+  const account = currentAccount();
+  if (account.status === "signed-in") void import("@/lib/share-store").then((s) => s.stopAll(account.id, boardId)).catch(() => {});
 }
 
-function sizeFrom(form: FormData): [number, number] {
-  const preset = BOARD_SIZES.find((s) => s.id === form.get("size"));
-  return preset ? [preset.width, preset.height] : [Number(form.get("width")), Number(form.get("height"))];
-}
-
-export function NewBoardDialog({ onClose }: { onClose: () => void }) {
-  const router = useRouter();
-  const created = useRef("");
-  return (
-    <FormDialog title="New board" submitLabel="Create" onClose={onClose}
-      change={(l, form) => {
-        const next = createBoard(l, nameFrom(form), ...sizeFrom(form));
-        created.current = next.boards[next.boards.length - 1].id;
-        return next;
-      }} onDone={() => router.push(`/boards/${created.current}`)}>
-      <NameField />
-      <SizeFields />
-    </FormDialog>
-  );
-}
-
-type OpenDialog = { type: "create" } | { type: "rename" | "delete"; board: Board };
+type OpenDialog = { type: "create" } | { type: "rename" | "delete" | "share"; board: Board };
 
 /** The boards of the active workspace, with everything you can do to them. */
 export function BoardList({ library, title }: { library: Library; /** Shown as the page's name when this is the whole page. */ title?: string }) {
@@ -100,10 +68,12 @@ export function BoardList({ library, title }: { library: Library; /** Shown as t
               <span className="cover"><BoardPreview board={b} images={library.images} /></span>
               <strong className="item-name">{b.name}</strong>
               <span className="muted">{count(b.elements.length, "item")} · {dayLabel(b.updatedAt)}</span>
+              {cameTrueCount(b) > 0 && <span className="came-true-count"><Heart size={12} fill="currentColor" aria-hidden /> {cameTrueCount(b)} came true</span>}
             </Link>
             <Menu label={`More for ${b.name}`} button={<MoreHorizontal size={18} aria-hidden />}>
               <button type="button" onClick={() => setDialog({ type: "rename", board: b })}>Rename</button>
               <button type="button" onClick={() => run((l) => duplicateBoard(l, b.id), `Duplicated “${b.name}”.`)}>Duplicate</button>
+              <button type="button" onClick={() => setDialog({ type: "share", board: b })}>Share by link…</button>
               {library.workspaces.filter((w) => w.id !== b.workspaceId).map((w) => (
                 <button key={w.id} type="button" onClick={() => run((l) => moveBoard(l, b.id, w.id), `Moved “${b.name}” to the workspace “${w.name}”.`)}>Move to workspace {w.name}</button>
               ))}
@@ -116,6 +86,7 @@ export function BoardList({ library, title }: { library: Library; /** Shown as t
       </div>
 
       {dialog?.type === "create" && <NewBoardDialog onClose={close} />}
+      {dialog?.type === "share" && <ShareDialog board={dialog.board} images={library.images} onClose={close} />}
       {dialog?.type === "rename" && (
         <FormDialog title="Rename board" submitLabel="Save" onClose={close}
           change={(l, form) => renameBoard(l, dialog.board.id, nameFrom(form))} onDone={(form) => say(`Renamed to “${nameFrom(form)}”.`)}>
@@ -124,8 +95,8 @@ export function BoardList({ library, title }: { library: Library; /** Shown as t
       )}
       {dialog?.type === "delete" && (
         <FormDialog title={`Delete “${dialog.board.name}”?`} submitLabel="Delete board" danger onClose={close}
-          change={(l) => deleteBoard(l, dialog.board.id)} onDone={() => say(`Deleted “${dialog.board.name}”.`)}>
-          <p>This deletes the board and its layout. The images stay anywhere else you’ve put them. This can’t be undone.</p>
+          change={(l) => deleteBoard(l, dialog.board.id)} onDone={() => { forgetVersions(dialog.board.id).catch(() => {}); say(`Deleted “${dialog.board.name}”.`); unshare(dialog.board.id); }}>
+          <p>This deletes the board, its layout, its older versions and its share link. The images stay anywhere else you’ve put them. This can’t be undone.</p>
         </FormDialog>
       )}
     </>

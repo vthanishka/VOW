@@ -3,12 +3,19 @@
 import type { ReactNode } from "react";
 import { PageTop } from "@/components/page-top";
 import type { Library } from "@/lib/types";
+import { useSync } from "@/lib/sync";
 import { useLibrary } from "@/lib/use-library";
 
 /** Shows children once the saved library is ready, and explains any problem loading it. */
 export function LibraryGate({ title, children }: { title: string; children: (library: Library) => ReactNode }) {
-  const snapshot = useLibrary();
+  const snapshot = useLibrary(), sync = useSync();
   if (snapshot.status === "loading") return <><PageTop title={title} /><p role="status">Loading…</p></>;
+  if (snapshot.status === "arriving") {
+    const stuck = sync.state === "problem" || sync.state === "offline";
+    return <><PageTop title={title} />{stuck
+      ? <p role="alert" className="error">Your things couldn’t be brought from your account yet. They’re safe there. {sync.problem}</p>
+      : <p role="status">Bringing your things from your account…</p>}</>;
+  }
   if (snapshot.status === "unavailable") {
     return <><PageTop title={title} /><p role="alert" className="error">Your browser is blocking storage, so nothing can be loaded or saved. Allow site data for this page, then refresh.</p></>;
   }
