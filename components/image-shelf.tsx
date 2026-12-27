@@ -4,7 +4,7 @@ import { useState, type DragEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useImageTools } from "@/components/image-tools";
 import { Empty } from "@/components/library-gate";
-import { ImageCard } from "@/components/masonry";
+import { ImageCard, inColumns, useColumnCount } from "@/components/masonry";
 import { Cover, Credit, titleOf } from "@/components/picture";
 import { count } from "@/lib/names";
 import type { ImageAsset, Library } from "@/lib/types";
@@ -28,6 +28,7 @@ export function ImageShelf({ library, images, place, remove, move, view = "grid"
   const [filter, setFilter] = useState("");
   const [over, setOver] = useState<string | null>(null);
   const tools = useImageTools(library);
+  const [wallRef, columnCount] = useColumnCount(190);
 
   const words = filter.toLowerCase().trim();
   const visible = images.filter((i) => `${titleOf(i)} ${i.creator ?? ""}`.toLowerCase().includes(words));
@@ -95,16 +96,15 @@ export function ImageShelf({ library, images, place, remove, move, view = "grid"
       {visible.length === 0 && <p>Nothing here matches “{filter}”.</p>}
 
       {view === "grid" ? (
-        <ul className="shelf" data-selecting={!nothing || undefined}>
-          {visible.map((image) => (
+        <div ref={wallRef} className="shelf" data-selecting={!nothing || undefined}>
+          {inColumns(visible, columnCount).map((column, n) => <ul key={n} aria-label={`Column ${n + 1}`}>{column.map((image) => (
             <li key={image.id} data-selected={selectedIds.has(image.id) || undefined} {...dragProps(image)}>
               <input type="checkbox" className="select-box" aria-label={`Select ${titleOf(image)}`} checked={selectedIds.has(image.id)} onChange={() => toggle(image.id)} />
               <ImageCard image={image} actions={tools.card(image)} onOpen={() => tools.open(image)} />
-              <span className="shelf-title">{titleOf(image)}</span>
               {orderButtons(image)}
             </li>
-          ))}
-        </ul>
+          ))}</ul>)}
+        </div>
       ) : (
         <ul className="file-list">
           {visible.map((image) => (

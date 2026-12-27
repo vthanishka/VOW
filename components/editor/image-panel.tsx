@@ -46,8 +46,7 @@ export function ImagePanel({ library, workspaceId, source, onSource, found, onFo
           onFound([...before, ...body.images.filter((i: ImageAsset) => !shown.has(i.id))]);
           setNextPage(body.nextPage);
           if (!body.images.length) setMessage("No images found. Try fewer words.");
-          else if (body.matches === 0) setMessage(`No starter photos match “${search.query}”. Here are some others.`);
-          else if (body.matches) setMessage(`${body.matches} matching “${search.query}”, then other ideas.`);
+          else if (search.query && body.matches === 0) setMessage(`No exact match for “${search.query}”, so here’s the closest.`);
         }
         setBusy(false);
       })

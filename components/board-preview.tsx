@@ -4,7 +4,8 @@ import { useId } from "react";
 import { Parts } from "@/components/parts";
 import { cropBox, cutOutline, photoBox } from "@/lib/frames";
 import { materialParts, paperParts } from "@/lib/materials";
-import { stickerPath } from "@/lib/stickers";
+import { shapePath } from "@/lib/shapes";
+import { photoSticker, stickerPath, stickerUrl } from "@/lib/stickers";
 import type { Board, BoardElement, ImageAsset, Library } from "@/lib/types";
 import { useImageUrl } from "@/lib/uploads";
 
@@ -43,11 +44,14 @@ function PreviewElement({ element: e, images }: { element: BoardElement; images:
     case "shape": {
       const line = e.border && e.border.width > 0 ? { stroke: e.border.color, strokeWidth: e.border.width } : {};
       const inset = e.border?.width ? e.border.width / 2 : 0;
+      const path = shapePath(e.shape);
+      if (path) return <path d={path} fill={e.color} transform={`scale(${e.width / 100} ${e.height / 100})`} {...line} {...(line.strokeWidth && { strokeWidth: line.strokeWidth / (Math.sqrt(e.width * e.height) / 100) })} />;
       return e.shape === "ellipse"
         ? <ellipse cx={e.width / 2} cy={e.height / 2} rx={Math.max(0, e.width / 2 - inset)} ry={Math.max(0, e.height / 2 - inset)} fill={e.color} {...line} />
         : <rect x={inset} y={inset} width={Math.max(0, e.width - inset * 2)} height={Math.max(0, e.height - inset * 2)} rx={e.radius} fill={e.color} {...line} />;
     }
     case "sticker":
+      if (photoSticker(e.sticker)) return <image href={stickerUrl(e.sticker)} width={e.width} height={e.height} preserveAspectRatio="none" />;
       return <path d={stickerPath(e.sticker)} fill={e.color} transform={`scale(${e.width / 100} ${e.height / 100})`} />;
     case "material":
       return <Parts parts={materialParts(e.material, e.width, e.height, e.color)} />;
@@ -64,8 +68,8 @@ function PreviewElement({ element: e, images }: { element: BoardElement; images:
               padding: text ? 0 : NOTE_PADDING,
               color: text ? e.color : NOTE_INK,
               font: text
-                ? `${e.italic ? "italic " : ""}${e.weight ?? 400} ${e.fontSize}px/${e.lineHeight ?? LINE_HEIGHT} var(--${e.font})`
-                : `${NOTE_SIZE}px/${LINE_HEIGHT} var(--${e.font ?? "sans"})`,
+                ? `${e.italic ? "italic " : ""}${e.weight ?? 400} ${e.fontSize}px/${e.lineHeight ?? LINE_HEIGHT} var(--font-${e.font})`
+                : `${NOTE_SIZE}px/${LINE_HEIGHT} var(--font-${e.font ?? "sans"})`,
               textAlign: text ? e.align : "left",
             }}>{e.text}</div>
           </foreignObject>
@@ -80,15 +84,6 @@ export const NOTE_PADDING = 22;
 export const NOTE_SIZE = 28;
 export const NOTE_INK = "#292520";
 export const LINE_HEIGHT = 1.2;
-
-/** One item at its own size, for lists and Rooms. */
-export function ElementPicture({ element: e, images }: { element: BoardElement; images: Library["images"] }) {
-  return (
-    <svg viewBox={`0 0 ${e.width} ${e.height}`} className="element-picture" aria-hidden opacity={e.opacity}>
-      <PreviewElement element={e} images={images} />
-    </svg>
-  );
-}
 
 /** Draws a board at any size. SVG scales the board's own units for us. */
 export function BoardPreview({ board, images }: { board: Board; images: Library["images"] }) {

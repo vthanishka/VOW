@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Bodoni_Moda, Caveat, Instrument_Sans } from "next/font/google";
+import { boardFonts } from "./fonts";
 import "./globals.css";
 import "./sections.css";
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${serif.variable} ${sans.variable} ${hand.variable}`}>
+    <html lang="en" className={`${serif.variable} ${sans.variable} ${hand.variable} ${boardFonts}`}>
       <body>{children}</body>
     </html>
   );

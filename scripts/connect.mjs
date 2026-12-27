@@ -1,4 +1,4 @@
-// Asks for the Firebase and Pexels values and writes them to .env.local: npm run connect
+// Asks for the Firebase and Unsplash values and writes them to .env.local: npm run connect
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline";
 
@@ -54,12 +54,13 @@ for (;;) {
   }
 }
 
-console.log("\n2 of 2: paste your Pexels key and press Enter. No key yet? Just press Enter.\n");
-const pexels = ((await nextLine()) ?? "").trim();
+console.log("\n2 of 2: paste your Unsplash Access Key and press Enter. No key yet? Just press Enter.");
+console.log("  (Unsplash: unsplash.com/oauth/applications > your app > Keys > Access Key. Not the Secret key.)\n");
+const unsplash = ((await nextLine()) ?? "").trim();
 input.close();
 
 const values = Object.fromEntries(Object.entries(config).map(([name, value]) => [NAMES[name], value]));
-if (pexels) values.PEXELS_API_KEY = pexels;
+if (unsplash) values.UNSPLASH_ACCESS_KEY = unsplash;
 
 if (Object.keys(values).length === 0) {
   console.log("\nNothing was changed.");
@@ -74,6 +75,6 @@ if (Object.keys(values).length === 0) {
   writeFileSync(FILE, text);
   console.log("\nSaved in .env.local.");
   console.log(`  Firebase: ${config.projectId ? `yes, project "${config.projectId}"` : "not changed"}`);
-  console.log(`  Pexels:   ${pexels ? "yes" : "not changed"}`);
+  console.log(`  Unsplash: ${unsplash ? "yes" : "not changed"}`);
   console.log("\nRestart the site to use them.");
 }

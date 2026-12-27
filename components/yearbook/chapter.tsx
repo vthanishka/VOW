@@ -6,19 +6,18 @@ import { ChevronLeft, ChevronRight, Eraser, Feather, Palette, PenLine, Pencil, P
 import { Dialog, FormDialog } from "@/components/dialog";
 import { Parts } from "@/components/parts";
 import { Credit, Picture } from "@/components/picture";
+import { StickerPicker } from "@/components/stickers/sticker-picker";
 import { materialParts, PAPERS, paperParts } from "@/lib/materials";
-import { STICKERS } from "@/lib/stickers";
 import type { Library, Memory, Yearbook } from "@/lib/types";
 import type { Change } from "@/lib/use-library";
 import { achievementsOf, chapterOf, editChapter, emptySpots, memoriesOf, monthOf, MONTHS, movePiece, placesOn, spreadHeight, toggleHighlight, WORDS } from "@/lib/yearbooks";
 import { dayOf } from "./dates";
 import { Ink, type Pen } from "./ink";
-import { LOOKS, lookOf, OBJECTS } from "./looks";
+import { LOOKS, lookOf } from "./looks";
 import { MonthlyRecord } from "./monthly-record";
 import { Piece } from "./piece";
 import { PageStickers } from "./stickers";
 
-const STICKER_COLORS = ["#c4122f", "#ffa9cb", "#ffdf6b", "#7fa6ec", "#8fc79a"];
 const TAPE_COLORS = ["#b4cdf6", "#ffa9cb", "#ffdf6b", "#e9f0fd"];
 const INKS = [{ color: "#8e1230", label: "Wine" }, { color: "#2b2226", label: "Black" }, { color: "#2f57b8", label: "Blue" }, { color: "#ff7fb0", label: "Pink" }, { color: "#ffffff", label: "White" }];
 const NIBS = [{ size: 2, label: "Thin" }, { size: 4, label: "Medium" }, { size: 8, label: "Thick" }];
@@ -58,12 +57,12 @@ export function ChapterSpread({ library, yearbook, month, run, say, onAdd, onEdi
   const link = (m: number) => `/yearbook/${yearbook.year}?month=${m + 1}`;
   const turnOver = (id: string) => setTurned((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
   const pick = (next: Tool) => setTool(tool === next ? null : next);
-  const addSticker = (id: string, label: string, i: number) => change((c) => ({
+  const addSticker = (id: string, label: string) => change((c) => ({
     stickers: [...c.stickers, {
-      id: crypto.randomUUID(), sticker: id, color: STICKER_COLORS[(i + c.stickers.length) % STICKER_COLORS.length],
-      x: 58 + (c.stickers.length % 4) * 9, y: 66 + (c.stickers.length % 3) * 9, rotation: ((c.stickers.length * 17) % 31) - 15,
+      id: crypto.randomUUID(), sticker: id, color: "#c4122f",
+      x: 62 + (c.stickers.length % 4) * 22, y: 22 + (c.stickers.length % 3) * 7, rotation: ((c.stickers.length * 17) % 31) - 15,
     }],
-  }), `Added a ${label.toLowerCase()}. Drag it where you like.`);
+  }), `${label} added. Drag it where you like.`);
 
   return (
     <>
@@ -139,20 +138,16 @@ export function ChapterSpread({ library, yearbook, month, run, say, onAdd, onEdi
               })}
             </ul>
             <Ink lines={ink} height={height} pen={tool === "pen" ? pen : null} onChange={(lines) => change(() => ({ ink: lines }), "")} />
-            <PageStickers stickers={chapter.stickers} height={height} editing={tool === "stickers"} onChange={(stickers) => change(() => ({ stickers }), "")} />
+            <PageStickers stickers={chapter.stickers} height={height} images={library.images} editing={tool === "stickers"} onChange={(stickers) => change(() => ({ stickers }), "")} />
           </div>
         </div>
       </div>
 
       <div className="scrap-dock">
         {tool === "stickers" && (
-          <div className="dock-panel" role="group" aria-label="Stickers">
-            {OBJECTS.map((o, i) => <button key={o.id} type="button" className="dock-thing" aria-label={`Add ${o.label.toLowerCase()}`} title={o.label} onClick={() => addSticker(o.id, o.label, i)}><img src={`/desk/${o.id}.webp`} alt="" /></button>)}
-            {STICKERS.filter((s) => s.id !== "tape").map((s, i) => (
-              <button key={s.id} type="button" className="dock-thing" aria-label={`Add ${s.label.toLowerCase()} sticker`} title={s.label} onClick={() => addSticker(s.id, s.label, i)}>
-                <svg viewBox="0 0 100 100" aria-hidden fill={STICKER_COLORS[i % STICKER_COLORS.length]}><path d={s.path} /></svg>
-              </button>
-            ))}
+          <div className="dock-panel dock-stickers" role="group" aria-label="Stickers">
+            <StickerPicker library={library} onPick={(s) => addSticker(s.id, s.label)}
+              onMine={(image) => { addSticker(image.id, "Your sticker"); }} />
           </div>
         )}
         {tool === "pen" && (

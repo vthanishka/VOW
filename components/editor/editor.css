@@ -60,13 +60,16 @@ a.icon-button:hover { background: var(--surface); }
 .panel-images .credit { font-size: 12px; }
 
 .text-choices { display: grid; gap: 10px; }
-.text-choices button { min-height: 52px; }
-.text-choices .as-heading { min-height: 76px; font: 400 29px/1.1 var(--serif); }
-.text-choices .as-subheading { font: italic 400 21px/1.1 var(--serif); }
-.text-choices .as-hand { font: 400 27px/1.1 var(--hand); }
+.text-choices button { flex-direction: column; justify-content: center; gap: 2px; min-height: 66px; padding: 8px 10px; border-color: transparent; background: var(--haze); }
+.text-choices button:hover { background: var(--sky); }
+.text-choices button > span { font-size: 27px; line-height: 1.15; }
+.text-choices button:nth-child(2) > span { font-size: 19px; }
+.text-choices button:nth-child(9) > span { font-size: 21px; }
+.text-choices small { color: var(--muted); font-size: 13px; }
+.own-colours { width: 100%; margin: -4px 0 12px; justify-content: center; }
 .shape-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; padding: 0; list-style: none; }
 .shape-choices button { display: block; width: 100%; padding: 12px; border-color: transparent; }
-.shape-choices svg { display: block; width: 100%; fill: var(--cherry); }
+.shape-choices svg { display: block; width: 100%; fill: var(--fill, var(--cherry)); filter: drop-shadow(0 1px 1px #1c2f5e55); }
 
 /* Quick actions for what's selected. The side panel has them too when it's open. */
 .selected-bar { position: absolute; top: 14px; left: 50%; z-index: 2; display: flex; padding: 4px; translate: -50% 0; border-radius: var(--pill); background: var(--sheet); box-shadow: 0 8px 22px -8px #1c2f5e99; }

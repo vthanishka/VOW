@@ -6,7 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AccountGate, type SignedIn } from "@/components/account/account-gate";
 import { Notice } from "@/components/library-gate";
 import { roomMessage } from "@/lib/rooms";
-import { joinRoom, openInvitation, type Invitation } from "@/lib/rooms-store";
+import { amIn, joinRoom, openInvitation, type Invitation } from "@/lib/rooms-store";
 import { useTask } from "./use-task";
 import "./rooms.css";
 
@@ -23,8 +23,12 @@ function Join({ me }: { me: SignedIn }) {
 
   const open = useCallback(() => {
     setProblem("");
-    openInvitation(token).then(setFound, (error) => setProblem(roomMessage(error)));
-  }, [token]);
+    openInvitation(token).then(async (invitation) => {
+      // Opening the link again just takes you back in.
+      if (invitation && invitation.fromId !== me.id && (await amIn(invitation.roomId))) router.replace(`/rooms/${invitation.roomId}`);
+      else setFound(invitation);
+    }).catch((error) => setProblem(roomMessage(error)));
+  }, [token, me.id, router]);
   useEffect(open, [open]);
 
   if (problem) return <div className="empty"><h2>The invitation couldn’t be opened</h2><p>{problem}</p><button type="button" onClick={open}>Try again</button></div>;
@@ -33,7 +37,7 @@ function Join({ me }: { me: SignedIn }) {
     return (
       <div className="empty">
         <h2>This invitation doesn’t work any more</h2>
-        <p>Links work once and last a week, and the person who made one can cancel it. Ask them for a new link, or check that you copied all of it.</p>
+        <p>Links last a week, and the person who made one can cancel it. Ask them for a new link, or check that you copied all of it.</p>
         <Link href="/rooms" className="button">Go to your rooms</Link>
       </div>
     );
@@ -42,7 +46,7 @@ function Join({ me }: { me: SignedIn }) {
     return (
       <div className="empty">
         <h2>This is your own invitation</h2>
-        <p>Send the link to the person you’d like to share with. They’ll need to open it from their own account.</p>
+        <p>Send the link to your friends. They open it from their own accounts, and they’re in.</p>
         <Link href={`/rooms/${found.roomId}`} className="button">Back to “{found.roomName}”</Link>
       </div>
     );
@@ -50,7 +54,7 @@ function Join({ me }: { me: SignedIn }) {
   return (
     <div className="empty">
       <h2>{found.fromName} invited you to “{found.roomName}”</h2>
-      <p>You’ll join as {me.name}. Joining shares only your name. You choose what else to show. You and each friend see each other’s pieces only once you’ve both said yes.</p>
+      <p>You’ll join as {me.name} and make one vision board together, live. Everyone in the room can see and change that board. Your own boards stay private.</p>
       <button type="button" className="primary" disabled={working}
         onClick={() => void run(async () => { await joinRoom(found, me); router.push(`/rooms/${found.roomId}`); })}>{working ? "Joining…" : "Join the room"}</button>
       <Notice notice={notice} />

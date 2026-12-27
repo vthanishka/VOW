@@ -2,16 +2,14 @@
 
 import {
   arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot,
-  query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch, type Firestore, type Query,
+  query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch, type DocumentReference, type Firestore, type Query,
 } from "firebase/firestore";
 import { firebaseApp, usingEmulators } from "./firebase.ts";
 import { UserError } from "./names.ts";
-import {
-  cleanRoomName, INVITE_DAYS, linkId, MAX_MEANING, MAX_PIECES, openTo, othersIn, pieceContent, readLink, readPiece, readRoom, readSheetItem, sheetWaitsFor,
-  type Link, type LinkKind, type Piece, type Room, type SheetItem,
-} from "./rooms.ts";
-import type { BoardElement, ImageAsset } from "./types.ts";
-import { smallCopy } from "./uploads.ts";
+import { cleanRoomName, INVITE_DAYS, linkId, openTo, othersIn, readRoom, type Room } from "./rooms.ts";
+import { BLANK, PAGE, readEntry, readImage, type Change, type Page } from "./shared-board.ts";
+import type { Board, ImageAsset } from "./types.ts";
+import { saveUpload, smallCopy } from "./uploads.ts";
 
 /** Everything Rooms ask of the database. Only the Rooms pages load this. */
 
@@ -26,7 +24,11 @@ function db(): Firestore {
   return database;
 }
 const roomRef = (roomId: string) => doc(db(), "rooms", roomId);
-/** Each person's pieces, and each pair's links, live in a place of their own, so firestore.rules can decide about the whole place at once. */
+/** The live board: one document for each item, so two people can change different things at the same moment. */
+const boardOf = (roomId: string) => collection(db(), "rooms", roomId, "board");
+/** Each picture is saved once, apart from the items that show it, so moving one stays quick. */
+const photosOf = (roomId: string) => collection(db(), "rooms", roomId, "photos");
+/** From before the live board. Only used to tidy up. */
 const piecesOf = (roomId: string, ownerId: string) => collection(db(), "rooms", roomId, "people", ownerId, "pieces");
 const linksOf = (roomId: string, between: [string, string]) => collection(db(), "rooms", roomId, "pairs", linkId(...between), "links");
 const sheetOf = (roomId: string) => collection(db(), "rooms", roomId, "sheet");
@@ -61,39 +63,96 @@ export const watchRoom = (roomId: string, onRoom: (room: Room) => void, onError:
 function watchList<T>(from: Query, read: (id: string, data: Record<string, unknown>) => T | null, onList: (list: T[]) => void, onError: (error: unknown) => void) {
   return onSnapshot(from, (found) => onList(found.docs.map((d) => read(d.id, d.data())).filter((x): x is T & {} => x !== null)), onError);
 }
-/** One person's pieces. Until you've said yes to each other, you can only ask for your own. */
-export const watchPieces = (roomId: string, ownerId: string, onList: (list: Piece[]) => void, onError: (error: unknown) => void) =>
-  watchList(piecesOf(roomId, ownerId), (id, data) => readPiece(id, ownerId, data), onList, onError);
-export const watchLinks = (roomId: string, between: [string, string], onList: (list: Link[]) => void, onError: (error: unknown) => void) =>
-  watchList(linksOf(roomId, between), (id, data) => readLink(id, between, data), onList, onError);
-export const watchSheet = (roomId: string, onList: (list: SheetItem[]) => void, onError: (error: unknown) => void) =>
-  watchList(sheetOf(roomId), readSheetItem, onList, onError);
 
-export async function createRoom(me: Person, name: string): Promise<string> {
+/** Everything on the board, and then each change as it happens. "live" is true once the database itself has answered. */
+export function watchBoard(roomId: string, onChanges: (changes: Change[], live: boolean, by: string | null) => void, onError: (error: unknown) => void) {
+  return onSnapshot(boardOf(roomId), { includeMetadataChanges: true }, (found) => {
+    let by: string | null = null;
+    const changes = found.docChanges().map((c): Change => {
+      if (!c.doc.metadata.hasPendingWrites && c.type !== "removed") by = String(c.doc.data().by);
+      return [c.doc.id, c.type === "removed" ? null : readEntry(c.doc.id, c.doc.data())];
+    });
+    onChanges(changes, !found.metadata.fromCache, by);
+  }, onError);
+}
+export const watchPhotos = (roomId: string, onList: (list: ImageAsset[]) => void, onError: (error: unknown) => void) =>
+  watchList(photosOf(roomId), (_, data) => readImage(data), onList, onError);
+
+/** Sends a few changes in one step. It waits by itself while you're offline. */
+export function sendChanges(roomId: string, me: string, changes: Change[]): Promise<void> {
+  const batch = writeBatch(db());
+  for (const [id, entry] of changes) {
+    const at = doc(boardOf(roomId), id);
+    if (entry) batch.set(at, { content: JSON.stringify(entry.item), z: entry.z, by: me });
+    else batch.delete(at);
+  }
+  return batch.commit();
+}
+
+/** What friends get of a picture. Your own photo goes as a small copy without its file name, which could say something private. */
+async function forFriends(image: ImageAsset): Promise<ImageAsset> {
+  if (image.provider !== "upload") return image;
+  const copy = await smallCopy(image.fullUrl);
+  return { ...image, provider: "room", title: "", thumbUrl: copy, fullUrl: copy };
+}
+const putPhoto = (roomId: string, me: string, image: ImageAsset) =>
+  setDoc(doc(photosOf(roomId), encodeURIComponent(image.id)), { content: JSON.stringify(image), z: 0, by: me });
+export const sendPhoto = async (roomId: string, me: string, image: ImageAsset) => putPhoto(roomId, me, await forFriends(image));
+
+/** A room's board as it is now, for a small picture of it. */
+export async function readBoard(roomId: string): Promise<{ page: Page; elements: Board["elements"]; images: Record<string, ImageAsset> }> {
+  const [items, photos] = await Promise.all([getDocs(boardOf(roomId)), getDocs(photosOf(roomId))]);
+  const found = items.docs.map((d) => [d.id, readEntry(d.id, d.data())] as const).filter((e): e is [string, NonNullable<(typeof e)[1]>] => e[1] !== null);
+  return {
+    page: (found.find(([id]) => id === PAGE)?.[1].item as Page | undefined) ?? BLANK,
+    elements: found.filter(([id]) => id !== PAGE).sort((a, b) => a[1].z - b[1].z || (a[0] < b[0] ? -1 : 1)).map(([, e]) => e.item as Board["elements"][number]),
+    images: Object.fromEntries(photos.docs.map((d) => readImage(d.data())).filter((i) => i !== null).map((i) => [i.id, i])),
+  };
+}
+
+/** Pictures from a room, ready to keep in this browser: small copies of friends' photos become photos of your own. */
+export async function keepPhotos(images: ImageAsset[]): Promise<Record<string, ImageAsset>> {
+  return Object.fromEntries(await Promise.all(images.map(async (image) => {
+    if (!image.fullUrl.startsWith("data:")) return [image.id, image] as const;
+    const blob = await (await fetch(image.fullUrl)).blob();
+    return [image.id, await saveUpload(new File([blob], "From a room", { type: blob.type }))] as const;
+  })));
+}
+
+/** How a new room's board starts: an empty page, or a copy of one of your boards. */
+export type Start = { page: Page; elements: Board["elements"]; images: ImageAsset[] };
+export async function createRoom(me: Person, name: string, start: Start): Promise<string> {
+  const room = { name: cleanRoomName(name), memberIds: [me.id], names: { [me.id]: me.name }, submitted: {}, leftName: "", createdAt: serverTimestamp() };
+  // Prepared first, so a missing photo is found before the room exists.
+  const images = await Promise.all(start.images.map(forFriends));
   const created = doc(collection(db(), "rooms"));
-  await send(setDoc(created, {
-    name: cleanRoomName(name), memberIds: [me.id], names: { [me.id]: me.name }, submitted: {}, leftName: "", createdAt: serverTimestamp(),
-  }));
+  await send(setDoc(created, room));
+  // Names given in Layers stay on your own board.
+  const changes: Change[] = [[PAGE, { item: start.page, z: 0 }], ...start.elements.map(({ name: _, ...item }, i): Change => [item.id, { item, z: i + 1 }])];
+  await send(Promise.all([
+    ...images.map((image) => putPhoto(created.id, me.id, image)),
+    ...chunks(changes, 400).map((some) => sendChanges(created.id, me.id, some)),
+  ]));
   return created.id;
 }
+const chunks = <T,>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 export const renameRoom = (roomId: string, name: string) => send(updateDoc(roomRef(roomId), { name: cleanRoomName(name) }));
 
 export type Invite = { token: string; expiresAt: Date };
-export type Invitation = { token: string; roomId: string; roomName: string; fromId: string; fromName: string };
+export type Invitation = { token: string; roomId: string; roomName: string; fromId: string; fromName: string; group: boolean };
 
-const myInvites = (roomId: string, me: string) => getDocs(query(collection(db(), "invites"), where("fromId", "==", me), where("roomId", "==", roomId)));
+const myInvites = (roomId: string, me: string) => query(collection(db(), "invites"), where("fromId", "==", me), where("roomId", "==", roomId));
 
-/** Keeps up with the links that work now. One disappears as soon as someone uses it. */
-export const watchInvites = (roomId: string, me: string, onList: (list: Invite[]) => void, onError: (error: unknown) => void) =>
-  watchList(query(collection(db(), "invites"), where("fromId", "==", me), where("roomId", "==", roomId)),
-    (token, data) => ({ token, expiresAt: (data.expiresAt as Timestamp).toDate() }),
-    (list) => onList(list.filter((i) => i.expiresAt > new Date()).sort((a, b) => a.expiresAt.getTime() - b.expiresAt.getTime())), onError);
+/** The room's link, or null when there isn't one that works. */
+export const watchInvite = (roomId: string, me: string, onInvite: (invite: Invite | null) => void, onError: (error: unknown) => void) =>
+  watchList(myInvites(roomId, me), (token, data) => (data.group === true ? { token, expiresAt: (data.expiresAt as Timestamp).toDate() } : null),
+    (list) => onInvite(list.filter((i) => i.expiresAt > new Date()).sort((a, b) => b.expiresAt.getTime() - a.expiresAt.getTime())[0] ?? null), onError);
 export const revokeInvite = (token: string) => send(deleteDoc(doc(db(), "invites", token)));
-/** Makes one more link, for one more person. */
+/** One link for everyone. It lets friends in until the room is full, a week has passed, or it's cancelled. */
 export async function createInvite(room: Room, me: Person): Promise<Invite> {
   const token = [...crypto.getRandomValues(new Uint8Array(24))].map((n) => n.toString(16).padStart(2, "0")).join("");
   const expiresAt = new Date(Date.now() + INVITE_DAYS * 86_400_000);
-  await send(setDoc(doc(db(), "invites", token), { roomId: room.id, roomName: room.name, fromId: me.id, fromName: me.name, expiresAt: Timestamp.fromDate(expiresAt) }));
+  await send(setDoc(doc(db(), "invites", token), { roomId: room.id, roomName: room.name, fromId: me.id, fromName: me.name, expiresAt: Timestamp.fromDate(expiresAt), group: true }));
   return { token, expiresAt };
 }
 
@@ -102,109 +161,48 @@ export async function openInvitation(token: string): Promise<Invitation | null> 
   if (!/^[0-9a-f]{48}$/.test(token)) return null;
   const data = (await send(getDoc(doc(db(), "invites", token)))).data();
   if (!data || (data.expiresAt as Timestamp).toDate() < new Date()) return null;
-  return { token, roomId: data.roomId, roomName: data.roomName, fromId: data.fromId, fromName: data.fromName };
+  return { token, roomId: data.roomId, roomName: data.roomName, fromId: data.fromId, fromName: data.fromName, group: data.group === true };
 }
+/** Whether you're already in, for friends who open the link a second time. */
+export const amIn = (roomId: string) => getDoc(roomRef(roomId)).then((found) => found.exists(), () => false);
 export async function joinRoom(invitation: Invitation, me: Person) {
   const batch = writeBatch(db());
   batch.update(roomRef(invitation.roomId), { memberIds: arrayUnion(me.id), [`names.${me.id}`]: me.name, joinedWith: invitation.token, leftName: "" });
-  batch.delete(doc(db(), "invites", invitation.token));
+  if (!invitation.group) batch.delete(doc(db(), "invites", invitation.token));
   await send(batch.commit().catch((error) => {
     // The rules don't say why. The room filling up or the link being used a moment ago are the likely reasons.
-    throw refused(error) ? new UserError("This link can’t be used now. The room may be full, or someone else may have just used it. Ask for a new one.") : error;
+    throw refused(error) ? new UserError("This link can’t be used now. The room may be full, or the link may have just been cancelled.") : error;
   }));
 }
-
-export type Choice = { element: BoardElement; image: ImageAsset | null; meaning: string };
 
 const refused = (error: unknown) => (error as { code?: string } | null)?.code === "permission-denied";
-/** Says yes to exactly the people you were shown. If anyone has joined or left since, the rules refuse it. */
-const yesTo = (room: Room, me: string) => ({ [`submitted.${me}`]: othersIn(room, me) });
-const askAgain = (error: unknown) => {
-  throw refused(error) ? new UserError("Someone has just joined or left. Check who’s here, then confirm again.") : error;
-};
-const mySheet = (roomId: string, me: string) => getDocs(query(sheetOf(roomId), where("authorId", "==", me)));
 
-/** Sends copies of the chosen items and confirms, all in one step. Nothing is sent before this. */
-export async function confirmSharing(room: Room, me: string, choices: Choice[]) {
-  if (!choices.length) throw new UserError("Choose at least one thing to share.");
-  if (choices.length > MAX_PIECES) throw new UserError(`Choose ${MAX_PIECES} things or fewer.`);
-  const contents = await Promise.all(choices.map(async ({ element, image }) => {
-    if (image?.provider !== "upload") return pieceContent(element, image);
-    const copy = await smallCopy(image.fullUrl);
-    // Its file name could say something private, so it isn't sent.
-    return pieceContent(element, { ...image, title: "", thumbUrl: copy, fullUrl: copy });
-  }));
-  await send((async () => {
-    // Clears anything left from sharing with someone who has since gone.
-    const [pieces, sheet] = await Promise.all([getDocs(piecesOf(room.id, me)), mySheet(room.id, me)]);
-    const batch = writeBatch(db());
-    for (const old of [...pieces.docs, ...sheet.docs]) batch.delete(old.ref);
-    contents.forEach((content, i) => batch.set(doc(piecesOf(room.id, me)), {
-      content, meaning: choices[i].meaning.trim().slice(0, MAX_MEANING), createdAt: serverTimestamp(),
-    }));
-    batch.update(roomRef(room.id), yesTo(room, me));
-    await batch.commit().catch(askAgain);
-  })());
-}
-/** Shows what you already chose to the people who joined after you confirmed. */
-export const showEveryone = (room: Room, me: string) => send(updateDoc(roomRef(room.id), yesTo(room, me)).catch(askAgain));
-
-/** Deletes your pieces, your part of the sheet, and the links between you and anyone else. */
-async function takeOut(room: Room, me: string) {
-  const open = openTo(room, me);
-  const [pieces, sheet, everyItem, ...links] = await Promise.all([
-    getDocs(piecesOf(room.id, me)), mySheet(room.id, me), open.length && !sheetWaitsFor(room, me).length ? getDocs(sheetOf(room.id)) : null,
-    ...open.map((id) => getDocs(linksOf(room.id, [me, id]))),
+/** Everything you put in a room before it had a live board: your pieces, your notes, and links between you and others. */
+async function oldThings(room: Room, me: string): Promise<DocumentReference[]> {
+  if (!room.submitted[me]) return [];
+  const found = await Promise.all([
+    getDocs(piecesOf(room.id, me)), getDocs(query(sheetOf(room.id), where("authorId", "==", me))),
+    ...openTo(room, me).map((id) => getDocs(linksOf(room.id, [me, id]))),
   ]);
-  const mine = new Set(pieces.docs.map((p) => p.id));
-  const refs = [...pieces.docs, ...sheet.docs, ...links.flatMap((l) => l.docs), ...(everyItem?.docs.filter((i) => mine.has(i.data().pieceId)) ?? [])].map((d) => d.ref);
-  const batch = writeBatch(db());
-  for (const path of new Set(refs.map((r) => r.path))) batch.delete(doc(db(), path));
-  return batch;
-}
-export async function takeBack(room: Room, me: string) {
-  await send((async () => {
-    const batch = await takeOut(room, me);
-    batch.update(roomRef(room.id), { [`submitted.${me}`]: deleteField() });
-    await batch.commit();
-  })());
+  return found.flatMap((f) => f.docs.map((d) => d.ref));
 }
 /** Everyone's yes, minus yours and minus you. If you're invited back, they're asked about you again. */
 const without = (room: Room, me: string) => Object.fromEntries(
   othersIn(room, me).map((id) => [id, (room.submitted[id] ?? []).filter((to) => to !== me)] as const).filter(([, yes]) => yes.length));
-/** The last person to leave closes the room for good. */
+/** What you added to the board stays for the others. The last person to leave closes the room for good. */
 export async function leaveRoom(room: Room, me: string) {
   await send((async () => {
-    for (const invite of (await myInvites(room.id, me)).docs) await deleteDoc(invite.ref);
-    const batch = await takeOut(room, me);
-    if (room.memberIds.length === 1) batch.delete(roomRef(room.id));
-    else batch.update(roomRef(room.id), { memberIds: arrayRemove(me), [`names.${me}`]: deleteField(), submitted: without(room, me), leftName: room.names[me] ?? "" });
-    await batch.commit();
+    const last = room.memberIds.length === 1;
+    const [invites, old, items, photos] = await Promise.all([
+      getDocs(myInvites(room.id, me)), oldThings(room, me), last ? getDocs(boardOf(room.id)) : null, last ? getDocs(photosOf(room.id)) : null,
+    ]);
+    const gone = [...invites.docs.map((d) => d.ref), ...old, ...(items?.docs ?? []).map((d) => d.ref), ...(photos?.docs ?? []).map((d) => d.ref)];
+    for (const some of chunks(gone, 400)) {
+      const batch = writeBatch(db());
+      for (const ref of some) batch.delete(ref);
+      await batch.commit();
+    }
+    if (last) await deleteDoc(roomRef(room.id));
+    else await updateDoc(roomRef(room.id), { memberIds: arrayRemove(me), [`names.${me}`]: deleteField(), submitted: without(room, me), leftName: room.names[me] ?? "" });
   })());
 }
-
-export const changeMeaning = (roomId: string, me: string, pieceId: string, meaning: string) =>
-  send(updateDoc(doc(piecesOf(roomId, me), pieceId), { meaning: meaning.trim().slice(0, MAX_MEANING) }));
-
-/** Takes back one piece, with the links and copies on the sheet that used it. */
-export async function unshare(roomId: string, me: string, pieceId: string, links: Link[], sheet: SheetItem[]) {
-  const batch = writeBatch(db());
-  batch.delete(doc(piecesOf(roomId, me), pieceId));
-  for (const l of links) if (l.pieceIds.includes(pieceId)) batch.delete(doc(linksOf(roomId, l.between), l.id));
-  for (const i of sheet) if (i.pieceId === pieceId) batch.delete(doc(sheetOf(roomId), i.id));
-  await send(batch.commit());
-}
-
-type LinkWords = { id: string; between: [string, string]; kind: LinkKind; pieceIds: [string, string]; note: string };
-/** Makes a link, or rewords one. Rewording asks the other person again. */
-export const saveLink = (roomId: string, { id, between, kind, pieceIds, note }: LinkWords, me: string) =>
-  send(setDoc(doc(linksOf(roomId, between), id), { kind, pieceIds, note: note.trim().slice(0, 300), answers: { [me]: true } }));
-/** Says yes or no to a link or a suggestion. If you both answer at once, both answers are kept. */
-export const answerLink = (roomId: string, { id, between, kind, pieceIds, note }: LinkWords, me: string, yes: boolean) =>
-  send(setDoc(doc(linksOf(roomId, between), id), { kind, pieceIds, note, answers: { [me]: yes } }, { merge: true }));
-
-export const addToSheet = (roomId: string, me: string, item: Omit<SheetItem, "id" | "authorId">) =>
-  send(setDoc(doc(sheetOf(roomId)), { ...item, pieceId: item.pieceId ?? "", authorId: me }));
-export const changeOnSheet = (roomId: string, itemId: string, change: Partial<Pick<SheetItem, "x" | "y" | "width" | "rotation" | "z" | "text">>) =>
-  send(updateDoc(doc(sheetOf(roomId), itemId), change));
-export const removeFromSheet = (roomId: string, itemId: string) => send(deleteDoc(doc(sheetOf(roomId), itemId)));

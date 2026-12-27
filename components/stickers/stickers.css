@@ -1,0 +1,30 @@
+/* The sheet of stickers, and making one from a photo. */
+.sticker-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.sticker-sheet li { position: relative; }
+.sticker-sheet li > button:first-child { display: grid; place-items: center; width: 100%; aspect-ratio: 1; min-height: 0; padding: 7px; border-color: transparent; border-radius: var(--soft); background: none; }
+.sticker-sheet li > button:first-child:hover { background: var(--haze); }
+.sticker-sheet img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; object-fit: contain; transition: rotate .25s, scale .25s cubic-bezier(.3, 1.6, .5, 1); }
+.sticker-sheet li > button:first-child > img { width: 100%; height: 100%; }
+.sticker-sheet button:hover img { rotate: -5deg; scale: 1.08; }
+.sticker-sheet li > .sticker-new:first-child { place-content: center; justify-items: center; gap: 4px; border: 2px dashed var(--edge); font-size: 13px; line-height: 1.2; text-align: center; }
+.sticker-forget { position: absolute; top: 0; right: 0; justify-content: center; width: 24px; min-height: 24px; padding: 0; border-radius: 50%; background: #fff; opacity: 0; }
+.sticker-sheet li:is(:hover, :focus-within) .sticker-forget { opacity: 1; }
+@media (hover: none) { .sticker-forget { opacity: 1; } }
+
+dialog:has(.maker) { width: min(520px, 94vw); }
+.maker { display: grid; gap: 10px; }
+.maker-drop { flex-direction: column; justify-content: center; gap: 10px; min-height: 230px; border: 2px dashed var(--edge); border-radius: var(--round); font-size: 18px; white-space: normal; }
+.maker-drop small { color: var(--muted); font-size: 14px; }
+.maker-view { position: relative; display: grid; place-items: center; height: min(260px, 34svh); padding: 10px; border-radius: var(--round); background: repeating-conic-gradient(#dfe7f7 0 25%, #f3f6fd 0 50%) 0 0 / 22px 22px; }
+.maker-view canvas { max-width: 100%; max-height: min(240px, calc(34svh - 20px)); }
+.maker-view[data-tap] canvas { cursor: crosshair; touch-action: none; }
+.maker-view p { position: absolute; margin: 0; padding: 8px 14px; border-radius: var(--pill); background: #fff; }
+.maker-cuts { display: flex; flex-wrap: wrap; gap: 6px; }
+.maker-cuts button[aria-pressed="true"] { background: var(--sky); color: var(--cocoa); }
+.maker-shape { width: 44px; padding: 9px; }
+.maker-shape svg { display: block; width: 100%; fill: currentColor; }
+.maker-reach { display: grid; gap: 4px; }
+.maker-tip { display: flex; align-items: center; justify-content: space-between; min-height: 32px; margin: 0; color: var(--muted); font-size: 15px; }
+.maker-edge { display: flex; align-items: center; gap: 8px; }
+.maker .actions { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .sticker-sheet img { transition: none; } }

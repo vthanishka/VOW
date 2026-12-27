@@ -71,6 +71,19 @@ export function duplicateBoard(library: Library, id: string): Library {
   return { ...library, boards: [...library.boards, copy] };
 }
 
+/** Keeps a copy of a room's board among your own. */
+export function keepBoard(library: Library, wanted: string, page: Pick<Board, "width" | "height" | "background">, elements: BoardElement[], images: ImageAsset[]): Library {
+  const taken = new Set(siblings(library, library.activeId).map((b) => b.name.toLowerCase()));
+  let name = wanted.slice(0, MAX_NAME_LENGTH);
+  for (let n = 2; taken.has(name.toLowerCase()); n++) name = `${wanted.slice(0, MAX_NAME_LENGTH - 4)} ${n}`;
+  const now = new Date().toISOString();
+  const board: Board = {
+    id: crypto.randomUUID(), workspaceId: library.activeId, name, width: page.width, height: page.height, background: page.background, createdAt: now, updatedAt: now,
+    elements: elements.map((e) => ({ ...e, id: crypto.randomUUID() })),
+  };
+  return { ...library, images: rememberImages(library, images), boards: [...library.boards, board] };
+}
+
 /** Moves a board to another workspace. */
 export function moveBoard(library: Library, id: string, workspaceId: string): Library {
   const board = requireBoard(library, id);

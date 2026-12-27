@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   ArrowDown, ArrowLeft, ArrowUp, ChevronDown, Copy, Download, Grid3x3, Hand, Images, Layers as LayersIcon, Magnet, Maximize, Minus, MousePointer2,
   PaintBucket, Pencil, Plus, Redo2, Scissors, Shapes, SlidersHorizontal, Star, StickyNote, Trash2, Type, Undo2, Users, X,
@@ -12,18 +12,22 @@ import { ColorField } from "@/components/editor/fields";
 import { ImagePanel } from "@/components/editor/image-panel";
 import { Inspector } from "@/components/editor/inspector";
 import { fitText, loadFonts } from "@/components/editor/text";
-import { useBoard } from "@/components/editor/use-board";
+import { useBoard, type Editor } from "@/components/editor/use-board";
 import { Layers } from "@/components/editor/layers";
 import { Menu } from "@/components/menu";
+import { StickerPicker } from "@/components/stickers/sticker-picker";
 import { Parts } from "@/components/parts";
 import { renameBoard } from "@/lib/boards";
 import { elementLabel } from "@/lib/element-label";
+import { FONTS } from "@/lib/fonts";
 import { FRAMES } from "@/lib/frames";
+import { countKept } from "@/lib/images/used";
 import { materialParts, MATERIALS, PAPERS, paperParts } from "@/lib/materials";
 import { UserError } from "@/lib/names";
 import { pictureToPdf } from "@/lib/pdf";
 import { isOneOf, useRemembered } from "@/lib/remember";
-import { STICKERS } from "@/lib/stickers";
+import { SHAPES } from "@/lib/shapes";
+import type { PhotoSticker } from "@/lib/stickers";
 import type { Board, BoardElement, FontName, ImageAsset, Library } from "@/lib/types";
 import { saveUpload } from "@/lib/uploads";
 import "./editor.css";
@@ -50,10 +54,13 @@ type PanelName = (typeof PANELS)[number][0];
 /** The images sit in a card at the side, so on wide screens they can stay open while pictures are added. */
 const isWide = () => innerWidth > 900;
 const NOTE_COLORS = ["#ffdf6b", "#ffa9cb", "#bfe0c4", "#b4cdf6", "#ffffff"];
+/** How big each font starts, as a share of the board, in the same order as FONTS. */
+const TEXT_SIZES = [0.1, 0.028, 0.06, 0.09, 0.09, 0.09, 0.09, 0.11, 0.045, 0.08, 0.07, 0.11, 0.07];
 const onOff = isOneOf("on", "off");
 
 type Point = { x: number; y: number };
 
+/** One of your own boards. */
 export default function BoardEditor({ board, library, startWith }: {
   board: Board;
   library: Library;
@@ -61,6 +68,39 @@ export default function BoardEditor({ board, library, startWith }: {
   startWith: string | null;
 }) {
   const editor = useBoard(board, library.images);
+  const [renaming, setRenaming] = useState(false);
+  return (
+    <EditorScreen board={board} library={library} editor={editor} startWith={startWith}
+      status={{ saving: "Saving…", saved: "Saved in this browser", problem: editor.problem ?? "" }[editor.status]}
+      start={<>
+        <Link href="/boards?all" className="icon-button" aria-label="All boards" title="All boards"><ArrowLeft size={18} aria-hidden /></Link>
+        <h1>{board.name}</h1>
+        <button type="button" className="icon-button" aria-label="Rename board" title="Rename" onClick={() => setRenaming(true)}><Pencil size={15} aria-hidden /></button>
+      </>}
+      actions={<Link href={`/rooms?board=${board.id}`} className="button share-link"><Users size={16} aria-hidden /> Make it with friends</Link>}>
+      {renaming && (
+        <FormDialog title="Rename board" submitLabel="Save" onClose={() => setRenaming(false)} change={(l, form) => renameBoard(l, board.id, nameFrom(form))} onDone={() => {}}>
+          <NameField defaultValue={board.name} />
+        </FormDialog>
+      )}
+    </EditorScreen>
+  );
+}
+
+/** The whole editor. Your own boards and a room's live board both use it, and differ only in where the work is kept. */
+export function EditorScreen({ board, library, editor, startWith = null, start, status, actions, children }: {
+  board: Board;
+  library: Library;
+  editor: Editor;
+  startWith?: string | null;
+  /** The left end of the top bar: the way back, and the name. */
+  start: ReactNode;
+  status: ReactNode;
+  /** What sits beside Download. */
+  actions: ReactNode;
+  /** Windows that open over the editor. */
+  children?: ReactNode;
+}) {
   const { elements, background, images, edit, editElements } = editor;
   const canvas = useRef<CanvasControls>(null);
   const [ready, setReady] = useState(false);
@@ -70,7 +110,8 @@ export default function BoardEditor({ board, library, startWith }: {
   const [picked, setPicked] = useState<string[]>(startWith ? [startWith] : []);
   const [found, setFound] = useState<ImageAsset[]>([]);
   const [source, setSource] = useState(library.saved.length ? "saved" : "search");
-  const [renaming, setRenaming] = useState(false);
+  const [paperColor, setPaperColor] = useState<string | null>(null);
+  const [shapeColor, setShapeColor] = useState("#b4cdf6");
   const [hand, setHand] = useState(false);
   const [lockRatio, setLockRatio] = useState(true);
   const [snap, setSnap] = useRemembered<"on" | "off">("vow:editor:snap", "on", onOff);
@@ -100,12 +141,12 @@ export default function BoardEditor({ board, library, startWith }: {
     setSideSheet(false);
   }
 
-  /** Adds an item around a point, or near the middle, stepping along so new items don't hide each other. */
+  /** Adds an item around a point, or round the middle in a widening swirl, so new items don't hide each other. */
   function add(width: number, height: number, make: (placed: Omit<BoardElement, "type">) => BoardElement, at?: Point) {
     const id = crypto.randomUUID();
     edit((c) => {
-      const step = at ? 0 : ((c.elements.length % 7) - 3) * Math.min(board.width, board.height) * 0.03;
-      const centre = at ?? { x: board.width / 2 + step, y: board.height / 2 + step };
+      const n = c.elements.length, turn = n * 2.4, far = n ? Math.min(board.width, board.height) * (0.1 + 0.055 * (n % 5)) : 0;
+      const centre = at ?? { x: board.width / 2 + Math.cos(turn) * far * 1.25, y: board.height / 2 + Math.sin(turn) * far };
       const element = fitText(make({
         id, x: Math.round(centre.x - width / 2), y: Math.round(centre.y - height / 2), width, height,
         rotation: 0, opacity: 1, locked: false, hidden: false,
@@ -118,9 +159,10 @@ export default function BoardEditor({ board, library, startWith }: {
     setPanel((open) => (open === "images" && isWide() ? open : null));
   }
 
-  function addImage(image: ImageAsset, at?: Point) {
+  function addImage(image: ImageAsset, at?: Point, share = 0.42) {
     editor.addImage(image);
-    const scale = Math.min((board.width * 0.42) / image.width, (board.height * 0.42) / image.height);
+    countKept([image]);
+    const scale = Math.min((board.width * share) / image.width, (board.height * share) / image.height);
     add(Math.round(image.width * scale), Math.round(image.height * scale), (placed) => ({ ...placed, type: "image", imageId: image.id }), at);
   }
 
@@ -143,6 +185,11 @@ export default function BoardEditor({ board, library, startWith }: {
     add(Math.round(board.width * 0.6), size, (placed) => ({
       ...placed, type: "text", text, font, fontSize: Math.round(size), italic: false, align: "center", color: "#493024",
     }));
+  }
+
+  function addSticker(sticker: PhotoSticker) {
+    const scale = (unit * 0.24) / Math.max(sticker.width, sticker.height);
+    add(Math.round(sticker.width * scale), Math.round(sticker.height * scale), (placed) => ({ ...placed, type: "sticker", sticker: sticker.id, color: "#ffffff" }));
   }
 
   function remove() {
@@ -218,14 +265,11 @@ export default function BoardEditor({ board, library, startWith }: {
   }, []);
 
   const myCollections = library.collections.filter((c) => c.workspaceId === board.workspaceId && c.imageIds.length > 0);
-  const status = { saving: "Saving…", saved: "Saved in this browser", problem: editor.problem ?? "" }[editor.status];
 
   return (
     <div className="editor" data-side={side} data-side-sheet={sideSheet || undefined}>
       <div className="editor-bar">
-        <Link href="/boards?all" className="icon-button" aria-label="All boards" title="All boards"><ArrowLeft size={18} aria-hidden /></Link>
-        <h1>{board.name}</h1>
-        <button type="button" className="icon-button" aria-label="Rename board" title="Rename" onClick={() => setRenaming(true)}><Pencil size={15} aria-hidden /></button>
+        {start}
         <span role="status" className={editor.status === "problem" ? "save-status error" : "save-status"}>{status}</span>
         {editor.status === "problem" && <button type="button" onClick={editor.save}>Try again</button>}
         <span className="editor-tools">
@@ -234,7 +278,7 @@ export default function BoardEditor({ board, library, startWith }: {
           <button type="button" className="icon-button" aria-label="Zoom out" title="Zoom out" onClick={() => canvas.current?.zoomBy(1 / 1.25)}><Minus size={18} aria-hidden /></button>
           <button type="button" className="icon-button" aria-label="Fit board to screen" title="Fit to screen" onClick={() => canvas.current?.fit()}><Maximize size={16} aria-hidden /></button>
           <button type="button" className="icon-button" aria-label="Zoom in" title="Zoom in" onClick={() => canvas.current?.zoomBy(1.25)}><Plus size={18} aria-hidden /></button>
-          <Link href={`/rooms?board=${board.id}`} className="button share-link"><Users size={16} aria-hidden /> Share in a Room</Link>
+          {actions}
           <Menu label="Download" className="download-menu" button={<><Download size={16} aria-hidden /> Download</>}>
             <button type="button" onClick={() => void download("PNG")}>Picture (PNG)</button>
             <button type="button" onClick={() => void download("PDF")}>Document (PDF)</button>
@@ -281,14 +325,15 @@ export default function BoardEditor({ board, library, startWith }: {
           <div className="panel-top"><h2>{PANELS.find(([id]) => id === panel)?.[1]}</h2><button type="button" className="icon-button" aria-label="Close panel" onClick={() => setPanel(null)}><X size={18} aria-hidden /></button></div>
           {/* Kept in place so a search isn't lost when looking at another panel. */}
           <div hidden={panel !== "images"}>
-            <ImagePanel library={library} workspaceId={board.workspaceId} source={source} onSource={setSource} found={found} onFound={setFound} onAdd={addImage} />
+            <ImagePanel library={library} workspaceId={board.workspaceId} source={source} onSource={setSource} found={found} onFound={setFound} onAdd={(image) => addImage(image)} />
           </div>
           {panel === "text" && (
             <div className="text-choices">
-              <button type="button" className="as-heading" onClick={() => addText("A lovely title", "serif", unit * 0.1)}>Add a title</button>
-              <button type="button" className="as-subheading" onClick={() => addText("Something to look forward to", "serif", unit * 0.045)}>Add a line</button>
-              <button type="button" onClick={() => addText("Write a few words here.", "sans", unit * 0.028)}>Add small text</button>
-              <button type="button" className="as-hand" onClick={() => addText("written by hand", "hand", unit * 0.06)}>Add handwriting</button>
+              {FONTS.map((f, i) => (
+                <button key={f.id} type="button" aria-label={`Add ${f.label.toLowerCase()} words`} onClick={() => addText(f.sample, f.id, unit * TEXT_SIZES[i])}>
+                  <span style={{ fontFamily: `var(--font-${f.id})` }}>{f.sample}</span><small>{f.label}</small>
+                </button>
+              ))}
               <p className="muted">Double-click words on the board to change them.</p>
             </div>
           )}
@@ -304,18 +349,7 @@ export default function BoardEditor({ board, library, startWith }: {
               )))}
             </ul>
           )}
-          {panel === "stickers" && (
-            <ul className="shape-choices">
-              {STICKERS.map((s) => (
-                <li key={s.id}>
-                  <button type="button" aria-label={`Add ${s.label.toLowerCase()}`} title={s.label}
-                    onClick={() => add(Math.round(unit * 0.16), Math.round(unit * 0.16), (placed) => ({ ...placed, type: "sticker", sticker: s.id, color: "#c4122f" }))}>
-                    <svg viewBox="0 0 100 100" aria-hidden><path d={s.path} /></svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+          {panel === "stickers" && <StickerPicker library={library} onPick={addSticker} onMine={(image) => addImage(image, undefined, 0.24)} />}
           {panel === "frames" && (
             <>
               <p className="muted">{selected.some((e) => e.type === "image") ? "Choose a frame for the selected photo." : "Select a photo on the board first, then choose its frame."}</p>
@@ -330,31 +364,47 @@ export default function BoardEditor({ board, library, startWith }: {
             </>
           )}
           {panel === "materials" && (
-            <ul className="material-choices">
-              {MATERIALS.map((m) => {
-                const width = Math.round(unit * m.width), height = Math.round(unit * m.height);
-                return (
-                  <li key={m.id}>
-                    <button type="button" aria-label={`Add ${m.label.toLowerCase()}`} onClick={() => add(width, height, (placed) => ({ ...placed, type: "material", material: m.id, color: m.color }))}>
-                      <svg viewBox={`0 0 ${m.width * 800} ${m.height * 800}`} aria-hidden><Parts parts={materialParts(m.id, m.width * 800, m.height * 800, m.color)} /></svg>
-                      {m.label}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
+            <>
+              <ColorField label="Colour" value={paperColor ?? ""} onChange={(color) => {
+                setPaperColor(color);
+                // Whatever paper or tape is selected changes too.
+                const papers = selected.filter((e) => e.type === "material" && !e.locked).map((e) => e.id);
+                if (papers.length) editElements(papers, (e) => (e.type === "material" ? { ...e, color } : e), burst("paper"));
+              }} />
+              {paperColor && <button type="button" className="own-colours" onClick={() => setPaperColor(null)}>Back to their own colours</button>}
+              <ul className="material-choices">
+                {MATERIALS.map((m) => {
+                  const width = Math.round(unit * m.width), height = Math.round(unit * m.height), color = paperColor ?? m.color;
+                  return (
+                    <li key={m.id}>
+                      <button type="button" aria-label={`Add ${m.label.toLowerCase()}`} onClick={() => add(width, height, (placed) => ({ ...placed, type: "material", material: m.id, color }))}>
+                        <svg viewBox={`0 0 ${m.width * 800} ${m.height * 800}`} aria-hidden><Parts parts={materialParts(m.id, m.width * 800, m.height * 800, color)} /></svg>
+                        {m.label}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
           {panel === "shapes" && (
-            <ul className="shape-choices">
-              {(["rectangle", "ellipse"] as const).map((shape) => (
-                <li key={shape}>
-                  <button type="button" aria-label={shape === "ellipse" ? "Add circle" : "Add rectangle"} title={shape === "ellipse" ? "Circle" : "Rectangle"}
-                    onClick={() => add(Math.round(unit * 0.3), Math.round(unit * 0.3), (placed) => ({ ...placed, type: "shape", shape, color: "#b4cdf6" }))}>
-                    <svg viewBox="0 0 100 100" aria-hidden>{shape === "ellipse" ? <circle cx="50" cy="50" r="42" /> : <rect x="8" y="8" width="84" height="84" />}</svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ColorField label="Colour" value={shapeColor} onChange={(color) => {
+                setShapeColor(color);
+                const shapes = selected.filter((e) => e.type === "shape" && !e.locked).map((e) => e.id);
+                if (shapes.length) editElements(shapes, (e) => (e.type === "shape" ? { ...e, color } : e), burst("shape"));
+              }} />
+              <ul className="shape-choices" style={{ "--fill": shapeColor } as CSSProperties}>
+                {SHAPES.map((s) => (
+                  <li key={s.id}>
+                    <button type="button" aria-label={`Add ${s.label.toLowerCase()}`} title={s.label}
+                      onClick={() => add(Math.round(unit * 0.3), Math.round(unit * 0.3), (placed) => ({ ...placed, type: "shape", shape: s.id, color: shapeColor }))}>
+                      <svg viewBox="0 0 100 100" aria-hidden>{s.path ? <path d={s.path} /> : s.id === "ellipse" ? <circle cx="50" cy="50" r="46" /> : <rect x="6" y="6" width="88" height="88" />}</svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
           {panel === "background" && (
             <>
@@ -412,11 +462,7 @@ export default function BoardEditor({ board, library, startWith }: {
         <Layers elements={elements} images={images} selected={ids} onSelect={setPicked} onMove={moveTo} onChange={(id, change) => editElements([id], change)} />
       </aside>
 
-      {renaming && (
-        <FormDialog title="Rename board" submitLabel="Save" onClose={() => setRenaming(false)} change={(l, form) => renameBoard(l, board.id, nameFrom(form))} onDone={() => {}}>
-          <NameField defaultValue={board.name} />
-        </FormDialog>
-      )}
+      {children}
     </div>
   );
 }

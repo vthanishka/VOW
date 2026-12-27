@@ -7,6 +7,8 @@ import { drawSample } from "./sample.ts";
 import { CATEGORIES, parseSearch, ProviderError, searchToQuery } from "./search.ts";
 import { STARTER_PHOTOS } from "./starter-photos.ts";
 import { starterProvider } from "./starter.ts";
+import { countUse, unsplashProvider } from "./unsplash.ts";
+import { mainWords } from "./used.ts";
 
 const search = (query = "") => parseSearch(new URLSearchParams(query));
 
@@ -132,4 +134,74 @@ test("vision-board ideas: short versions work, and other searches are left alone
   assert.equal(relatedTo("Paris aesthetic")[0], "Paris cafés");
   assert.ok(!relatedTo("paris cafés").includes("Paris cafés"));
   assert.deepEqual(relatedTo("zebra"), []);
+});
+
+/** Stands in for Unsplash. `total` decides how many photos each search finds. */
+function fakeUnsplash(total: (query: string) => number, status = 200) {
+  const asked: { url: URL; init: RequestInit }[] = [];
+  const fetcher = (async (address: string, init: RequestInit) => {
+    const url = new URL(address), query = url.searchParams.get("query") ?? "", n = total(query);
+    asked.push({ url, init });
+    const results = Array.from({ length: Math.min(n, 30) }, (_, i) => ({
+      id: `${query}-${url.searchParams.get("page")}-${i}`, width: 3000, height: 4000, color: null, description: null, alt_description: "a phone on a desk",
+      urls: { raw: "https://images.unsplash.com/photo-1?ixid=abc" }, user: { name: "Ana", links: { html: "https://unsplash.com/@ana" } },
+      links: { html: "https://unsplash.com/photos/1", download_location: "https://api.unsplash.com/photos/1/download?ixid=abc" },
+    }));
+    return new Response(JSON.stringify({ total: n, total_pages: Math.ceil(n / 30), results }), { status });
+  }) as unknown as typeof fetch;
+  return { asked, fetcher, provider: unsplashProvider("secret", fetcher) };
+}
+
+test("Unsplash finds what was typed, credits it, and keeps its tracking code", async () => {
+  const { asked, provider } = fakeUnsplash(() => 90);
+  const result = await provider.search(search("q=iphone&page=2"));
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].url.searchParams.get("query"), "iphone");
+  assert.equal(new Headers(asked[0].init.headers).get("Authorization"), "Client-ID secret");
+  const [image] = result.images;
+  assert.deepEqual([result.images.length, result.nextPage, image.title], [30, 3, "A phone on a desk"]);
+  assert.match(image.thumbUrl, /\?ixid=abc&w=500/);
+  assert.match(image.sourceUrl!, /utm_source=vow&utm_medium=referral$/);
+  assert.match(image.creatorUrl!, /utm_source=vow/);
+  assert.equal(JSON.stringify(result).includes("secret"), false);
+});
+
+test("a search that finds little is tried again with fewer words", async () => {
+  const { asked, provider } = fakeUnsplash((query) => (query === "internship" ? 40 : 2));
+  assert.equal((await provider.search(search("q=my+first+internship&category=food"))).images.length, 30);
+  assert.deepEqual(asked.map((a) => a.url.searchParams.get("query")), ["my first internship food", "my first internship", "first internship", "internship"]);
+});
+
+test("the front page mixes three searches, and the next page brings three others", async () => {
+  const { asked, provider } = fakeUnsplash(() => 60);
+  const first = await provider.search(search()), second = await provider.search(search("page=2"));
+  assert.equal(first.images.length, 90);
+  assert.equal(new Set(first.images.slice(0, 3).map((i) => i.id.split("-")[0])).size, 3);
+  assert.equal(new Set(asked.map((a) => a.url.searchParams.get("query"))).size, 6);
+  assert.equal(new Set([...first.images, ...second.images].map((i) => i.id)).size, 180);
+});
+
+test("Unsplash problems are recognised, and only Unsplash is ever sent the key", async () => {
+  for (const [status, message] of [[401, /key/], [403, /limit/], [500, /problem/]] as const) {
+    await assert.rejects(fakeUnsplash(() => 1, status).provider.search(search("q=a")), (e) => e instanceof ProviderError && message.test(e.message));
+  }
+  const { asked, fetcher } = fakeUnsplash(() => 1);
+  assert.equal(await countUse("https://api.unsplash.com/photos/a_b-1/download?ixid=M3w%3D&x=1", "secret", fetcher), true);
+  for (const bad of ["https://evil.example/photos/1/download", "https://api.unsplash.com.evil.example/photos/1/download", "https://api.unsplash.com/me", "http://api.unsplash.com/photos/1/download", "undefined"]) {
+    assert.equal(await countUse(bad, "secret", fetcher), false);
+  }
+  assert.equal(asked.length, 1);
+});
+
+test("our own photos always answer with at least ten that suit the search", async () => {
+  for (const query of ["iphone", "internship", "gym", "kitchen", "saree", "car", "dog", "college", "matcha", "ceo"]) {
+    const { matches = 0, close = 0, images } = await starterProvider.search(search(`q=${query}`));
+    assert.ok(matches + close >= 10 && images.length >= 25, query);
+  }
+  assert.equal((await starterProvider.search(search("q=zzzz"))).close, 0);
+});
+
+test("a photo's title is cut down to the words that say what it shows", () => {
+  assert.equal(mainWords("A woman standing in front of the Eiffel Tower in Paris"), "front eiffel tower");
+  assert.equal(mainWords(""), "");
 });

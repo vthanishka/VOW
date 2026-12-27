@@ -26,9 +26,15 @@
 .chips a:hover { background: var(--haze); text-decoration: none; }
 .chips a[aria-current] { background: var(--cocoa); color: #fff; text-decoration: none; }
 .wall .idea-links { margin-bottom: 14px; }
-.wall .match-count { margin: 0 0 12px; }
+.wall .match-count { margin: 4px 12px 12px; }
 .masonry { display: flex; align-items: flex-start; gap: 14px; }
 .masonry .card, .masonry .idea-card { margin-bottom: 14px; }
+/* Photos rise into place as they scroll in. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    :is(.masonry, .shelf) .card { animation: pin-in linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+  }
+}
 .idea-card { display: grid; gap: 7px; padding: 22px 20px 24px; border-radius: var(--round); background: var(--haze); color: var(--cocoa); }
 .idea-card h2 { margin-bottom: 6px; color: inherit; font-size: 27px; line-height: 1.1; }
 .idea-card a { width: fit-content; color: inherit; font-size: 15px; line-height: 1.35; text-decoration-thickness: 1px; text-decoration-color: #0000; text-underline-offset: 4px; transition: text-decoration-color .2s; }
@@ -44,13 +50,14 @@
   :is(.masonry, .shelf) .credit a { pointer-events: auto; }
   :is(.masonry, .shelf) .card:is(:hover, :focus-within) .credit { opacity: 1; }
   .shelf .credit { padding-left: 42px; }
+  /* Everything here is saved already, so its mark can wait until you point at a photo. */
+  .shelf .card-photo:not(:hover, :focus-within) .save-button { opacity: 0; }
 }
 
 /* Saved: folders on one side, photos on the other. */
 .two-panes { display: grid; gap: 24px; }
 .folder-pane { padding: 20px; background: linear-gradient(170deg, var(--haze), #cfe0fc); }
 .folder-pane .folders { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 8px; }
-.two-panes .shelf { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 18px 14px; }
 
 /* Boards and workspaces lie on the blue mat. */
 .board-wall { position: relative; padding: 34px; }

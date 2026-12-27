@@ -1,14 +1,17 @@
 import type { ImageAsset } from "../types.ts";
+import { nearWords } from "./near.ts";
 import { CATEGORIES, type ImageProvider } from "./search.ts";
 import { STARTER_PHOTOS, type StarterPhoto } from "./starter-photos.ts";
 
 /**
- * Searches the photos that come with VOW. Used until a Pexels key is added.
- * Photos that fit the words and the category come first and the rest follow, so
- * a small category still fills the page. `matches` says how many really fit.
+ * Searches the photos that come with VOW. Used without a photo key, and whenever the photo source is resting.
+ * Photos that fit the words and the category come first, then the closest ones when few fit, then the rest,
+ * so a page is always full. `matches` counts the first group and `close` the second.
  */
 
 const PAGE_SIZE = 40;
+/** With fewer real matches than this, the closest photos follow them. */
+const ENOUGH = 14, MOST_CLOSE = 24;
 const FILLER = new Set(["a", "an", "and", "the", "of", "in", "on", "at", "for", "with", "to", "my", "photo", "photos", "picture", "pictures", "image", "images", "aesthetic", "ideas", "inspo", "inspiration", "vision", "board", "dream"]);
 
 /** Lower case, no accents, and "berries", "dresses" and "books" in the singular. */
@@ -57,21 +60,26 @@ export const starterProvider: ImageProvider = {
   async search({ query, category, orientation, color, page }) {
     const asked = wordsIn(query).filter((word) => !FILLER.has(word));
     const fits = (word: string, words: string[]) => words.some((w) => w === word || (word.length > 3 && w.startsWith(word)));
+    const near = query ? [...new Set(wordsIn(nearWords(query)))] : [];
     const ranked = PHOTOS
       .filter(({ photo }) =>
         (!orientation || orientationOf(photo) === orientation) &&
         (!color || photo.color === color))
       .map(({ photo, words }) => {
         const score = asked.filter((word) => fits(word, words)).length, inside = !category || photo.category === category;
-        return { photo, score, inside, matches: inside && (score > 0 || !query) };
+        // Earlier words in the list suit the search better.
+        const nearness = near.reduce((sum, word, i) => sum + (fits(word, words) ? 1 / (i + 2) : 0), 0);
+        return { photo, score, inside, nearness, matches: inside && (score > 0 || !query) };
       })
-      .sort((a, b) => Number(b.matches) - Number(a.matches) || b.score - a.score || Number(b.inside) - Number(a.inside));
+      .sort((a, b) => Number(b.matches) - Number(a.matches) || b.score - a.score || (b.matches ? 0 : b.nearness - a.nearness) || Number(b.inside) - Number(a.inside));
+    const matches = ranked.filter((r) => r.matches).length;
+    const close = matches >= ENOUGH ? 0 : Math.min(MOST_CLOSE, ranked.filter((r) => !r.matches && r.nearness > 0).length);
     const end = page * PAGE_SIZE;
     return {
       images: ranked.slice(end - PAGE_SIZE, end).map(({ photo }) => toAsset(photo)),
       total: ranked.length,
       nextPage: end < ranked.length ? page + 1 : null,
-      ...((query || category) && { matches: ranked.filter((r) => r.matches).length }),
+      ...((query || category) && { matches, close }),
     };
   },
 };

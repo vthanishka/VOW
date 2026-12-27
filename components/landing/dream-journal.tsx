@@ -7,7 +7,12 @@ import hand from "@/public/desk/hand.webp";
 import journal from "@/public/desk/journal.webp";
 
 /** What the hand writes until someone types a dream of their own. */
-const PAGES = [["a flat in paris", "learn to surf", "say yes more"], ["my own studio", "tokyo in spring", "call mum weekly"], ["run a 10k", "a lake house", "be so proud"]];
+const PAGES = [
+  ["glowing skin era", "crack my exams", "sleep by 11"],
+  ["get an internship", "gym, 4x a week", "make mummy proud"],
+  ["my dream college", "long healthy hair", "my first salary"],
+  ["speak up more", "eat well, feel good", "a job i love"],
+];
 /** The most that fits on the page. */
 const LONGEST = 54;
 

@@ -122,8 +122,8 @@ a.thing:is(:hover, :focus-visible) .thing-body { transform: translateY(-9px) rot
 .goals { position: absolute; top: 17.5cqw; left: 53.4cqw; width: 32.5cqw; color: #7a1530; font: 700 4.75cqw/6.4cqw var(--hand); text-align: left; overflow-wrap: anywhere; white-space: pre-wrap; transition: opacity .6s; }
 .goals[data-turning] { opacity: 0; }
 .nib { display: inline-block; width: 0; }
-/* How far the hand is from where it was photographed: its nib was 55.3% across and 24% of the width down. */
-.arm { position: absolute; top: 14.87cqw; left: 55.05cqw; width: 44.88cqw; transform: translate(calc((var(--to-x, .534) - .553) * 100cqw), calc((var(--to-y, .22) - .2405) * 100cqw)); filter: drop-shadow(-6px 12px 8px #1201074d); transition: transform .13s linear; }
+/* The nib is the top left corner of the picture, so the hand starts where the nib is: 55.3% across, 24% of the width down. */
+.arm { position: absolute; top: 24cqw; left: 55.2cqw; width: 50cqw; transform: translate(calc((var(--to-x, .534) - .553) * 100cqw), calc((var(--to-y, .22) - .2405) * 100cqw)); filter: drop-shadow(-6px 12px 8px #1201074d); transition: transform .13s linear; }
 .arm[data-resting] { transform: translate(9cqw, 13cqw) rotate(4deg); transition: transform .8s cubic-bezier(.4, 0, .2, 1); }
 .arm img { display: block; width: 100%; height: auto; }
 

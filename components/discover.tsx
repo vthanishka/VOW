@@ -101,9 +101,8 @@ function Results({ query }: { query: string }) {
 
   const images = result?.images ?? [];
   // The starter photos put real matches first and other ideas after them.
-  const matches = result?.matches;
-  const asked = parseSearch(new URLSearchParams(query)), words = asked.query;
-  const category = asked.category && CATEGORIES.find((c) => c.id === asked.category)?.label;
+  const words = parseSearch(new URLSearchParams(query)).query;
+  const matches = result?.matches, wanted = matches === undefined ? images.length : matches + (result?.close ?? 0);
 
   return (
     <>
@@ -112,16 +111,10 @@ function Results({ query }: { query: string }) {
       {status === "ready" && images.length === 0 && (
         <Empty title="No images found">That search didn’t eat. Try fewer words, or <Link href="/discover">start again</Link>.</Empty>
       )}
-      {matches !== undefined && images.length > 0 && (
-        <p className="match-count">
-          {matches === 0
-            ? <>None of the {category || "starter"} photos match “{words}”, so here are some others.</>
-            : <>{matches} {matches === 1 ? "photo" : "photos"}{category && ` in ${category}`}{words && <> {matches === 1 ? "matches" : "match"} “{words}”</>}.</>}
-        </p>
-      )}
-      {matches ? <Masonry images={images.slice(0, matches)} actions={tools.card} onOpen={tools.open} /> : null}
-      {matches && images.length > matches ? <h2 className="more-heading">More to explore</h2> : null}
-      <Masonry images={images.slice(matches ?? 0)} actions={tools.card} onOpen={tools.open} between={query ? undefined : IDEA_CARDS} />
+      {words && matches === 0 && images.length > 0 && <p className="match-count">No exact match for “{words}” in VOW’s own photos yet, so here’s {wanted ? "the closest" : "something else"}.</p>}
+      {wanted > 0 && <Masonry images={images.slice(0, wanted)} actions={tools.card} onOpen={tools.open} between={query ? undefined : IDEA_CARDS} />}
+      {wanted > 0 && images.length > wanted && <h2 className="more-heading">More to explore</h2>}
+      {images.length > wanted && <Masonry images={images.slice(wanted)} actions={tools.card} onOpen={tools.open} />}
       {status === "loading" && !images.length && <MasonrySkeleton />}
 
       <div className="results-end">
@@ -134,7 +127,8 @@ function Results({ query }: { query: string }) {
         )}
         {nextPage && <button ref={moreRef} type="button" onClick={() => setPage(nextPage)}>Load more</button>}
         {status === "ready" && !nextPage && images.length > 0 && <p className="muted">That’s everything: {images.length} images.</p>}
-        {result?.provider === "starter" && <p className="muted">These are the photos that come with VOW.</p>}
+        {result?.provider === "starter" && <p className="muted">{result.resting ? "The photo search is catching its breath, so these are VOW’s own photos. Try again in a bit." : "These are the photos that come with VOW."}</p>}
+        {result?.provider === "unsplash" && <p className="muted">Photos from <a href="https://unsplash.com/?utm_source=vow&utm_medium=referral" target="_blank" rel="noreferrer">Unsplash</a></p>}
         {result?.provider === "pexels" && <p className="muted"><a href="https://www.pexels.com" target="_blank" rel="noreferrer">Photos provided by Pexels</a></p>}
       </div>
       {tools.ui}

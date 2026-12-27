@@ -2,17 +2,16 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { AccountGate, type SignedIn } from "@/components/account/account-gate";
-import { Dialog } from "@/components/dialog";
-import { Notice } from "@/components/library-gate";
+import { BoardPreview } from "@/components/board-preview";
 import { PageTop } from "@/components/page-top";
-import { Steps } from "./steps";
-import { namesOf, othersIn, roomMessage, roomStatus, type Room } from "@/lib/rooms";
-import { createRoom, watchRooms } from "@/lib/rooms-store";
+import { namesOf, othersIn, roomMessage, type Room } from "@/lib/rooms";
+import { readBoard, watchRooms } from "@/lib/rooms-store";
+import type { Board, Library } from "@/lib/types";
 import { useAccount } from "@/lib/use-account";
-import { useLibrary } from "@/lib/use-library";
-import { useTask } from "./use-task";
+import { MakeRoom } from "./make-room";
+import { Steps } from "./steps";
 import "./rooms.css";
 
 export function Rooms() {
@@ -28,66 +27,55 @@ export function Rooms() {
   );
 }
 
-const NOTE = "Nothing shows until you’ve said yes to each other.";
-
 function RoomList({ me }: { me: SignedIn }) {
   const router = useRouter();
   const [rooms, setRooms] = useState<Room[] | null>(null);
   const [problem, setProblem] = useState("");
-  const [creating, setCreating] = useState(false);
-  const { working, notice, run } = useTask();
   const boardId = useSearchParams().get("board");
-  const library = useLibrary();
-  const board = library.status === "ready" ? library.library.boards.find((b) => b.id === boardId) : undefined;
-  const to = (id: string) => `/rooms/${id}${board ? `?board=${board.id}` : ""}`;
+  // Coming from one of your boards means you want to make it with friends.
+  const [creating, setCreating] = useState(Boolean(boardId));
 
   useEffect(() => watchRooms(me.id, (found) => { setRooms(found); setProblem(""); }, (error) => setProblem(roomMessage(error))), [me.id]);
 
-  function create(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const name = String(new FormData(event.currentTarget).get("name"));
-    void run(async () => router.push(to(await createRoom(me, name))));
+  function close() {
+    setCreating(false);
+    if (boardId) router.replace("/rooms");
   }
 
   return (
     <>
-      <PageTop title="Rooms" note={rooms?.length ? NOTE : undefined}>{(rooms === null || rooms.length > 0) && <button type="button" className="primary" onClick={() => setCreating(true)}>Make a room</button>}</PageTop>
-      {board && <p className="banner">Sharing from “{board.name}”. Make a room, or open one below. You’ll choose exactly which pieces to show.</p>}
+      <PageTop title="Rooms" note={rooms?.length ? "One board, all your friends, at the same time." : undefined}>{rooms && rooms.length > 0 && <button type="button" className="primary" onClick={() => setCreating(true)}>Make a room</button>}</PageTop>
       {problem ? <p role="alert" className="error">{problem}</p> : !rooms && <p role="status">Loading your rooms…</p>}
-      {rooms?.length === 0 && (
-        <Steps><button type="button" className="primary" onClick={() => setCreating(true)}>Make your first room</button><p>No rooms yet</p></Steps>
-      )}
+      {rooms?.length === 0 && <Steps><button type="button" className="primary" onClick={() => setCreating(true)}>Make your first room</button></Steps>}
       {rooms && rooms.length > 0 && (
         <div className="pane board-wall mat mat-blue">
-          <ul className="room-list">
-            {rooms.map((room) => {
-              const others = othersIn(room, me.id);
-              return (
-                <li key={room.id}>
-                  <Link href={to(room.id)}>
-                    <strong>{room.name}</strong>
-                    <span>{others.length ? `With ${namesOf(room, others)}` : "Just you so far"}</span>
-                    <span className="muted">{roomStatus(room, me.id)}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <ul className="room-list">{rooms.map((room) => <RoomCard key={room.id} room={room} me={me.id} />)}</ul>
         </div>
       )}
-      {creating && (
-        <Dialog title="Make a room" onClose={() => setCreating(false)}>
-          <form onSubmit={create}>
-            <label htmlFor="room-name">Name, if you’d like one</label>
-            <input id="room-name" name="name" autoFocus autoComplete="off" maxLength={60} placeholder="Our room" />
-            <Notice notice={notice} />
-            <div className="actions">
-              <button type="button" onClick={() => setCreating(false)}>Cancel</button>
-              <button type="submit" className="primary" disabled={working}>{working ? "Making it…" : "Make room"}</button>
-            </div>
-          </form>
-        </Dialog>
-      )}
+      {creating && <MakeRoom me={me} startWith={boardId} onClose={close} />}
     </>
+  );
+}
+
+/** A room, with a picture of its board as it is right now. */
+function RoomCard({ room, me }: { room: Room; me: string }) {
+  const [look, setLook] = useState<{ board: Board; images: Library["images"] } | null>(null);
+  const { id, name } = room;
+  useEffect(() => {
+    let current = true;
+    readBoard(id).then(({ page, elements, images }) => {
+      if (current) setLook({ board: { id, name, workspaceId: "", createdAt: "", updatedAt: "", ...page, elements }, images });
+    }, () => {}); // The card works without its picture.
+    return () => { current = false; };
+  }, [id, name]);
+  const others = othersIn(room, me);
+  return (
+    <li>
+      <Link href={`/rooms/${id}`}>
+        <span className="room-look">{look && <BoardPreview {...look} />}</span>
+        <strong>{name}</strong>
+        <span className="muted">{others.length ? `With ${namesOf(room, others)}` : room.leftName ? `${room.leftName} left. Just you now` : "Just you so far"}</span>
+      </Link>
+    </li>
   );
 }

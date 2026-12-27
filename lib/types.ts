@@ -1,3 +1,5 @@
+import type { FontName } from "./fonts.ts";
+
 /** Shapes of the data VOW works with. Dates are ISO strings so they can be saved as text. */
 
 export type Workspace = {
@@ -22,6 +24,8 @@ export type ImageAsset = {
   height: number;
   /** Shown while the picture loads. */
   color: string;
+  /** Where to say that someone kept it, for sources that ask to be told. */
+  downloadUrl?: string;
 };
 
 export type ImageEntry = { imageId: string; addedAt: string };
@@ -60,7 +64,7 @@ type Placed = {
   name?: string;
 };
 
-export type FontName = "serif" | "sans" | "hand";
+export type { FontName };
 export type FrameName = "none" | "print" | "polaroid" | "thin" | "arch" | "oval";
 export type PaperName = "plain" | "dots" | "lined" | "grid" | "speckled";
 
@@ -90,7 +94,8 @@ export type BoardElement = Placed &
     | { type: "note"; text: string; color: string; paper?: PaperName; font?: FontName }
     | {
         type: "shape";
-        shape: "rectangle" | "ellipse";
+        /** One of lib/shapes.ts. */
+        shape: string;
         color: string;
         border?: { color: string; width: number };
         /** Rounded corners, for rectangles. */
@@ -201,6 +206,8 @@ export type Library = {
   activeId: string;
   images: Record<string, ImageAsset>;
   saved: ImageEntry[];
+  /** Images that are stickers someone made, newest first. Added later, so older data has none. */
+  stickers?: string[];
   groups: CollectionGroup[];
   collections: Collection[];
   boards: Board[];

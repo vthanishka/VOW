@@ -38,8 +38,8 @@ service cloud.firestore {
           && (!(me() in request.resource.data.submitted)
             || request.resource.data.submitted[me()] == resource.data.memberIds.removeAll([me()]));
       }
-      // Joining uses up the invitation in the same step, so a link works once. A room holds six people.
-      // Nobody has said yes to the newcomer yet, so they can't see anything.
+      // A group link lets friends in until it's cancelled or a week old. The older kind is used up in the
+      // same step, so it works once. A room holds six people.
       function joins() {
         let token = request.resource.data.joinedWith;
         let invite = get(invitePath(token)).data;
@@ -50,7 +50,7 @@ service cloud.firestore {
           && shortText(request.resource.data.names[me()], 40)
           && request.resource.data.leftName == ''
           && invite.roomId == roomId && invite.expiresAt > request.time
-          && !existsAfter(invitePath(token));
+          && (invite.get('group', false) == true || !existsAfter(invitePath(token)));
       }
       // Leaving takes your own yes with you, and takes you out of everyone else's. Theirs don't change otherwise.
       function keepsYes(i) {
@@ -78,6 +78,23 @@ service cloud.firestore {
       // Two people see each other's things only once each has said yes to the other.
       function open(a, b) { return saidYes(a, b) && saidYes(b, a); }
 
+      // The live board: one document for each item, and one for each picture it uses.
+      // Everyone in the room can see and change all of it, and nobody else can.
+      function madeByMe() {
+        return request.resource.data.keys().hasOnly(['content', 'z', 'by'])
+          && shortText(request.resource.data.content, 700000)
+          && request.resource.data.z is number && request.resource.data.by == me();
+      }
+      match /board/{itemId} {
+        allow read, delete: if inRoom();
+        allow create, update: if inRoom() && madeByMe();
+      }
+      match /photos/{photoId} {
+        allow read, delete: if inRoom();
+        allow create, update: if inRoom() && madeByMe();
+      }
+
+      // From before the live board, kept so older rooms can still be tidied up when someone leaves.
       // What each person shares. Nobody else can read it, or even count it, before that.
       match /people/{ownerId}/pieces/{pieceId} {
         allow read: if inRoom() && (ownerId == me() || open(me(), ownerId));
@@ -148,7 +165,8 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if signedIn() && resource.data.fromId == me();
       allow create: if signedIn() && token.size() >= 32
-        && request.resource.data.keys().hasOnly(['roomId', 'roomName', 'fromId', 'fromName', 'expiresAt'])
+        && request.resource.data.keys().hasOnly(['roomId', 'roomName', 'fromId', 'fromName', 'expiresAt', 'group'])
+        && request.resource.data.get('group', false) is bool
         && request.resource.data.fromId == me()
         && get(roomPath(request.resource.data.roomId)).data.memberIds[0] == me()
         && get(roomPath(request.resource.data.roomId)).data.memberIds.size() < 6
@@ -156,7 +174,8 @@ service cloud.firestore {
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt < request.time + duration.value(8, 'd');
       allow delete: if signedIn() && (resource.data.fromId == me()
-        || (getAfter(roomPath(resource.data.roomId)).data.get('joinedWith', '') == token
+        || (resource.data.get('group', false) != true
+          && getAfter(roomPath(resource.data.roomId)).data.get('joinedWith', '') == token
           && me() in getAfter(roomPath(resource.data.roomId)).data.memberIds));
     }
   }

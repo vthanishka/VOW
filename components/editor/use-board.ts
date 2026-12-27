@@ -29,8 +29,23 @@ export function historyReducer(h: History, action: Action): History {
   return { past, now, future: [], step: action.step };
 }
 
+/** What the editor needs from whatever is keeping the board: this browser, or a room. */
+export type Editor = Content & {
+  images: Record<string, ImageAsset>;
+  addImage: (image: ImageAsset) => void;
+  edit: (change: Edit, step?: string | null) => void;
+  editElements: (ids: string[], change: (e: BoardElement) => BoardElement, step?: string | null) => void;
+  save: () => void;
+  problem: string | null;
+  status: "saving" | "saved" | "problem";
+  undo: () => void;
+  redo: () => void;
+  canUndo: boolean;
+  canRedo: boolean;
+};
+
 /** Holds a board while it's being edited, with undo and automatic saving. */
-export function useBoard(board: Board, startingImages: Record<string, ImageAsset>) {
+export function useBoard(board: Board, startingImages: Record<string, ImageAsset>): Editor {
   const [history, dispatch] = useReducer(historyReducer, null, (): History => ({
     past: [], now: { elements: board.elements, background: board.background }, future: [], step: null,
   }));

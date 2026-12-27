@@ -2,8 +2,9 @@
 
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { X } from "lucide-react";
-import { STICKERS, stickerPath } from "@/lib/stickers";
-import type { Chapter } from "@/lib/types";
+import { Cover } from "@/components/picture";
+import { photoSticker, stickerLabel, stickerPath, stickerUrl } from "@/lib/stickers";
+import type { Chapter, Library } from "@/lib/types";
 import { OBJECTS } from "./looks";
 
 type Sticker = Chapter["stickers"][number];
@@ -12,8 +13,8 @@ const PAGE_DOWN = 0.68;
 const clamp = (value: number, most: number) => Math.max(2, Math.min(most, value));
 
 /** Stickers and small things left on the pages. They wobble when poked. While decorating, they can be dragged, or moved with the arrow keys. */
-export function PageStickers({ stickers, height, editing, onChange }: {
-  stickers: Sticker[]; height: number; editing: boolean; onChange: (stickers: Sticker[]) => void;
+export function PageStickers({ stickers, images, height, editing, onChange }: {
+  stickers: Sticker[]; images: Library["images"]; height: number; editing: boolean; onChange: (stickers: Sticker[]) => void;
 }) {
   const page = useRef<HTMLDivElement>(null);
   const [moving, setMoving] = useState<Sticker | null>(null);
@@ -37,10 +38,13 @@ export function PageStickers({ stickers, height, editing, onChange }: {
     <div ref={page} className="page-stickers" data-editing={editing || undefined}>
       {stickers.map((saved) => {
         const s = moving?.id === saved.id ? moving : saved;
-        const object = OBJECTS.find((o) => o.id === s.sticker);
-        const label = object?.label ?? STICKERS.find((k) => k.id === s.sticker)?.label ?? "Sticker";
-        const style = { left: `${s.x / 2}cqw`, top: `${s.y * PAGE_DOWN}cqw`, width: `${object?.width ?? 5}cqw`, rotate: `${s.rotation}deg` };
+        const object = OBJECTS.find((o) => o.id === s.sticker), photo = photoSticker(s.sticker), mine = images[s.sticker];
+        const shape = photo ?? mine;
+        const label = object?.label ?? (mine ? "Your" : stickerLabel(s.sticker));
+        const style = { left: `${s.x / 2}cqw`, top: `${s.y * PAGE_DOWN}cqw`, width: `${object?.width ?? (shape ? 10 * Math.sqrt(shape.width / shape.height) : 5)}cqw`, rotate: `${s.rotation}deg` };
         const picture = object ? <img src={`/desk/${object.id}.webp`} alt="" draggable={false} />
+          : photo ? <img src={stickerUrl(photo.id)} alt="" draggable={false} />
+          : mine ? <Cover image={{ ...mine, color: "transparent" }} />
           : <svg viewBox="0 0 100 100" aria-hidden fill={s.color}><path d={stickerPath(s.sticker)} /></svg>;
         if (!editing) {
           return (

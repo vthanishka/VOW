@@ -20,10 +20,16 @@ export type ImagePage = {
   nextPage: number | null;
   /** Set when a source adds other photos after the real matches: how many really match. */
   matches?: number;
+  /** How many of the ones after those are close to what was asked for. */
+  close?: number;
 };
 
 /** What /api/images sends to the browser. */
-export type ImageResponse = ImagePage & { provider: string };
+export type ImageResponse = ImagePage & {
+  provider: string;
+  /** Set when the photo source couldn't answer, so VOW's own photos are standing in. */
+  resting?: boolean;
+};
 
 export class ProviderError extends Error {
   status: number;

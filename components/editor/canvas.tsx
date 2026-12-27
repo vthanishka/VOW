@@ -11,7 +11,8 @@ import { dragged, IMAGE_DRAG_TYPE } from "@/components/editor/drag";
 import { fitText, fontFamily, fontStyle } from "@/components/editor/text";
 import { cropBox, cutOutline, fitBox, photoBox } from "@/lib/frames";
 import { materialParts, paperParts, type Part } from "@/lib/materials";
-import { stickerPath } from "@/lib/stickers";
+import { shapePath } from "@/lib/shapes";
+import { photoSticker, stickerPath, stickerUrl } from "@/lib/stickers";
 import type { BoardBackground, BoardElement, ImageAsset } from "@/lib/types";
 import { useImageUrl } from "@/lib/uploads";
 
@@ -86,6 +87,31 @@ function Photo({ asset, element: e }: { asset: ImageAsset | undefined; element: 
   );
 }
 
+/** A shape stretched to its box. The border is drawn afterwards, so it stays even. */
+function PathShape({ d, width, height, fill, border }: { d: string; width: number; height: number; fill: string; border?: { color: string; width: number } }) {
+  const path = useMemo(() => {
+    const stretched = new Path2D();
+    stretched.addPath(new Path2D(d), new DOMMatrix().scale(width / 100, height / 100));
+    return stretched;
+  }, [d, width, height]);
+  return (
+    <>
+      <Rect width={width} height={height} fill="transparent" />
+      <Shape listening={false} sceneFunc={(context) => {
+        const c = context._context;
+        c.fillStyle = fill;
+        c.fill(path);
+        if (border?.width) { c.strokeStyle = border.color; c.lineWidth = border.width; c.lineJoin = "round"; c.stroke(path); }
+      }} />
+    </>
+  );
+}
+
+function StickerPhoto({ url, width, height }: { url: string; width: number; height: number }) {
+  const { image } = useLoadedImage(url);
+  return <><Rect width={width} height={height} fill="transparent" />{image && <KonvaImage image={image} width={width} height={height} />}</>;
+}
+
 function Material({ element: e }: { element: Extract<BoardElement, { type: "material" }> }) {
   const parts = useMemo(() => materialParts(e.material, e.width, e.height, e.color), [e.material, e.width, e.height, e.color]);
   return <><Rect width={e.width} height={e.height} fill="transparent" /><PartsShape parts={parts} /></>;
@@ -112,11 +138,14 @@ function Content({ element: e, images, editing }: { element: BoardElement; image
     case "shape": {
       const line = e.border?.width ? { stroke: e.border.color, strokeWidth: e.border.width } : {};
       const inset = (e.border?.width ?? 0) / 2;
+      const path = shapePath(e.shape);
+      if (path) return <PathShape d={path} width={width} height={height} fill={e.color} border={e.border} />;
       return e.shape === "ellipse"
         ? <Ellipse x={width / 2} y={height / 2} radiusX={Math.max(0, width / 2 - inset)} radiusY={Math.max(0, height / 2 - inset)} fill={e.color} {...line} />
         : <Rect x={inset} y={inset} width={Math.max(0, width - inset * 2)} height={Math.max(0, height - inset * 2)} cornerRadius={Math.min(e.radius ?? 0, width / 2, height / 2)} fill={e.color} {...line} />;
     }
     case "sticker":
+      if (photoSticker(e.sticker)) return <StickerPhoto url={stickerUrl(e.sticker)} width={width} height={height} />;
       return (
         <>
           <Rect width={width} height={height} />

@@ -38,7 +38,7 @@ export function ColorField({ label, value, onChange }: { label: string; value: s
       {SWATCHES.map(([name, color]) => (
         <button key={color} type="button" aria-label={name} title={name} aria-pressed={value === color} style={{ background: color }} onClick={() => onChange(color)} />
       ))}
-      <input type="color" aria-label={`Custom ${label.toLowerCase()}`} title="Choose any colour" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input type="color" aria-label={`Custom ${label.toLowerCase()}`} title="Choose any colour" value={value || "#ffffff"} onChange={(e) => onChange(e.target.value)} />
     </fieldset>
   );
 }

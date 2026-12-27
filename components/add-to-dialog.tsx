@@ -7,6 +7,7 @@ import { Dialog } from "@/components/dialog";
 import { Cover } from "@/components/picture";
 import { addToBoard, BOARD_SIZES, createBoard } from "@/lib/boards";
 import { addToCollection, createCollection } from "@/lib/collecting";
+import { countKept } from "@/lib/images/used";
 import { count, MAX_NAME_LENGTH } from "@/lib/names";
 import { sorted } from "@/lib/sorting";
 import type { Collection, ImageAsset, Library } from "@/lib/types";
@@ -18,10 +19,11 @@ type Props = { library: Library; images: ImageAsset[]; onDone: (message: ReactNo
 /** Adds images to collections or a board in the active workspace. */
 export function AddToDialog({ to, ...props }: Props & { to: AddTo }) {
   const workspace = props.library.workspaces.find((w) => w.id === props.library.activeId)?.name;
+  const done: Props["onDone"] = (message) => { countKept(props.images); props.onDone(message); };
   return (
     <Dialog title={`Add ${count(props.images.length, "image")} to a ${to}`} onClose={props.onClose}>
       <p className="muted">In workspace “{workspace}”</p>
-      {to === "collection" ? <PickCollections {...props} /> : <PickBoard {...props} />}
+      {to === "collection" ? <PickCollections {...props} onDone={done} /> : <PickBoard {...props} onDone={done} />}
     </Dialog>
   );
 }

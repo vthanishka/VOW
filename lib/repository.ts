@@ -1,5 +1,7 @@
 import type { Library } from "./types.ts";
 import { DEFAULT_BACKGROUND } from "./boards.ts";
+import { FONTS } from "./fonts.ts";
+import { SHAPES } from "./shapes.ts";
 import { emptyLibrary } from "./workspaces.ts";
 import { reviewItemFrom } from "./yearbooks.ts";
 
@@ -30,7 +32,7 @@ const shape = (fields: Record<string, Check>): Check => (v) =>
 
 export const isImage = shape({
   id, provider: text, title: text, thumbUrl: text, fullUrl: text, sourceUrl: textOrNull,
-  creator: textOrNull, creatorUrl: textOrNull, width: size, height: size, color: text,
+  creator: textOrNull, creatorUrl: textOrNull, width: size, height: size, color: text, downloadUrl: optional(text),
 });
 const isEntries = list(shape({ imageId: id, addedAt: text }));
 const isWorkspaces = list(shape({ id, name: id, createdAt: id, updatedAt: id }));
@@ -39,7 +41,7 @@ const oneOf = (...allowed: unknown[]): Check => (v) => allowed.includes(v);
 const isPlaced = shape({
   id, x: number, y: number, width: size, height: size, rotation: number, opacity: number, locked: flag, hidden: flag, name: optional(text),
 });
-const isFont = oneOf("serif", "sans", "hand");
+const isFont = oneOf(...FONTS.map((f) => f.id));
 const isPaper = oneOf("plain", "dots", "lined", "grid", "speckled");
 const kinds: Record<string, Check> = {
   image: shape({
@@ -52,7 +54,7 @@ const kinds: Record<string, Check> = {
   }),
   note: shape({ text, color: text, paper: optional(isPaper), font: optional(isFont) }),
   shape: shape({
-    shape: oneOf("rectangle", "ellipse"), color: text, radius: optional(number), border: optional(shape({ color: text, width: number })),
+    shape: oneOf(...SHAPES.map((s) => s.id)), color: text, radius: optional(number), border: optional(shape({ color: text, width: number })),
   }),
   sticker: shape({ sticker: text, color: text }),
   material: shape({ material: text, color: text }),
@@ -75,6 +77,7 @@ const isLibrary = shape({
   workspaces: isWorkspaces,
   images: (v) => typeof v === "object" && v !== null && Object.values(v).every(isImage),
   saved: isEntries,
+  stickers: optional(list(id)),
   groups: list(shape({ id, workspaceId: id, name: id })),
   collections: list(shape({
     id, workspaceId: id, groupId: textOrNull, name: id, description: text, createdAt: text, updatedAt: text, imageIds: list(id), color: optional(text),
@@ -146,6 +149,7 @@ export function parse(raw: string): Library | null {
       ...library,
       activeId: workspaces.some((w) => w.id === library.activeId) ? library.activeId : workspaces[0].id,
       saved: library.saved.filter(known),
+      ...(library.stickers && { stickers: library.stickers.filter((imageId) => known({ imageId })) }),
       collections: library.collections.map((c) => ({
         ...c,
         groupId: groups.some((g) => g.id === c.groupId) ? c.groupId : null,
@@ -188,10 +192,12 @@ export function load(storage: Pick<Storage, "getItem">): string | null {
 function forgetUnusedImages(library: Library): Library {
   const used = new Set([
     ...library.saved.map((e) => e.imageId),
+    ...(library.stickers ?? []),
     ...library.collections.flatMap((c) => c.imageIds),
     ...library.boards.flatMap((b) => b.elements.map((e) => (e.type === "image" ? e.imageId : ""))),
     ...library.memories.flatMap((m) => m.imageIds),
     ...library.achievements.map((a) => a.imageId ?? ""),
+    ...library.yearbooks.flatMap((y) => y.chapters.flatMap((c) => c.stickers.map((s) => s.sticker))),
     ...library.yearbooks.flatMap((y) => [y.coverId ?? "", ...y.review.map((r) => r.imageId ?? "")]),
   ]);
   return { ...library, images: Object.fromEntries(Object.entries(library.images).filter(([key]) => used.has(key))) };

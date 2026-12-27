@@ -1,26 +1,37 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Credit, Picture, titleOf } from "@/components/picture";
+import { Credit, Picture, titleOf, wallHeight } from "@/components/picture";
 import type { ImageAsset } from "@/lib/types";
 
-const COLUMN_WIDTH = 215;
+const COLUMN_WIDTH = 232;
 /** Rough space between pictures, as a share of a column's width. */
 const GAP = 0.06;
 
-function useColumnCount() {
+export function useColumnCount(width = COLUMN_WIDTH) {
   const ref = useRef<HTMLDivElement>(null);
   const [count, setCount] = useState(5);
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
     const observer = new ResizeObserver(([entry]) => {
-      setCount(Math.max(2, Math.min(8, Math.floor(entry.contentRect.width / COLUMN_WIDTH))));
+      setCount(Math.max(2, Math.min(8, Math.floor(entry.contentRect.width / width))));
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [width]);
   return [ref, count] as const;
+}
+
+/** Shares things out so that each goes to the shortest column. */
+export function inColumns(images: ImageAsset[], count: number): ImageAsset[][] {
+  const columns = Array.from({ length: count }, () => ({ height: 0, images: [] as ImageAsset[] }));
+  for (const image of images) {
+    const shortest = columns.reduce((a, b) => (b.height < a.height ? b : a));
+    shortest.images.push(image);
+    shortest.height += wallHeight(image) + GAP;
+  }
+  return columns.map((c) => c.images);
 }
 
 /** Something that isn't a photo, put among them. `height` is a share of its width. */
@@ -45,7 +56,7 @@ export function Masonry({ images, actions, onOpen, between = [] }: {
   };
   images.forEach((image, i) => {
     for (const b of between) if (b.after === i) put(b.height, <div key={b.key}>{b.content}</div>);
-    put(image.height / image.width, <ImageCard key={image.id} image={image} actions={actions(image)} onOpen={() => onOpen(image)} />);
+    put(wallHeight(image), <ImageCard key={image.id} image={image} actions={actions(image)} onOpen={() => onOpen(image)} />);
   });
 
   return (
@@ -59,7 +70,7 @@ export function ImageCard({ image, actions, onOpen }: { image: ImageAsset; actio
   return (
     <article className="card">
       <div className="card-photo">
-        <button type="button" className="open-photo" aria-label={`See ${titleOf(image)}`} onClick={onOpen}><Picture image={image} /></button>
+        <button type="button" className="open-photo" aria-label={`See ${titleOf(image)}`} onClick={onOpen}><Picture image={image} ratio={wallHeight(image)} /></button>
         <div className="photo-actions">{actions}</div>
       </div>
       <Credit image={image} />

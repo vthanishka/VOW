@@ -3,11 +3,12 @@
 import { AlignCenter, AlignLeft, AlignRight, Italic, Link2, Link2Off } from "lucide-react";
 import { LINE_HEIGHT } from "@/components/board-preview";
 import { ColorField, NumberField } from "@/components/editor/fields";
+import { FONTS } from "@/lib/fonts";
 import { FRAMES } from "@/lib/frames";
 import { PAPERS } from "@/lib/materials";
+import { photoSticker } from "@/lib/stickers";
 import type { BoardElement, FontName, FrameName, PaperName } from "@/lib/types";
 
-const FONTS: [FontName, string][] = [["serif", "Elegant"], ["sans", "Simple"], ["hand", "Handwritten"]];
 const WEIGHTS = [[400, "Regular"], [600, "Semibold"], [700, "Bold"]] as const;
 const CENTRED = { x: 0.5, y: 0.5, zoom: 1 };
 
@@ -20,7 +21,7 @@ export function Inspector({ selected, change, lockRatio, onLockRatio }: {
 }) {
   const first = selected[0];
   const only = selected.length === 1 ? first : null;
-  const coloured = selected.find((e) => e.type !== "image");
+  const coloured = selected.find((e): e is Exclude<BoardElement, { type: "image" }> => e.type !== "image" && !(e.type === "sticker" && photoSticker(e.sticker)));
   const crop = only?.type === "image" ? only.crop ?? CENTRED : CENTRED;
   const setCrop = (part: Partial<typeof CENTRED>) => change((e) => (e.type === "image" ? { ...e, crop: { ...(e.crop ?? CENTRED), ...part } } : e), "crop");
 
@@ -49,7 +50,7 @@ export function Inspector({ selected, change, lockRatio, onLockRatio }: {
             const font = event.target.value as FontName;
             change((e) => (e.type === "text" || e.type === "note" ? { ...e, font } : e));
           }}>
-            {FONTS.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {FONTS.map(({ id, label }) => <option key={id} value={id} style={{ fontFamily: `var(--font-${id})` }}>{label}</option>)}
           </select>
           {only.type === "text" && (
             <select aria-label="Weight" value={only.weight ?? 400} onChange={(event) => {

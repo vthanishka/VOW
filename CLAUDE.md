@@ -14,7 +14,7 @@ Act as a senior product engineer and pragmatic technical lead. Help a beginner b
 4. **Explain for a beginner.** Use plain language. Explain commands before asking the user to run them. Give one short sequence of steps at a time. Do not assume the user knows terminals, Git, environment variables, APIs, or React.
 5. **Do not fake functionality.** A button is not implemented unless it performs its advertised action. Do not show fake API success, pretend live collaboration, or label a static demo as a working backend feature.
 6. **Keep the product functional before final visual polish.** The user will provide design references for the hero page, backgrounds, patterns, and visual elements later. Every page now has its design. Match it, and use the colours and fonts in `app/globals.css`. Never redraw or alter the girl on the login page (`public/character/girl.webp`).
-7. **Respect the image-source decision.** Pexels is the planned source because Pinterest's API can't support Discover (see "Current decisions" in the spec). Never scrape Pinterest or reuse its images without permission. Keep the image-provider adapter, credit photographers and link to Pexels. Ask the user before changing the source.
+7. **Respect the image-source decision.** Unsplash is the agreed source because Pinterest's API can't support Discover (see "Current decisions" in the spec). Never scrape Pinterest or reuse its images without permission. Keep the image-provider adapter, credit photographers and link to Unsplash. Ask the user before changing the source.
 8. **Protect secrets.** API secrets and tokens belong in server-side environment variables such as `.env.local`, which must be ignored by Git. Never ask the user to paste secrets into chat or commit them. Do not expose private keys in client components or browser bundles.
 9. **Design for change.** Separate UI components, domain logic, persistence, and external API integrations. Use typed models and service interfaces so the image provider or storage layer can change without rewriting the product.
 10. **Test actual behaviour.** Run available lint, type-check, and build scripts. If a script does not exist, say so and recommend a safe addition. Manually test important user journeys and report failures honestly.
@@ -44,7 +44,7 @@ Follow the phases in `VOW_MASTER_SPEC.md`:
 - Phase 4: multiple workspaces and board management.
 - Phase 5: real vision-board editor with drag, resize, rotate, layers, text, notes, stickers, undo/redo and persistence.
 - Phase 6: authentication and cloud persistence when required.
-- Phase 7: real VOW Rooms, invite/join, privacy-controlled mutual reveal and shared sheets.
+- Phase 7: real VOW Rooms, invite/join, and one live board that everyone in the room makes together.
 - Phase 8: Yearbook.
 - Phase 9: integration, accessibility, responsive and reliability testing.
 - Phase 10: apply the user's visual references and final motion/animation system.
