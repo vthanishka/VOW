@@ -7,7 +7,7 @@ html[data-intro-seen] .intro { display: none; }
 .intro-mat::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle 62vmin at 50% 46%, #12010759, #120107d9); }
 @keyframes intro-dark { from { filter: brightness(.25); } }
 
-.intro-word { --w: .02; --h: .03; --tilt: 0deg; position: relative; width: 2.485em; height: 1em; margin-bottom: 9svh; font: 500 min(27vw, 44svh)/1 var(--logo); letter-spacing: -.03em; transform: rotate(var(--tilt)); }
+.intro-word { --w: .02; --h: .03; --tilt: 0deg; position: relative; width: 2.485em; height: 1em; margin-bottom: 9svh; font: 500 min(27vw, 44svh)/1 var(--serif); letter-spacing: -.03em; transform: rotate(var(--tilt)); }
 .intro-ink { position: absolute; inset: 0; white-space: nowrap; transform: scale(var(--w), var(--h)); transform-origin: 0 0; transition: color .35s; }
 .intro-word .paper-cut { opacity: 0; filter: drop-shadow(0 .06em .05em #12010799); }
 .intro-line { position: absolute; top: -.2em; left: -.2em; height: 1.4em; overflow: visible; }

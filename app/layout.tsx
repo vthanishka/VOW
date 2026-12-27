@@ -14,9 +14,9 @@ const display = localFont({
 });
 const body = Outfit({ subsets: ["latin"], variable: "--font-body" });
 const note = Nanum_Pen_Script({ subsets: ["latin"], weight: "400", variable: "--font-note", preload: false });
-// Three board fonts that the site used before. Boards people made keep them, so they never change by themselves. The first also draws the logo.
+// Three board fonts that the site used before. Boards people made keep them, so they never change by themselves. The home page uses all three, and the first also draws the logo.
 const serif = Bodoni_Moda({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-serif" });
-const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans", preload: false });
+const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-sans" });
 const hand = Caveat({ subsets: ["latin"], variable: "--font-hand", preload: false });
 
 export const metadata: Metadata = {
