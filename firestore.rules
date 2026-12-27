@@ -120,6 +120,17 @@ service cloud.firestore {
         allow read, delete: if inRoom();
         allow create, update: if inRoom() && madeByMe();
       }
+      // The chat. Nobody can change a message or write one as someone else. You can delete your own,
+      // and the last person here clears them all when they close the room.
+      match /chat/{messageId} {
+        allow read: if inRoom();
+        allow create: if inRoom()
+          && request.resource.data.keys().hasOnly(['text', 'by', 'name', 'at']) && request.resource.data.keys().hasAll(['text', 'by', 'name', 'at'])
+          && shortText(request.resource.data.text, 500) && request.resource.data.text.size() > 0
+          && shortText(request.resource.data.name, 40)
+          && request.resource.data.by == me() && request.resource.data.at == request.time;
+        allow delete: if inRoom() && (resource.data.by == me() || room().memberIds == [me()]);
+      }
 
       // From before the live board, kept so older rooms can still be tidied up when someone leaves.
       // What each person shares. Nobody else can read it, or even count it, before that.

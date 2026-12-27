@@ -12,6 +12,7 @@
           "c": { ".validate": "newData.isString() && newData.val().length <= 24" },
           "m": { ".validate": "newData.isString() && newData.val().length <= 6000" },
           "e": { ".validate": "newData.isString() && newData.val().length <= 32" },
+          "t": { ".validate": "newData.val() === 1" },
           "b": { ".validate": "newData.isNumber()" },
           "$other": { ".validate": false }
         }

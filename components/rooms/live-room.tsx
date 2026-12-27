@@ -17,6 +17,7 @@ import { MAX_MEMBERS, namesOf, othersIn, roomMessage, type Room } from "@/lib/ro
 import { keepPhotos, leaveRoom, renameRoom } from "@/lib/rooms-store";
 import type { Board, Library } from "@/lib/types";
 import { changeLibrary } from "@/lib/use-library";
+import { ChatButton, ChatPanel, useChat } from "./chat";
 import { InviteDialog } from "./invite";
 import { useSharedBoard } from "./use-shared-board";
 import { useTask } from "./use-task";
@@ -30,6 +31,7 @@ export default function LiveRoom({ room, me, library, onProblem }: { room: Room;
   const others = othersIn(room, me.id), alone = others.length === 0;
   const live = useSharedBoard(room.id, me.id, me.name, alone);
   const here = useFriends(live.link);
+  const chat = useChat(room, me.id);
   const isHere = (id: string) => id === me.id || here.some((f) => f.id === id);
   // Whoever has been here longest invites, so nobody is surprised by who turns up.
   const canInvite = room.memberIds[0] === me.id && room.memberIds.length < MAX_MEMBERS;
@@ -81,6 +83,7 @@ export default function LiveRoom({ room, me, library, onProblem }: { room: Room;
         </ul>
       </>}
       actions={<>
+        <ChatButton chat={chat} />
         {here.length > 0 && (
           <Menu label="Send a reaction" className="cheer-menu" button={<SmilePlus size={18} aria-hidden />}>
             {CHEERS.map((emoji) => <button key={emoji} type="button" aria-label={`Send ${emoji}`} onClick={() => live.link?.cheer(emoji)}>{emoji}</button>)}
@@ -94,6 +97,7 @@ export default function LiveRoom({ room, me, library, onProblem }: { room: Room;
           <button type="button" onClick={() => setDialog("leave")}>{alone ? "Delete room" : "Leave room"}</button>
         </Menu>
       </>}>
+      {chat.open && <ChatPanel chat={chat} room={room} me={me} link={live.link} />}
       {dialog === "invite" && <InviteDialog room={room} me={me} onClose={close} />}
       {dialog === "copied" && (
         <Dialog title="A copy for you" onClose={close}>

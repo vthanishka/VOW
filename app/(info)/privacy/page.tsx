@@ -13,11 +13,11 @@ export default function Privacy() {
       <ul>
         <li><strong>Your account:</strong> your name, your email address, and your password in a scrambled form that nobody at VOW can read.</li>
         <li><strong>What you make:</strong> your boards, saved photos, collections, Yearbooks, and the pictures you upload.</li>
-        <li><strong>Rooms:</strong> the room’s name, who is in it, and its board. While a room is open, friends in it also see your pointer. That is never saved.</li>
+        <li><strong>Rooms:</strong> the room’s name, who is in it, its board and its chat. While a room is open, friends in it also see your pointer and when you’re typing. That is never saved.</li>
       </ul>
       <p>A copy also stays in your browser, so VOW opens quickly and keeps working when you’re offline.</p>
       <h2>Who can see it</h2>
-      <p>Only you can see your boards, photos and Yearbooks. Everyone in a room can see and change that room’s board. VOW has no public profiles, shows no ads and doesn’t sell your information. The people who run VOW look after the database, and would only look inside to fix a problem or if the law requires it.</p>
+      <p>Only you can see your boards, photos and Yearbooks. Everyone in a room can see and change that room’s board, and read its chat, including people who join later. You can delete your own messages, and the whole chat is deleted when the last person leaves. VOW has no public profiles, shows no ads and doesn’t sell your information. The people who run VOW look after the database, and would only look inside to fix a problem or if the law requires it.</p>
       <h2>Who helps run it</h2>
       <ul>
         <li><strong>Google Firebase</strong> handles login and stores your data.</li>

@@ -13,6 +13,8 @@ export type Friend = {
   moving: Map<string, Spot>;
   /** The last emoji they sent, and a number that changes each time. */
   cheer: { emoji: string; n: number } | null;
+  /** Writing something in the chat. */
+  typing: boolean;
 };
 
 export const CHEERS = ["❤️", "✨", "🔥", "😍", "🥹", "👏"];
@@ -26,15 +28,16 @@ const LIMIT = 40_000;
 const usable = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && Math.abs(n) <= LIMIT;
 
 /** What goes over the wire, kept short because it's sent many times a second. */
-export type Packet = { n: string; c?: string; m?: string; e?: string };
+export type Packet = { n: string; c?: string; m?: string; e?: string; t?: number };
 
-export function pack(name: string, at: Friend["at"], moving: ReadonlyMap<string, Spot>, cheer: Friend["cheer"]): Packet {
+export function pack(name: string, at: Friend["at"], moving: ReadonlyMap<string, Spot>, cheer: Friend["cheer"], typing = false): Packet {
   const some = [...moving].slice(0, MOST_MOVING).map(([id, s]) => [id, round(s.x), round(s.y), round(s.width), round(s.height), round(s.rotation)]);
   return {
     n: name.slice(0, 40),
     ...(at && { c: `${round(at.x)},${round(at.y)}` }),
     ...(some.length > 0 && { m: JSON.stringify(some) }),
     ...(cheer && { e: `${cheer.n}:${cheer.emoji}` }),
+    ...(typing && { t: 1 }),
   };
 }
 
@@ -55,6 +58,7 @@ export function unpack(id: string, value: unknown): Friend {
     id, name: typeof data.n === "string" && data.n ? data.n.slice(0, 40) : "Someone", moving,
     at: usable(x) && usable(y) ? { x, y } : null,
     cheer: emoji && CHEERS.includes(emoji) ? { emoji, n: Number(n) } : null,
+    typing: data.t === 1,
   };
 }
 

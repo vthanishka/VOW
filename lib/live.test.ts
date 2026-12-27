@@ -7,13 +7,14 @@ const spot = { x: 10.123, y: -5, width: 200, height: 100, rotation: 350 };
 
 test("what a friend is doing survives the trip", () => {
   const friend = unpack("ana", pack("Ana", { x: 1.26, y: 2 }, new Map([["a", spot]]), { emoji: "✨", n: 7 }));
-  assert.deepEqual(friend, { id: "ana", name: "Ana", at: { x: 1.3, y: 2 }, moving: new Map([["a", { ...spot, x: 10.1 }]]), cheer: { emoji: "✨", n: 7 } });
+  assert.deepEqual(friend, { id: "ana", name: "Ana", at: { x: 1.3, y: 2 }, moving: new Map([["a", { ...spot, x: 10.1 }]]), cheer: { emoji: "✨", n: 7 }, typing: false });
+  assert.equal(unpack("ana", pack("Ana", null, new Map(), null, true)).typing, true);
   assert.deepEqual(pack("Ana", null, new Map(), null), { n: "Ana" });
 });
 
 test("odd messages are ignored", () => {
   for (const bad of [null, 5, { n: 4, c: "x,y", m: "{", e: "1:<b>" }, { m: "[[1,2],[\"a\",1,2,-3,4,5],[\"b\",1,null,3,4,5]]" }, { c: "1e99,2" }]) {
-    assert.deepEqual(unpack("x", bad), { id: "x", name: "Someone", at: null, moving: new Map(), cheer: null });
+    assert.deepEqual(unpack("x", bad), { id: "x", name: "Someone", at: null, moving: new Map(), cheer: null, typing: false });
   }
 });
 

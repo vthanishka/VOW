@@ -1,9 +1,10 @@
 "use client";
 
 import {
-  arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, onSnapshot,
+  addDoc, arrayRemove, arrayUnion, collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, limitToLast, onSnapshot, orderBy,
   query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch, type DocumentReference, type Firestore, type Query,
 } from "firebase/firestore";
+import { LATEST, readMessage, type Message } from "./chat.ts";
 import { firebaseApp, usingEmulators } from "./firebase.ts";
 import { UserError } from "./names.ts";
 import { cleanRoomName, INVITE_DAYS, linkId, openTo, othersIn, readRoom, type Room } from "./rooms.ts";
@@ -28,6 +29,7 @@ const roomRef = (roomId: string) => doc(db(), "rooms", roomId);
 const boardOf = (roomId: string) => collection(db(), "rooms", roomId, "board");
 /** Each picture is saved once, apart from the items that show it, so moving one stays quick. */
 const photosOf = (roomId: string) => collection(db(), "rooms", roomId, "photos");
+const chatOf = (roomId: string) => collection(db(), "rooms", roomId, "chat");
 /** From before the live board. Only used to tidy up. */
 const piecesOf = (roomId: string, ownerId: string) => collection(db(), "rooms", roomId, "people", ownerId, "pieces");
 const linksOf = (roomId: string, between: [string, string]) => collection(db(), "rooms", roomId, "pairs", linkId(...between), "links");
@@ -103,6 +105,18 @@ export async function liveChannel(roomId: string, me: string): Promise<string> {
   return (await read()) ?? secret();
 }
 const secret = () => [...crypto.getRandomValues(new Uint8Array(24))].map((n) => n.toString(16).padStart(2, "0")).join("");
+
+/** The latest messages, oldest first, and then each new one as it's sent. */
+export const watchChat = (roomId: string, onList: (list: Message[]) => void, onError: (error: unknown) => void) =>
+  onSnapshot(query(chatOf(roomId), orderBy("at"), limitToLast(LATEST)), { includeMetadataChanges: true }, (found) => {
+    if (found.empty && found.metadata.fromCache) return;
+    onList(found.docs.map((d) => {
+      const data = d.data({ serverTimestamps: "estimate" });
+      return readMessage(d.id, data, (data.at as Timestamp | null)?.toMillis() ?? Date.now(), d.metadata.hasPendingWrites);
+    }).filter((m) => m !== null));
+  }, onError);
+export const sendMessage = (roomId: string, me: Person, text: string) => addDoc(chatOf(roomId), { text, by: me.id, name: me.name.slice(0, 40), at: serverTimestamp() });
+export const deleteMessage = (roomId: string, messageId: string) => deleteDoc(doc(chatOf(roomId), messageId));
 
 /** What friends get of a picture. Your own photo goes as a small copy without its file name, which could say something private. */
 async function forFriends(image: ImageAsset): Promise<ImageAsset> {
@@ -208,10 +222,10 @@ const without = (room: Room, me: string) => Object.fromEntries(
 export async function leaveRoom(room: Room, me: string) {
   await send((async () => {
     const last = room.memberIds.length === 1;
-    const [invites, old, items, photos] = await Promise.all([
-      getDocs(myInvites(room.id, me)), oldThings(room, me), last ? getDocs(boardOf(room.id)) : null, last ? getDocs(photosOf(room.id)) : null,
+    const [invites, old, items, photos, chat] = await Promise.all([
+      getDocs(myInvites(room.id, me)), oldThings(room, me), last ? getDocs(boardOf(room.id)) : null, last ? getDocs(photosOf(room.id)) : null, last ? getDocs(chatOf(room.id)) : null,
     ]);
-    const gone = [...invites.docs.map((d) => d.ref), ...old, ...(items?.docs ?? []).map((d) => d.ref), ...(photos?.docs ?? []).map((d) => d.ref)];
+    const gone = [...invites.docs.map((d) => d.ref), ...old, ...(items?.docs ?? []).map((d) => d.ref), ...(photos?.docs ?? []).map((d) => d.ref), ...(chat?.docs ?? []).map((d) => d.ref)];
     for (const some of chunks(gone, 400)) {
       const batch = writeBatch(db());
       for (const ref of some) batch.delete(ref);

@@ -30,6 +30,7 @@ These answers from the project owner override anything below that disagrees. `VO
 - **One screen per section:** on a laptop, every section except Home fits the window, and long lists scroll inside their own panel. Phones and short windows scroll normally. An open room is the exception: it scrolls once there is a lot in it.
 - **Fonts (27 December 2026):** Libre Caslon Condensed for headings, Schibsted Grotesk for everything else, Nanum Pen Script for handwriting. The owner found Bodoni Moda, Instrument Sans and Caveat AI-made. Boards keep the old three, so nobody's board changes. The paper cut-outs in `paper-cut.tsx` are traced for these letters.
 - **Search (27 December 2026):** typing a new search leaves the category behind, and a search never shows unrelated photos underneath.
+- **Room chat (27 December 2026):** up to 500 letters a message, kept with the room and deleted with it. Only members read it, and people delete only their own messages.
 - **Rooms, live (27 December 2026):** friends' pointers, drags and reactions travel through Firebase's Realtime Database and are never saved. Nothing can be dragged off a board: its middle stops at the edge.
 - **Discover:** no shape or colour filters. 321 starter photos, prettiest first. Never delete a starter photo: saves and boards point to them.
 - **Home:** the menu floats and hides on the way down. The Rooms part and the ending are sheets that slide over what came before.

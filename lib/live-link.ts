@@ -11,6 +11,7 @@ const QUIET = 45_000;
 
 export type Live = LiveLink & {
   cheer: (emoji: string) => void;
+  typing: (now: boolean) => void;
   /** Whether friends can see your pointer right now. If not, moves go through the saved board instead, a little slower. */
   up: () => boolean;
   close: () => void;
@@ -23,7 +24,7 @@ export type Live = LiveLink & {
  */
 export function joinLive(channel: string, me: { id: string; name: string }, slowly: (moving: ReadonlyMap<string, Spot>) => void): Live {
   let friends: Friend[] = [], up = false, closed = false;
-  let at: Friend["at"] = null, moving: ReadonlyMap<string, Spot> = new Map(), cheer: Friend["cheer"] = null;
+  let at: Friend["at"] = null, moving: ReadonlyMap<string, Spot> = new Map(), cheer: Friend["cheer"] = null, typing = false;
   let timer: ReturnType<typeof setTimeout> | null = null, write: (() => void) | null = null;
   const listeners = new Set<() => void>(), stops: (() => void)[] = [];
   const tell = () => listeners.forEach((listener) => listener());
@@ -53,7 +54,7 @@ export function joinLive(channel: string, me: { id: string; name: string }, slow
         tell();
       };
       let beat = 0;
-      write = () => { if (connected) void set(mine, { ...pack(me.name, at, moving, cheer), b: beat }).catch(() => { allowed = false; settle(); }); };
+      write = () => { if (connected) void set(mine, { ...pack(me.name, at, moving, cheer, typing), b: beat }).catch(() => { allowed = false; settle(); }); };
       stops.push(
         onValue(ref(database, ".info/connected"), (found) => {
           connected = found.val() === true;
@@ -82,6 +83,7 @@ export function joinLive(channel: string, me: { id: string; name: string }, slow
       else { if (timer) clearTimeout(timer); send(); }
     },
     cheer(emoji) { cheer = { emoji, n: Date.now() }; soon(); },
+    typing(now) { if (now !== typing) { typing = now; soon(); } },
     friends: () => friends,
     onFriends(listener) { listeners.add(listener); return () => void listeners.delete(listener); },
     up: () => up,
