@@ -6,7 +6,8 @@ const POLICY = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://apis.google.com https://*.firebaseio.com https://*.firebasedatabase.app",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  // Only the places VOW's photos come from, so a picture someone else put in a room can't report who looked at it.
+  "img-src 'self' data: blob: https://images.unsplash.com https://plus.unsplash.com https://images.pexels.com",
   "font-src 'self' data:",
   `connect-src 'self' data: blob: https://images.unsplash.com https://images.pexels.com ${FIREBASE}`,
   "worker-src 'self' blob:",
@@ -16,6 +17,7 @@ const POLICY = [
 ].join("; ");
 const HEADERS = [
   { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
