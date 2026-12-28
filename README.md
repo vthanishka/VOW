@@ -1,50 +1,107 @@
+<div align="center">
+
 # VOW
 
-*A Space to Manifest.*
+**A space to manifest.**
 
-A place to discover images, collect them, make vision boards, connect with friends and remember your year. This is a portfolio project. It works on laptops, tablets and phones.
+Find photos you love, make vision boards, dream together with friends live,<br>and keep a yearbook of what really happened.
 
-## Run it
+[**Open VOW**](https://vow-phi.vercel.app)
 
-You need Node.js 22.18 or newer. In this folder, run:
+![Next.js](https://img.shields.io/badge/Next.js_15-000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React_19-20232a?logo=react&logoColor=61dafb)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?logo=typescript&logoColor=white)
+![Firebase](https://img.shields.io/badge/Firebase-a61638?logo=firebase&logoColor=ffdf6b)
+![Konva](https://img.shields.io/badge/Konva-4d0d20)
+
+<img src="docs/home.jpg" alt="The VOW home page: a scrapbook desk with the words Your dreams deserve a space of their own" width="860">
+
+</div>
+
+## Why I made it
+
+My dream life was in screenshots, saved posts, notes and chats with myself. It was everywhere, so it was nowhere. VOW is one place for all of it, from the first idea to the day it really happens.
+
+## What you can do
+
+| | |
+|---|---|
+| **Discover** | Search a mood, a place or an outfit, browse by category, and save what feels like you. |
+| **Boards** | Start from a template or a blank page. Add photos, words, notes, stickers, tape and frames. Crop, layer, line things up, undo, and go back to older versions. |
+| **Background remover** | One tap, and it runs in your browser. Your photo isn't sent anywhere for it. |
+| **Rooms** | Make a board with friends at the same time. See their pointers, chat, react, leave hearts and comments. |
+| **It happened!** | Mark a dream when it comes true. It gets a stamp and goes into your Yearbook. |
+| **Yearbook** | Your year by month or on a timeline, plus a Year in Review you put together yourself. |
+| **Keep and share** | Share a board with a link, save it as a PNG or PDF, or make it your phone wallpaper. |
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/discover.jpg" alt="Discover, a wall of photos with search and categories"></td>
+    <td width="50%"><img src="docs/board.jpg" alt="The board editor with a Glow up board"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Discover</b></td>
+    <td align="center"><b>Boards</b></td>
+  </tr>
+  <tr>
+    <td><img src="docs/room.jpg" alt="Two friends on the same board, chatting live"></td>
+    <td><img src="docs/yearbook.jpg" alt="The Yearbook open on December"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Rooms, seen from both sides</b></td>
+    <td align="center"><b>Yearbook</b></td>
+  </tr>
+</table>
+
+## How it's built
+
+| Part | Made with |
+|---|---|
+| Pages | Next.js (App Router), React, TypeScript |
+| Board editor | Konva and react-konva |
+| Motion | Motion, and plain CSS |
+| Accounts | Firebase Authentication, with email or Google |
+| Saved things | Cloud Firestore, with a copy in the browser so it stays quick |
+| Live Rooms | Firebase Realtime Database for pointers and drags |
+| Background remover | An ONNX model on ONNX Runtime Web, in a web worker |
+| Hosting | Vercel |
+
+A few parts I'd point you to:
+
+- **Saving on many devices:** `lib/records.ts` cuts everything into small records and holds the rules for merging, and `lib/cloud.ts` sends and receives them. If the same thing changed on two devices, the newest change wins.
+- **Privacy:** nobody can read another person's records. `firestore.rules` enforces that on the server, not just in the interface.
+- **Live Rooms:** `lib/live-link.ts` and `lib/live.ts` keep two people's screens in step while they drag.
+
+## Run it yourself
+
+You need Node.js 22.18 or newer.
 
 ```bash
+git clone https://github.com/vthanishka/visync.git
+cd visync
 npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. Press Ctrl+C in the terminal to stop.
+Then open http://localhost:3000. It works without any keys: Discover uses the photos that come with VOW, and everything is kept in your browser.
 
-## What works
+<details>
+<summary><b>Search Unsplash</b></summary>
 
-- **Home:** the word VOW is drawn in a transform box, cut out with scissors and becomes the logo each time you open or refresh the page. Then a scrapbook desk: tap an object to open its page, move the two paper words, or type a dream and watch it being written in the journal. "Replay intro" is in the footer.
-- **Discover:** 50 vision-board ideas to start from, search with related suggestions, categories, and a photo wall that keeps loading as you scroll. Open a photo to see it large with more like it underneath.
-- **Saved:** every image you keep, plus collections to sort them into, with optional groups such as "Travel"
-- **Workspaces and boards:** boards come in preset or custom sizes, and can be renamed, duplicated and deleted
-- **Board editor:** drag, resize, turn and layer pictures, words, notes, shapes, paper, tape and stickers. You can turn your own photo into a sticker. You can crop photos and stickers, and remove a photo's background with one tap; both happen in the browser and nothing is thrown away. It has undo, saves by itself, and downloads a PNG or PDF.
-- **Your own photos:** upload them in the board editor or Yearbook. They’re kept in your account.
-- **Yearbook:** memories by month or on a timeline, and a Year in Review built from the highlights you choose
-- **Accounts:** sign up and log in with email and a password. Once Firebase is connected, everything except the home page and Discover asks you to log in; until then VOW stays open and keeps everything in the browser. New people get an email to confirm their address, and anyone can delete their account and everything in it from the Account page.
-
-- **Rooms:** make a room and a shared board opens straight away. Send the link, and up to five friends can join and make the board with you at the same time. You see their pointers and what they drag as it happens. Needs Firebase.
-
-Boards, saved photos, uploads and Yearbooks are saved to your account, in Firestore, and appear on every device you log in on. The browser keeps a copy too, so VOW is quick and works offline; changes go to the account when the connection is back. Each account's copy is separate, so two people can share a browser. If the same thing was changed on two devices, the newest change wins. Things made before accounts did this stay in the browser, and VOW asks whether they're yours.
-
-How it works: `lib/records.ts` cuts the library into one record per board, photo, Yearbook and so on, and holds the rules for merging. `lib/cloud.ts` does the sending and receiving. Nobody can read another person's records, which `firestore.rules` enforces.
-
-## Real photos
-
-Without a key, Discover searches 321 starter photos that come with VOW. They are free to use (CC0), and each one's photographer and source are listed in `lib/images/starter-photos.ts`. To search Unsplash instead:
+<br>
 
 1. Make a free app at https://unsplash.com/oauth/applications and copy its **Access Key** (not the Secret Key).
 2. Run `npm run connect` and paste it when asked.
 3. Stop the site with Ctrl+C and run `npm run dev` again.
 
-The key is saved in `.env.local`, which Git ignores, so it stays on your computer.
+The key is saved in `.env.local`, which Git ignores. A new Unsplash app gets 50 requests an hour. When they run out, Discover shows the starter photos until the next hour. A Pexels key works too.
 
-A new Unsplash app gets 50 requests an hour. When they run out, Discover shows the starter photos until the next hour. Unsplash raises the limit once it approves the app for production. A Pexels key works too, if you already have one.
+</details>
 
-## Accounts and Rooms
+<details>
+<summary><b>Accounts and Rooms</b></summary>
+
+<br>
 
 These use a free Firebase project:
 
@@ -52,14 +109,16 @@ These use a free Firebase project:
 2. Under **Authentication → Sign-in method**, turn on **Email/Password**.
 3. In **Project settings → Your apps**, add a web app and copy its `firebaseConfig` block.
 4. Run `npm run connect` and paste the block when asked. Never use a service account key here.
-5. For saving and Rooms, open **Firestore Database** and create a database in production mode. Then open its **Rules** tab, replace what's there with the contents of `firestore.rules`, and press **Publish**. These rules let only you see your own things, and only a room's members see or change its board. **Without them, nobody can load their boards after logging in.** Publish them again whenever `firestore.rules` changes.
-6. For the smoothest Rooms, open **Realtime Database**, create one in locked mode, paste `database.rules.json` into its **Rules** tab and press **Publish**. Copy its address into `NEXT_PUBLIC_FIREBASE_DATABASE_URL` in `.env.local`. Without it, friends still see drags, a few steps a second and without pointers.
-7. For “Continue with Google”, open **Authentication > Sign-in method**, turn on **Google**, and add your website’s address under **Settings > Authorised domains**. Then put `NEXT_PUBLIC_GOOGLE_LOGIN=1` in `.env.local` and in Vercel.
+5. Open **Firestore Database** and create a database in production mode. In its **Rules** tab, paste the contents of `firestore.rules` and press **Publish**. Without these rules, nobody can load their boards after logging in. Publish them again whenever the file changes.
+6. For the smoothest Rooms, open **Realtime Database**, create one in locked mode, paste `database.rules.json` into its **Rules** tab and press **Publish**. Put its address in `NEXT_PUBLIC_FIREBASE_DATABASE_URL` in `.env.local`.
+7. For “Continue with Google”, turn on **Google** under **Sign-in method** and add your site's address under **Settings → Authorised domains**. Then put `NEXT_PUBLIC_GOOGLE_LOGIN=1` in `.env.local` and in Vercel.
 8. Restart the site.
 
-Firebase sends the password reset emails.
+Once Firebase is connected, everything except the home page, the privacy and terms pages and shared boards asks you to log in.
 
-With the Firebase command line, `firebase deploy --only auth,firestore --project <your project>` does steps 2 and 5 from `firebase.json`.
+The People page is only for the owner. To use it on your own copy, change the address in `lib/site.ts` and in `firestore.rules`.
+
+</details>
 
 ## Checks
 
@@ -71,13 +130,25 @@ npm run build
 
 ## Where things are
 
-- `app/`: the pages
-- `components/`: pieces of interface the pages share, with the home page in `landing/` and the intro in `intro/`
-- `components/editor/`: the board editor, drawn with Konva
-- `components/account/` and `components/rooms/`: the login page, and Rooms
-- `components/yearbook/`: the Yearbook
-- `lib/`: data types, rules and saving
-- `firestore.rules`: who may read and change what
-- `VOW_MASTER_BUILD_PROMPT.md`: the full plan
-- `VOW_MASTER_SPEC.md`: an older plan, with the latest decisions and progress at the top
-- `CLAUDE.md`: instructions for Claude Code
+```
+app/                    the pages
+components/landing/     the home page
+components/editor/      the board editor
+components/rooms/       Rooms, chat, hearts and comments
+components/yearbook/    the Yearbook
+components/account/     login and account
+lib/                    data types, rules, saving and tests
+firestore.rules         who may read and change what
+database.rules.json     the same, for live Rooms
+```
+
+## Still working on
+
+VOW is live, and I'm still improving it: speed, small bugs, and phones. If something breaks or feels off, please [open an issue](https://github.com/vthanishka/visync/issues).
+
+## Credits
+
+- Starter photos are free to use (CC0). Each photographer and source is listed in `lib/images/starter-photos.ts`.
+- The Style Script font is under the Open Font License, in `app/font-files/OFL.txt`.
+
+Made by [Thanishka](https://github.com/vthanishka).
